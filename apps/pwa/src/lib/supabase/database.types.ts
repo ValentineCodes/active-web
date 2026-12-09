@@ -4537,6 +4537,10 @@ export type Database = {
         Args: { p_paths: string[]; p_reporter_id: string }
         Returns: undefined
       }
+      assert_guest_may_view_project: {
+        Args: { p_project_id: string }
+        Returns: undefined
+      }
       assert_in_app_profile_photo: {
         Args: { p_user_id: string }
         Returns: undefined
@@ -4708,6 +4712,47 @@ export type Database = {
           title: string
         }[]
       }
+      browse_project: {
+        Args: { p_project_id: string }
+        Returns: {
+          attachment_path: string
+          budget_total_kobo: number
+          committed_compensation_kobo: number
+          contributed_total_kobo: number
+          creator_avatar_path: string
+          creator_bio: string
+          creator_completion_percent: number
+          creator_display_name: string
+          creator_id: string
+          creator_identity_verified: boolean
+          creator_rating_average: number
+          creator_rating_count: number
+          description: string
+          fully_funded_at: string
+          funding_deadline_at: string
+          funding_opened_at: string
+          funding_status: Database["public"]["Enums"]["project_funding_status"]
+          funding_timezone: string
+          funding_unsuccessful_at: string
+          funding_visibility: Database["public"]["Enums"]["project_funding_visibility"]
+          group_chat_conversation_id: string
+          group_chat_unread_count: number
+          location_label: string
+          min_contribution_kobo: number
+          min_funding_target_kobo: number
+          min_target_reached_at: string
+          project_id: string
+          project_visibility: Database["public"]["Enums"]["project_visibility"]
+          reserved_total_kobo: number
+          status: Database["public"]["Enums"]["project_status"]
+          tag_slugs: string[]
+          title: string
+          viewer_is_contributor: boolean
+          viewer_is_creator: boolean
+          viewer_may_contribute: boolean
+          viewer_may_view_assignments: boolean
+        }[]
+      }
       browse_request: {
         Args: { p_latitude: number; p_longitude: number; p_request_id: string }
         Returns: {
@@ -4743,6 +4788,7 @@ export type Database = {
         Args: { p_name: string }
         Returns: boolean
       }
+      cancel_project: { Args: { p_project_id: string }; Returns: undefined }
       cancel_request:
         | { Args: { p_request_id: string }; Returns: undefined }
         | {
@@ -5227,47 +5273,6 @@ export type Database = {
         Args: { p_withdrawal_id: string }
         Returns: Json
       }
-      browse_project: {
-        Args: { p_project_id: string }
-        Returns: {
-          attachment_path: string
-          budget_total_kobo: number
-          committed_compensation_kobo: number
-          contributed_total_kobo: number
-          creator_avatar_path: string
-          creator_bio: string
-          creator_completion_percent: number
-          creator_display_name: string
-          creator_id: string
-          creator_identity_verified: boolean
-          creator_rating_average: number
-          creator_rating_count: number
-          description: string
-          fully_funded_at: string
-          funding_deadline_at: string
-          funding_opened_at: string
-          funding_status: Database["public"]["Enums"]["project_funding_status"]
-          funding_timezone: string
-          funding_unsuccessful_at: string
-          funding_visibility: Database["public"]["Enums"]["project_funding_visibility"]
-          group_chat_conversation_id: string
-          group_chat_unread_count: number
-          location_label: string
-          min_contribution_kobo: number
-          min_funding_target_kobo: number
-          min_target_reached_at: string
-          project_id: string
-          project_visibility: Database["public"]["Enums"]["project_visibility"]
-          reserved_total_kobo: number
-          status: Database["public"]["Enums"]["project_status"]
-          tag_slugs: string[]
-          title: string
-          viewer_is_contributor: boolean
-          viewer_is_creator: boolean
-          viewer_may_contribute: boolean
-          viewer_may_view_assignments: boolean
-        }[]
-      }
       get_project: {
         Args: { p_project_id: string }
         Returns: {
@@ -5294,7 +5299,10 @@ export type Database = {
           funding_visibility: Database["public"]["Enums"]["project_funding_visibility"]
           group_chat_conversation_id: string
           group_chat_unread_count: number
+          is_editable: boolean
+          latitude: number
           location_label: string
+          longitude: number
           min_contribution_kobo: number
           min_funding_target_kobo: number
           min_target_reached_at: string
@@ -5303,6 +5311,7 @@ export type Database = {
           project_id: string
           project_visibility: Database["public"]["Enums"]["project_visibility"]
           reserved_total_kobo: number
+          response_count: number
           status: Database["public"]["Enums"]["project_status"]
           tag_slugs: string[]
           title: string
@@ -5462,6 +5471,10 @@ export type Database = {
       get_worker_project_pre_handshake_conversation: {
         Args: { p_project_id: string }
         Returns: string
+      }
+      guest_can_read_marketplace_media: {
+        Args: { p_name: string }
+        Returns: boolean
       }
       increase_project_budget: {
         Args: { p_new_budget_total_major: number; p_project_id: string }
@@ -5796,6 +5809,21 @@ export type Database = {
           tag_id: string
         }[]
       }
+      list_user_received_ratings: {
+        Args: { p_limit?: number; p_offset?: number; p_user_id: string }
+        Returns: {
+          comment: string
+          created_at: string
+          project_assignment_id: string
+          project_id: string
+          rater_avatar_path: string
+          rater_display_name: string
+          rater_id: string
+          rating_id: string
+          request_id: string
+          stars: number
+        }[]
+      }
       lock_request_escrow: {
         Args: { p_idempotency_key: string; p_request_id: string }
         Returns: undefined
@@ -5841,25 +5869,6 @@ export type Database = {
       milestone_items_sum_matches_total: {
         Args: { p_items: Json; p_total_major: number }
         Returns: boolean
-      }
-      list_user_received_ratings: {
-        Args: {
-          p_limit?: number
-          p_offset?: number
-          p_user_id: string
-        }
-        Returns: {
-          comment: string
-          created_at: string
-          project_assignment_id: string
-          project_id: string
-          rater_avatar_path: string
-          rater_display_name: string
-          rater_id: string
-          rating_id: string
-          request_id: string
-          stars: number
-        }[]
       }
       my_received_ratings: {
         Args: never
@@ -5972,6 +5981,7 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["request_status"][]
       }
+      optional_onboarded_viewer_id: { Args: never; Returns: string }
       owner_expire_request: {
         Args: { p_request_id: string }
         Returns: undefined
@@ -5999,6 +6009,15 @@ export type Database = {
           p_user_id: string
         }
         Returns: undefined
+      }
+      project_allows_creator_edit: {
+        Args: {
+          p_funding_deadline_at: string
+          p_funding_status: Database["public"]["Enums"]["project_funding_status"]
+          p_project_id: string
+          p_status: Database["public"]["Enums"]["project_status"]
+        }
+        Returns: boolean
       }
       project_assignment_commencement_allowed: {
         Args: { p_assignment_id: string; p_project_id: string }
@@ -6609,6 +6628,26 @@ export type Database = {
       transition_request_to_awaiting_review: {
         Args: { p_request_id: string }
         Returns: boolean
+      }
+      update_project: {
+        Args: {
+          p_attachment_path?: string
+          p_budget_total_major?: number
+          p_description?: string
+          p_funding_deadline_local_date?: string
+          p_funding_deadline_local_time?: string
+          p_funding_timezone?: string
+          p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
+          p_latitude?: number
+          p_location_label?: string
+          p_longitude?: number
+          p_min_contribution_major?: number
+          p_min_funding_target_major?: number
+          p_project_id: string
+          p_tag_ids?: string[]
+          p_title: string
+        }
+        Returns: undefined
       }
       update_request: {
         Args: {

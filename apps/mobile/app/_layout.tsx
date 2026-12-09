@@ -67,6 +67,7 @@ function RootNavigator() {
         />
         <Stack.Screen name="request/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="project/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="project/edit/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="project/[id]" />
         <Stack.Screen name="project/assignment/[id]" />
         <Stack.Screen name="request/edit/[id]" options={{ presentation: 'modal' }} />

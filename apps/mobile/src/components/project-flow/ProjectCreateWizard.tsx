@@ -35,8 +35,14 @@ import {
 import {
   useCreateProject,
   useMyEntitlements,
+  useProject,
   useStartPremiumTrial,
+  useUpdateProject,
 } from '@/features/projects/project-api';
+import {
+  isProjectEditLockedError,
+  showProjectEditLockedToast,
+} from '@/features/projects/project-edit-locked';
 import {
   defaultFutureExpiryDate,
   expirySummaryLabel,
@@ -49,6 +55,11 @@ import {
   uploadRequestPhoto,
 } from '@/features/requests/request-media';
 import type { RequestTag } from '@/features/requests/tags';
+import {
+  resolveRequestTagsFromApiLabels,
+  useTagCatalogue,
+} from '@/features/requests/tags';
+import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 import { cn } from '@/lib/cn';
 import {
   positionErrorMessage,
@@ -298,14 +309,21 @@ function fundingValidationMessage(
 export function ProjectCreateWizard({
   onClose,
   onSuccess,
+  editProjectId,
 }: {
   onClose: () => void;
   onSuccess: (projectId: string) => void;
+  editProjectId?: string;
 }) {
+  const isEdit = Boolean(editProjectId);
   const userId = useUserId();
   const entitlements = useMyEntitlements();
   const startTrial = useStartPremiumTrial();
   const create = useCreateProject();
+  const update = useUpdateProject(editProjectId ?? '');
+  const existing = useProject(editProjectId);
+  const tagsQuery = useTagCatalogue();
+  const seededEditRef = useRef(false);
   const savedLocations = useMySavedLocations();
   const touchSavedLocation = useTouchSavedLocation();
   const upsertSavedLocation = useUpsertSavedLocation();
@@ -341,6 +359,10 @@ export function ProjectCreateWizard({
   );
   const [saveLocationForFuture, setSaveLocationForFuture] = useState(true);
 
+  const savedAttachmentUrl = useRequestAttachmentUrl(
+    isEdit && !attachmentUri ? existing.data?.attachment_path : null,
+  );
+
   const titleInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const budgetInputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -363,6 +385,33 @@ export function ProjectCreateWizard({
   const canCreate = entitlements.data?.can_create_projects ?? false;
   const effectiveFundingDeadline =
     fundingMode === 'today' ? defaultFutureExpiryDate() : fundingDeadlineAt;
+
+  useEffect(() => {
+    if (!isEdit || !existing.data || seededEditRef.current || !tagsQuery.data) return;
+    const row = existing.data;
+    seededEditRef.current = true;
+    setTitle(row.title ?? '');
+    setDescription(row.description ?? '');
+    setBudget(String(row.budget_total_kobo / 100));
+    setMinTarget(String(row.min_funding_target_kobo / 100));
+    setMinContribution(String(row.min_contribution_kobo / 100));
+    setVisibility(row.funding_visibility);
+    if (row.funding_deadline_at) {
+      const deadline = new Date(row.funding_deadline_at);
+      setFundingMode('future');
+      setFundingDeadlineAt(deadline);
+    }
+    if (row.latitude != null && row.longitude != null) {
+      setPosition({ latitude: row.latitude, longitude: row.longitude });
+    }
+    if (row.location_label) {
+      setAreaLabel(row.location_label);
+    }
+    const resolvedTags = resolveRequestTagsFromApiLabels(row.tag_slugs ?? [], tagsQuery.data);
+    if (resolvedTags.length > 0) {
+      setTags(resolvedTags);
+    }
+  }, [existing.data, isEdit, tagsQuery.data]);
 
   const goBack = () => setStep((s) => Math.max(0, s - 1));
 
@@ -479,7 +528,7 @@ export function ProjectCreateWizard({
       return false;
     }
 
-    if (!(await ensurePremium())) {
+    if (!isEdit && !(await ensurePremium())) {
       setLocationModalError('Premium trial is required to create collaborative projects.');
       return false;
     }
@@ -490,8 +539,13 @@ export function ProjectCreateWizard({
     const fundingDate = effectiveFundingDeadline;
 
     try {
-      const attachmentPath = await uploadAttachmentIfNeeded();
-      const projectId = await create.mutateAsync({
+      const uploadedPath = await uploadAttachmentIfNeeded();
+      const attachmentPath =
+        uploadedPath ??
+        (attachmentUri
+          ? null
+          : existing.data?.attachment_path ?? null);
+      const payload = {
         title: trimmedTitle,
         description,
         budgetTotalMajor: parsedBudget,
@@ -505,11 +559,21 @@ export function ProjectCreateWizard({
         latitude: _postPosition.latitude,
         longitude: _postPosition.longitude,
         locationLabel,
-      });
+      };
+      if (isEdit && editProjectId) {
+        await update.mutateAsync(payload);
+        showAppToast('Project updated');
+        onSuccess(editProjectId);
+        return true;
+      }
+      const projectId = await create.mutateAsync(payload);
       showAppToast('Project published', { type: 'success', title: 'Live' });
       onSuccess(projectId);
       return true;
     } catch (e) {
+      if (isProjectEditLockedError(e)) {
+        showProjectEditLockedToast();
+      }
       const message = toUserMessage(e);
       setError(message);
       setLocationModalError(message);
@@ -629,7 +693,11 @@ export function ProjectCreateWizard({
   };
 
   const posting =
-    create.isPending || startTrial.isPending || attachmentUploading || locationModalLoading;
+    create.isPending ||
+    update.isPending ||
+    startTrial.isPending ||
+    attachmentUploading ||
+    locationModalLoading;
   const visibilityLabel = visibility === 'invite_only' ? 'Private' : 'Public';
   const deadlineLabel = expirySummaryLabel(
     fundingMode === 'today' ? 'future' : fundingMode,
@@ -637,10 +705,18 @@ export function ProjectCreateWizard({
   );
   const reviewLocation = areaLabel.trim() || 'Selected when you create';
 
-  if (showQuerySkeleton(entitlements)) {
+  if ((!isEdit && showQuerySkeleton(entitlements)) || (isEdit && existing.isPending)) {
     return (
       <Screen>
         <LoadingState />
+      </Screen>
+    );
+  }
+
+  if (isEdit && existing.isError) {
+    return (
+      <Screen>
+        <InlineError error={existing.error} onRetry={() => void existing.refetch()} />
       </Screen>
     );
   }
@@ -653,7 +729,7 @@ export function ProjectCreateWizard({
           <View className="gap-3 p-5">
             {isLastStep ? (
               <WizardPrimaryButton
-                label="Create project"
+                label={isEdit ? 'Save changes' : 'Create project'}
                 loading={posting}
                 disabled={posting || !stepValid.every(Boolean)}
                 onPress={handleCreatePress}
@@ -669,7 +745,7 @@ export function ProjectCreateWizard({
         }
       >
         <WizardHeader
-          title="New project"
+          title={isEdit ? 'Edit project' : 'New project'}
           step={step}
           stepCount={STEP_COUNT}
           onClose={onClose}
@@ -899,7 +975,7 @@ export function ProjectCreateWizard({
                   visibilityLabel={visibilityLabel}
                   locationLabel={reviewLocation}
                   tagNames={tags.map((t) => t.name)}
-                  previewUri={attachmentUri}
+                  previewUri={attachmentUri ?? savedAttachmentUrl.data ?? null}
                   onRemovePhoto={clearAttachment}
                   removePhotoDisabled={posting}
                 />
@@ -907,6 +983,7 @@ export function ProjectCreateWizard({
 
               {error ? <InlineError error={error} /> : null}
               {create.isError ? <InlineError error={create.error} /> : null}
+              {update.isError ? <InlineError error={update.error} /> : null}
             </View>
           ) : null}
         </ScrollView>

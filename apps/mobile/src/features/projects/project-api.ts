@@ -113,6 +113,89 @@ export function useCreateProject() {
   });
 }
 
+export function useUpdateProject(projectId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: {
+      title: string;
+      description: string;
+      budgetTotalMajor: number;
+      minFundingTargetMajor: number;
+      minContributionMajor: number;
+      fundingDeadlineDate: Date;
+      fundingDeadlineTime?: Date | null;
+      fundingVisibility: FundingVisibility;
+      tags: RequestTag[];
+      attachmentPath?: string | null;
+      latitude: number;
+      longitude: number;
+      locationLabel: string;
+    }) => {
+      const trimmedDescription = input.description.trim();
+      if (trimmedDescription.length > DESCRIPTION_LIMITS.max) {
+        throw new Error('Description is too long.');
+      }
+      if (
+        input.title.trim().length < TITLE_LIMITS.min ||
+        input.title.trim().length > TITLE_LIMITS.max
+      ) {
+        throw new Error('Enter a valid project title.');
+      }
+
+      const tagIds = await resolveRequestTagIdsForRpc(
+        input.tags.map((tag) => ({ slug: tag.slug })),
+      );
+
+      const { error } = await supabase.rpc('update_project', {
+        p_project_id: projectId,
+        p_title: input.title.trim(),
+        p_description: trimmedDescription,
+        p_budget_total_major: input.budgetTotalMajor,
+        p_min_funding_target_major: input.minFundingTargetMajor,
+        p_min_contribution_major: input.minContributionMajor,
+        p_funding_deadline_local_date: localDateIso(input.fundingDeadlineDate),
+        p_funding_timezone: REQUEST_EXPIRY_TIMEZONE,
+        p_funding_deadline_local_time: input.fundingDeadlineTime
+          ? localTimeIso(input.fundingDeadlineTime)
+          : undefined,
+        p_funding_visibility: input.fundingVisibility,
+        p_tag_ids: tagIds,
+        ...(input.attachmentPath !== undefined
+          ? { p_attachment_path: input.attachmentPath ?? '' }
+          : {}),
+        p_latitude: input.latitude,
+        p_longitude: input.longitude,
+        p_location_label: input.locationLabel.trim(),
+      });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.project(projectId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myCreatedProjects });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenProjectsAll });
+    },
+  });
+}
+
+export function useCancelProject() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (projectId: string) => {
+      const { error } = await supabase.rpc('cancel_project', { p_project_id: projectId });
+      if (error) throw error;
+    },
+    onSuccess: (_void, projectId) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.project(projectId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myCreatedProjects });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenProjectsAll });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.projectResponses(projectId) });
+    },
+  });
+}
+
 export type ProjectDetail = NonNullable<Awaited<ReturnType<typeof fetchProject>>>;
 
 async function fetchProject(projectId: string) {

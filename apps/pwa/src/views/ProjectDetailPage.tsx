@@ -30,11 +30,13 @@ import { RESUME_CONTRIBUTE_QUERY } from '@/features/auth/pending-action-resume';
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { hasProfilePhotoReady, useOptionalMyProfile } from '@/features/profile/api';
 import {
+  useCancelProject,
   useMyProjectAssignments,
   useProject,
   useProjectActivity,
   useProjectResponses,
 } from '@/features/projects/project-api';
+import { isProjectEditable } from '@/features/projects/edit-eligibility';
 import { filterWorkerAssignmentsForProject } from '@/features/projects/project-worker-work';
 import { useMyProjectResponse } from '@/features/projects/project-responses-api';
 import { projectViewerMayViewAssignments } from '@/features/projects/project-assignments-visibility';
@@ -91,6 +93,7 @@ export function ProjectDetailPage() {
 
   const profile = useOptionalMyProfile();
   const project = useProject(id);
+  const cancelProject = useCancelProject();
   const { request: respondable, existingResponse, respondAllowed, isPending: respondMetaPending } =
     useProjectForRespond(id);
   const respond = useRespondToProject();
@@ -252,6 +255,19 @@ export function ProjectDetailPage() {
     );
   };
 
+  const confirmCancelProject = () => {
+    const confirmed = window.confirm(
+      'Cancel project?\n\nIt will be removed from open funding and no longer accept responses or contributions.',
+    );
+    if (!confirmed) return;
+    cancelProject.mutate(id, {
+      onSuccess: () => {
+        showAppToast('Project cancelled');
+        router.back();
+      },
+    });
+  };
+
   const confirmWithdraw = () => {
     if (
       !window.confirm(
@@ -349,9 +365,31 @@ export function ProjectDetailPage() {
   const showGroupChatFab = Boolean(groupChatConversationId);
   const scrollBottomPadding = showWorkerDiscussFab || showGroupChatFab ? 'pb-28' : 'pb-12';
 
+  const canEditProject =
+    detail.viewer_is_creator &&
+    isProjectEditable({
+      status: detail.status,
+      funding_status: detail.funding_status,
+      funding_deadline_at: detail.funding_deadline_at,
+      response_count: detail.response_count,
+      contributed_total_kobo: detail.contributed_total_kobo,
+      is_editable: detail.is_editable,
+    });
+
+  const creatorMenuActions = canEditProject
+    ? [
+        { label: 'Edit project', onPress: () => router.push(`/project/new?edit=${id}`) },
+        { label: 'Cancel project', destructive: true as const, onPress: confirmCancelProject },
+      ]
+    : undefined;
+
   return (
     <Screen className="relative flex min-h-0 flex-1 flex-col">
-      <RequestFlowHeader title={headerTitle} onBack={() => router.back()} />
+      <RequestFlowHeader
+        title={headerTitle}
+        onBack={() => router.back()}
+        menuActions={creatorMenuActions}
+      />
 
       <div className="relative min-h-0 flex-1">
         <div

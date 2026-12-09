@@ -39,10 +39,12 @@ import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
 import { SkeletonBlock } from '@/components/ui/Skeleton';
 import { MARKET } from '@/config';
 import {
+  useCancelProject,
   useProject,
   useProjectActivity,
   useProjectResponses,
 } from '@/features/projects/project-api';
+import { isProjectEditable } from '@/features/projects/edit-eligibility';
 import { projectCreatorProfileFields } from '@/features/projects/project-creator-profile';
 import { projectViewerMayViewAssignments } from '@/features/projects/project-assignments-visibility';
 import {
@@ -85,6 +87,7 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   const creatorProfileSheetRef = useRef<BottomSheetModal>(null);
 
   const project = useProject(projectId);
+  const cancelProject = useCancelProject();
   const {
     request: respondable,
     existingResponse,
@@ -203,6 +206,27 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
           showAppToast(existingResponse ? 'Response updated' : 'Response sent');
         },
       },
+    );
+  };
+
+  const confirmCancelProject = () => {
+    Alert.alert(
+      'Cancel project?',
+      'It will be removed from open funding and no longer accept responses or contributions.',
+      [
+        { text: 'Keep', style: 'cancel' },
+        {
+          text: 'Cancel project',
+          style: 'destructive',
+          onPress: () =>
+            cancelProject.mutate(projectId, {
+              onSuccess: () => {
+                showAppToast('Project cancelled');
+                router.back();
+              },
+            }),
+        },
+      ],
     );
   };
 
@@ -432,9 +456,31 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
 
   const workerPreHandshakeConversationId = workerPreHandshakeChat.data ?? null;
 
+  const canEditProject =
+    detail.viewer_is_creator &&
+    isProjectEditable({
+      status: detail.status,
+      funding_status: detail.funding_status,
+      funding_deadline_at: detail.funding_deadline_at,
+      response_count: detail.response_count,
+      contributed_total_kobo: detail.contributed_total_kobo,
+      is_editable: detail.is_editable,
+    });
+
+  const creatorMenuActions = canEditProject
+    ? [
+        { label: 'Edit project', onPress: () => router.push(`/project/edit/${projectId}`) },
+        { label: 'Cancel project', destructive: true, onPress: confirmCancelProject },
+      ]
+    : undefined;
+
   return (
     <Screen className="relative flex-1" edges={['top', 'bottom']}>
-      <RequestFlowHeader title={headerTitle} onBack={() => router.back()} />
+      <RequestFlowHeader
+        title={headerTitle}
+        onBack={() => router.back()}
+        menuActions={creatorMenuActions}
+      />
 
       <View className="min-h-0 flex-1">
         <FlatList
