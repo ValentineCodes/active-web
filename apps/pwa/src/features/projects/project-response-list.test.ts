@@ -29,6 +29,8 @@ function row(
     responder_available: true,
     terms_proposed_by: overrides.worker_id,
     creator_may_review: false,
+    open_accept_vote_proposal_id: null as unknown as string,
+    project_requires_contributor_governance: false,
     ...overrides,
   };
 }

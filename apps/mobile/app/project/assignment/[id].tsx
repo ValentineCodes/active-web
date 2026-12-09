@@ -16,6 +16,7 @@ import {
   useReserveProjectAssignmentCompensation,
   useStartProjectAssignment,
   useSubmitProjectAssignmentWork,
+  useApproveProjectAssignmentPayout,
 } from '@/features/projects/project-api';
 import { formatMoney, formatWhenHome } from '@/lib/format';
 import { showAppToast } from '@/lib/toast';
@@ -33,6 +34,7 @@ export default function ProjectAssignmentScreen() {
   const submitWork = useSubmitProjectAssignmentWork();
 
   const row = assignment.data;
+  const approvePayout = useApproveProjectAssignmentPayout(row?.project_id ?? '');
 
   useEffect(() => {
     if (row?.viewer_is_worker) {
@@ -205,6 +207,48 @@ export default function ProjectAssignmentScreen() {
               </View>
             ))}
           </View>
+        ) : null}
+
+        {row.open_release_vote_proposal_id && row.viewer_may_vote_release ? (
+          <Button
+            label="Cast your vote on payment"
+            variant="secondary"
+            onPress={() =>
+              router.push(`/project/${row.project_id}/vote/${row.open_release_vote_proposal_id}`)
+            }
+          />
+        ) : null}
+
+        {row.viewer_is_creator && row.creator_may_release_payment ? (
+          <Button
+            label={
+              row.project_requires_contributor_governance
+                ? 'Request contributor approval to pay'
+                : 'Release payment'
+            }
+            loading={approvePayout.isPending}
+            onPress={() =>
+              approvePayout.mutate(
+                {
+                  assignmentId: row.assignment_id,
+                  milestoneId: row.release_payment_milestone_id,
+                  requiresContributorGovernance: row.project_requires_contributor_governance ?? false,
+                },
+                {
+                  onSuccess: (result) => {
+                    if (result.kind === 'vote' && result.proposalId) {
+                      router.push(`/project/${row.project_id}/vote/${result.proposalId}`);
+                      showAppToast('Contributor vote started', { type: 'success' });
+                      return;
+                    }
+                    showAppToast('Payment released', { type: 'success' });
+                  },
+                  onError: (error) =>
+                    showAppToast(error instanceof Error ? error.message : 'Could not release', 'warning'),
+                },
+              )
+            }
+          />
         ) : null}
 
         <View className="gap-2">

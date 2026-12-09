@@ -483,3 +483,38 @@ export function useSubmitProjectAssignmentWork() {
     },
   });
 }
+
+export function useApproveProjectAssignmentPayout(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      assignmentId: string;
+      milestoneId?: string | null;
+      requiresContributorGovernance: boolean;
+    }) => {
+      if (input.requiresContributorGovernance) {
+        const { data, error } = await supabase.rpc('propose_project_vote_release_payment', {
+          p_assignment_id: input.assignmentId,
+          p_milestone_id: input.milestoneId ?? undefined,
+          p_idempotency_key: createIdempotencyKey('project-vote-release'),
+        });
+        if (error) throw error;
+        return { kind: 'vote' as const, proposalId: data };
+      }
+      const { data, error } = await supabase.rpc('approve_and_payout_project_assignment', {
+        p_assignment_id: input.assignmentId,
+        p_milestone_id: input.milestoneId ?? undefined,
+        p_idempotency_key: createIdempotencyKey('project-assignment-payout'),
+      });
+      if (error) throw error;
+      return { kind: 'direct' as const, proposalId: null, paymentId: data };
+    },
+    onSuccess: (_result, input) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.projectAssignment(input.assignmentId),
+      });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.project(projectId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.projectAssignments(projectId) });
+    },
+  });
+}

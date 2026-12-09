@@ -1,4 +1,4 @@
-type ProjectAssignmentsVisibility = {
+export type ProjectAssignmentsVisibility = {
   viewer_is_creator: boolean;
   viewer_is_contributor?: boolean | null;
   viewer_may_view_assignments?: boolean | null;

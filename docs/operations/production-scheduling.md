@@ -8,8 +8,9 @@ Database migrations define **callable** maintenance RPCs; they do **not** instal
 |-----|----------|---------|
 | Request auto-complete | `auto_complete_due_requests(p_limit)` | Completes `completion_pending` requests after `completion_confirm_by` (single-pay path). |
 | Project funding evaluation | `evaluate_due_project_funding(p_limit)` | Evaluates funding status when `funding_deadline_at` has passed. |
+| Contributor vote close | `close_due_project_vote_proposals(p_limit)` | Closes open project vote proposals after `closes_at`, tallies ballots (non-voters count as yes), and finalizes accept or payout when passed. |
 
-Both are granted to **`service_role` only** (not authenticated clients).
+All are granted to **`service_role` only** (not authenticated clients).
 
 ## Recommended invoker
 

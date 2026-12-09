@@ -4,14 +4,19 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { cn } from '@/lib/cn';
 
-export type ProjectDetailTab = 'response' | 'work' | 'responses' | 'activity';
+export type ProjectDetailTab = 'response' | 'work' | 'responses' | 'decisions' | 'activity';
 
 const INDICATOR_WIDTH = 28;
 
-const MANAGER_TABS: { id: ProjectDetailTab; label: string }[] = [
-  { id: 'responses', label: 'Responses' },
-  { id: 'activity', label: 'Activity' },
-];
+const DECISIONS_TAB = { id: 'decisions' as const, label: 'Decisions' };
+
+function managerTabs(showDecisions: boolean): { id: ProjectDetailTab; label: string }[] {
+  return [
+    { id: 'responses', label: 'Responses' },
+    ...(showDecisions ? [DECISIONS_TAB] : []),
+    { id: 'activity', label: 'Activity' },
+  ];
+}
 
 const WORKER_TABS: { id: ProjectDetailTab; label: string }[] = [
   { id: 'response', label: 'Response' },
@@ -23,26 +28,43 @@ const WORKER_WORK_TABS: { id: ProjectDetailTab; label: string }[] = [
   { id: 'activity', label: 'Activity' },
 ];
 
+/** Funded contributors who are also workers still need Decisions beside their primary tabs. */
+function withOptionalDecisionsTab(
+  tabs: { id: ProjectDetailTab; label: string }[],
+  showDecisions: boolean,
+): { id: ProjectDetailTab; label: string }[] {
+  if (!showDecisions || tabs.some((tab) => tab.id === 'decisions')) return tabs;
+  const activityIndex = tabs.findIndex((tab) => tab.id === 'activity');
+  const at = activityIndex >= 0 ? activityIndex : tabs.length;
+  return [...tabs.slice(0, at), DECISIONS_TAB, ...tabs.slice(at)];
+}
+
 export function ProjectDetailTabs({
   active,
   onChange,
   showAssignments,
   showResponse,
   showWorkerWork,
+  showDecisions,
 }: {
   active: ProjectDetailTab;
   onChange: (tab: ProjectDetailTab) => void;
   showAssignments: boolean;
   showResponse: boolean;
   showWorkerWork?: boolean;
+  showDecisions?: boolean;
 }) {
-  const visibleTabs = showWorkerWork
+  const baseTabs = showWorkerWork
     ? WORKER_WORK_TABS
     : showResponse
       ? WORKER_TABS
       : showAssignments
-      ? MANAGER_TABS
-      : MANAGER_TABS.filter((tab) => tab.id !== 'responses');
+        ? managerTabs(Boolean(showDecisions))
+        : managerTabs(Boolean(showDecisions)).filter((tab) => tab.id !== 'responses');
+
+  const visibleTabs = showWorkerWork || showResponse
+    ? withOptionalDecisionsTab(baseTabs, Boolean(showDecisions))
+    : baseTabs;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);

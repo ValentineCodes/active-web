@@ -37,8 +37,17 @@ Deno.serve(async (req) => {
     return errorResponse(projectError.message, 500);
   }
 
+  const { data: voteCount, error: voteError } = await supabase.rpc(
+    'close_due_project_vote_proposals',
+    { p_limit: limit },
+  );
+  if (voteError) {
+    return errorResponse(voteError.message, 500);
+  }
+
   return jsonResponse({
     auto_complete_due_requests: autoCount ?? 0,
     evaluate_due_project_funding: projectCount ?? 0,
+    close_due_project_vote_proposals: voteCount ?? 0,
   });
 });

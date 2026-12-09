@@ -117,6 +117,10 @@ export function ProjectResponsesPanel({
     [],
   );
 
+  const governanceRow = responses.data?.find(
+    (row) => row.project_requires_contributor_governance,
+  );
+
   const profileSheetActions: ResponderProfileSheetActions | undefined =
     profilePreview?.pendingResponse && allowReview
       ? {
@@ -125,16 +129,29 @@ export function ProjectResponsesPanel({
           declineLoading: rejectResponse.isPending,
           onAccept: () => {
             const assignmentId = profilePreview.pendingResponse!.assignmentId;
-            acceptResponse.mutate(assignmentId, {
-              onSuccess: () => {
+            const responseRow = responses.data?.find((r) => r.assignment_id === assignmentId);
+            const requiresGovernance =
+              responseRow?.project_requires_contributor_governance ??
+              governanceRow?.project_requires_contributor_governance ??
+              false;
+            acceptResponse.mutate(
+              { assignmentId, requiresContributorGovernance: requiresGovernance },
+              {
+              onSuccess: (result) => {
                 dismissPreview();
+                if (result.kind === 'vote') {
+                  router.push(`/project/${projectId}?tab=decisions`);
+                  showAppToast('Contributor vote started', 'success');
+                  return;
+                }
                 showAppToast('Worker assigned', 'success');
               },
               onError: (error) => {
                 showAppToast(toUserMessage(error), 'danger');
                 void responses.refetch();
               },
-            });
+            },
+            );
           },
           onDecline: (reason) => {
             const assignmentId = profilePreview.pendingResponse!.assignmentId;

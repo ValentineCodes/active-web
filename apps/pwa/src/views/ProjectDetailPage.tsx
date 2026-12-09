@@ -9,6 +9,7 @@ import { ProjectContributeModal } from '@/components/project-flow/ProjectContrib
 import { ProjectInviteContributorsModal } from '@/components/project-flow/ProjectInviteContributorsModal';
 import { ProjectGroupChatFab } from '@/components/project-flow/ProjectGroupChatFab';
 import { ProjectActivityPanel } from '@/components/project-flow/ProjectDetailTabPanels';
+import { ProjectDecisionsPanel } from '@/components/project-flow/ProjectDecisionsPanel';
 import { ProjectResponsesPanel } from '@/components/project-flow/ProjectResponsesPanel';
 import { ProjectDetailTabs, type ProjectDetailTab } from '@/components/project-flow/ProjectDetailTabs';
 import { ProjectFundingCard } from '@/components/project-flow/ProjectFundingCard';
@@ -65,6 +66,8 @@ import {
 } from '@/lib/format';
 import { useRouteParam } from '@/lib/route-param';
 import { showAppToast } from '@/lib/toast';
+import { useOpenProjectVotes } from '@/features/projects/project-vote-api';
+import { projectViewerMaySeeDecisionsTab } from '@/features/projects/project-vote-presentation';
 
 function koboToMajor(kobo: number) {
   return kobo / 100;
@@ -139,6 +142,21 @@ export function ProjectDetailPage() {
     hasSession && detail && !detail.viewer_is_creator && workerHasActiveWork,
   );
   const showResponseTab = Boolean(detail && !detail.viewer_is_creator && !workerHasActiveWork);
+  const maySeeDecisions = Boolean(detail && projectViewerMaySeeDecisionsTab(detail));
+  const openVotes = useOpenProjectVotes(maySeeDecisions && hasSession ? id : undefined);
+  const showDecisionsTab = Boolean(
+    maySeeDecisions &&
+      hasSession &&
+      openVotes.isSuccess &&
+      (openVotes.data?.length ?? 0) > 0,
+  );
+
+  useEffect(() => {
+    const tabParam = search.get('tab');
+    if (tabParam === 'decisions' && showDecisionsTab) {
+      setTab('decisions');
+    }
+  }, [search, showDecisionsTab]);
 
   useEffect(() => {
     if (!detail || defaultTabSet.current) return;
@@ -160,7 +178,10 @@ export function ProjectDetailPage() {
     if (!showWorkerWorkTab && tab === 'work') {
       setTab(showResponseTab ? 'response' : 'activity');
     }
-  }, [showAssignmentsTabFromData, showResponseTab, showWorkerWorkTab, tab]);
+    if (!showDecisionsTab && tab === 'decisions') {
+      setTab(showAssignmentsTabFromData ? 'responses' : 'activity');
+    }
+  }, [showAssignmentsTabFromData, showDecisionsTab, showResponseTab, showWorkerWorkTab, tab]);
 
   const progress = useMemo(() => {
     if (!detail) return null;
@@ -468,6 +489,7 @@ export function ProjectDetailPage() {
               showAssignments={showAssignmentsTab}
               showResponse={showResponseTab}
               showWorkerWork={showWorkerWorkTab}
+              showDecisions={showDecisionsTab}
             />
 
             <div className="flex flex-col gap-3 pb-2">
@@ -505,6 +527,9 @@ export function ProjectDetailPage() {
                   allowReview={Boolean(detail.viewer_is_creator)}
                   projectId={id}
                 />
+              ) : null}
+              {tab === 'decisions' && showDecisionsTab ? (
+                <ProjectDecisionsPanel projectId={id} decisions={openVotes} />
               ) : null}
               {tab === 'activity' ? (
                 !hasSession && activity.isPending && activity.fetchStatus === 'idle' ? (

@@ -169,11 +169,19 @@ function invalidateProjectResponseQueries(queryClient: ReturnType<typeof useQuer
 export function useAcceptProjectWorkerResponse(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (assignmentId: string) => {
+    mutationFn: async (input: { assignmentId: string; requiresContributorGovernance: boolean }) => {
+      if (input.requiresContributorGovernance) {
+        const { data, error } = await supabase.rpc('propose_project_vote_accept_worker_response', {
+          p_assignment_id: input.assignmentId,
+        });
+        if (error) throw error;
+        return { kind: 'vote' as const, proposalId: data };
+      }
       const { error } = await supabase.rpc('accept_project_worker_response', {
-        p_assignment_id: assignmentId,
+        p_assignment_id: input.assignmentId,
       });
       if (error) throw error;
+      return { kind: 'direct' as const, proposalId: null };
     },
     onSuccess: () => invalidateProjectResponseQueries(queryClient, projectId),
     onError: () => invalidateProjectResponseQueries(queryClient, projectId),

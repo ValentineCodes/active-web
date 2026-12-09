@@ -26,7 +26,12 @@ export function classifyRoutePath(pathname: string): RouteAccess {
   if (pathname === '/') return 'root_redirect';
   if (PUBLIC_GUEST_EXACT.has(pathname)) return 'public_guest';
   if (PUBLIC_MARKETPLACE_EXACT.has(pathname)) return 'public_marketplace';
-  if (pathname.startsWith('/project/') && pathname.includes('/assignment/')) return 'protected';
+  if (
+    pathname.startsWith('/project/') &&
+    (pathname.includes('/assignment/') || pathname.includes('/vote/'))
+  ) {
+    return 'protected';
+  }
   for (const prefix of PROTECTED_PREFIXES) {
     if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return 'protected';
   }

@@ -86,13 +86,20 @@ export function ProjectAssignmentDetailPage() {
   const releasePayment = () => {
     if (!row?.creator_may_release_payment) return;
     const shouldPromptRate = !row.viewer_has_rated;
+    const requiresGovernance = row.project_requires_contributor_governance ?? false;
     approvePayout.mutate(
       {
         assignmentId: row.assignment_id,
         milestoneId: row.release_payment_milestone_id,
+        requiresContributorGovernance: requiresGovernance,
       },
       {
-        onSuccess: () => {
+        onSuccess: (result) => {
+          if (result.kind === 'vote') {
+            showAppToast('Contributor vote started', 'success');
+            router.push(`/project/${projectId}?tab=decisions`);
+            return;
+          }
           showAppToast('Payment released', 'success');
           void project.refetch();
           if (shouldPromptRate && projectId && assignmentId) {
@@ -274,10 +281,27 @@ export function ProjectAssignmentDetailPage() {
             />
           ) : null}
 
+          {row.open_release_vote_proposal_id &&
+          (row.viewer_may_vote_release || row.viewer_is_creator) ? (
+            <Button
+              label="View pending decisions"
+              variant="secondary"
+              size="lg"
+              corner="2xl"
+              onClick={() => router.push(`/project/${projectId}?tab=decisions`)}
+            />
+          ) : null}
+
           <div className="flex flex-col gap-2 pt-2">
             {row.viewer_is_creator && row.creator_may_release_payment ? (
               <Button
-                label={approvePayout.isPending ? 'Releasing…' : 'Release payment'}
+                label={
+                  approvePayout.isPending
+                    ? 'Submitting…'
+                    : row.project_requires_contributor_governance
+                      ? 'Request contributor approval to pay'
+                      : 'Release payment'
+                }
                 size="lg"
                 corner="2xl"
                 loading={approvePayout.isPending}

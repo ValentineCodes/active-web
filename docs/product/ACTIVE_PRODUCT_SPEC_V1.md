@@ -376,6 +376,27 @@ Each Worker: independent assignment with title, description, deliverables, compe
 - Changes to deliverables/compensation require affected Worker’s agreement; history preserved.
 - Official records live in Active; external chat does not replace them.
 
+### 6.4 Contributor governance (settled, **PLANNED** implementation)
+
+When **any non-creator** has net positive contributions in the project pool, contributors must approve two money-moving actions:
+
+1. **Accepting a worker-initiated response** (secures compensation from the pool).
+2. **Releasing payment** after delivered work (single-pay or milestone tranche), anchored to the specific submission.
+
+**Governance off** when the creator is the **only** funder (all active contribution weight belongs to the creator). The creator may accept work and release payment directly when other product rules allow.
+
+**Roles**
+
+- **Creator** — initiates vote proposals (accept/release), negotiates, rejects responses, and votes only with their **contribution weight** (not creator authority).
+- **Contributors** — cast yes/no ballots weighted by `sum(amount_kobo - refunded_kobo)` per contributor at proposal open.
+
+**Voting rules**
+
+- **24-hour** window; **no ballot counts as yes** at close.
+- **Pass** when weighted yes ≥ weighted no (ties pass).
+- Notifications: **in-app inbox + push** (no email in MVP).
+- **Not in scope:** contributor votes on `reserve_project_assignment_compensation` for creator-proposed assignments (only the two triggers above).
+
 ---
 
 ## 7. Project funding (**PLANNED**)
