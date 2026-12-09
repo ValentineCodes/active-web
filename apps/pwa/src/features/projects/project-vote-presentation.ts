@@ -60,3 +60,77 @@ export function projectVoteChangeMindConfirmMessage(currentVote: boolean) {
 export function projectViewerMaySeeDecisionsTab(detail: ProjectAssignmentsVisibility) {
   return projectViewerMayViewAssignments(detail);
 }
+
+export function projectVoteIsReleasePaymentKind(
+  kind: string | null | undefined,
+): kind is 'release_payment' {
+  return kind === 'release_payment';
+}
+
+function proposalIdsEqual(a: string | null | undefined, b: string | null | undefined) {
+  if (!a || !b) return false;
+  return a.trim() === b.trim();
+}
+
+/** Open release-payment row from Decisions list API (same source as Assign worker). */
+export function findOpenReleasePaymentVoteInList(
+  votes: ProjectVoteDecisionRow[] | null | undefined,
+  proposalId: string | null | undefined,
+): ProjectVoteDecisionRow | null {
+  if (!proposalId || !votes?.length) return null;
+  return (
+    votes.find(
+      (vote) =>
+        projectVoteIsReleasePaymentKind(vote.kind) &&
+        proposalIdsEqual(vote.proposal_id, proposalId),
+    ) ?? null
+  );
+}
+
+/**
+ * Pass threshold for creator finalize actions — uses effective tally (non-voters count as yes),
+ * same as `is_passing_threshold` on list_open_project_vote_proposals and finalize RPCs.
+ * Cast-only yes/no weights from the list are for the bar UI only.
+ */
+export function projectVoteEffectiveTallyPassesThreshold(input: {
+  is_passing_threshold?: boolean | null;
+  yes_weight_kobo?: unknown;
+  no_weight_kobo?: unknown;
+}): boolean {
+  if (input.is_passing_threshold != null) return Boolean(input.is_passing_threshold);
+  return voteKobo(input.yes_weight_kobo) >= voteKobo(input.no_weight_kobo);
+}
+
+/** Project owner actions on open release-payment votes (same gates as Assign worker on Decisions). */
+export function projectReleasePaymentOwnerActions(
+  vote:
+    | Pick<
+        ProjectVoteDecisionRow,
+        | 'kind'
+        | 'is_passing_threshold'
+        | 'yes_weight_kobo'
+        | 'no_weight_kobo'
+        | 'viewer_is_creator'
+      >
+    | null
+    | undefined,
+): {
+  showReleasePayment: boolean;
+  showDeclinePayment: boolean;
+  passesThreshold: boolean;
+} {
+  const ownerVote =
+    vote && projectVoteIsReleasePaymentKind(vote.kind) && vote.viewer_is_creator === true;
+  if (!ownerVote) {
+    return { showReleasePayment: false, showDeclinePayment: false, passesThreshold: false };
+  }
+  const passesThreshold =
+    vote.is_passing_threshold != null
+      ? Boolean(vote.is_passing_threshold)
+      : projectVoteEffectiveTallyPassesThreshold(vote);
+  return {
+    passesThreshold,
+    showReleasePayment: passesThreshold,
+    showDeclinePayment: !passesThreshold,
+  };
+}

@@ -3,6 +3,14 @@ import type {
   ProjectAssignmentDetail,
   ProjectAssignmentMilestoneRow,
 } from '@/features/projects/project-api';
+import {
+  findOpenReleasePaymentVoteInList,
+  projectReleasePaymentOwnerActions,
+  projectVoteEffectiveTallyPassesThreshold,
+  projectVoteIsReleasePaymentKind,
+  type ProjectVoteDecisionRow,
+} from '@/features/projects/project-vote-presentation';
+import type { ProjectVoteProposalRow } from '@/features/projects/project-vote-api';
 
 type AssignmentStatus = ProjectAssignmentDetail['status'];
 
@@ -76,6 +84,94 @@ export function workerAssignmentAwaitingSubmissionReview(
     return false;
   }
   return !resolveWorkerMaySubmit(row, milestones);
+}
+
+/** Project owner (not pool contributors). */
+export function viewerIsProjectOwner(input: {
+  projectViewerIsCreator?: boolean | null;
+  assignmentViewerIsCreator?: boolean | null;
+}): boolean {
+  return Boolean(input.projectViewerIsCreator ?? input.assignmentViewerIsCreator);
+}
+
+/**
+ * Resolve the open release-payment vote for this assignment from the Decisions list API
+ * (same data path as Assign worker). Falls back to proposal id on the assignment row.
+ */
+export function resolveAssignmentOpenReleasePaymentVote(
+  assignment: Pick<ProjectAssignmentDetail, 'assignment_id' | 'open_release_vote_proposal_id'>,
+  openVotes: ProjectVoteDecisionRow[] | null | undefined,
+): ProjectVoteDecisionRow | null {
+  const byProposalId = findOpenReleasePaymentVoteInList(
+    openVotes,
+    assignment.open_release_vote_proposal_id,
+  );
+  if (byProposalId) return byProposalId;
+
+  if (!openVotes?.length) return null;
+
+  const assignmentId = assignment.assignment_id.trim();
+  return (
+    openVotes.find(
+      (vote) =>
+        projectVoteIsReleasePaymentKind(vote.kind) &&
+        String(vote.assignment_id).trim() === assignmentId,
+    ) ?? null
+  );
+}
+
+export function releasePaymentVoteFromProposalDetail(
+  proposal: ProjectVoteProposalRow,
+  assignmentId: string,
+): ProjectVoteDecisionRow | null {
+  if (!projectVoteIsReleasePaymentKind(proposal.kind)) return null;
+  if (proposal.status !== 'open') return null;
+  if (!proposal.viewer_is_creator) return null;
+  if (String(proposal.assignment_id).trim() !== assignmentId.trim()) return null;
+
+  const passesThreshold = projectVoteEffectiveTallyPassesThreshold({
+    yes_weight_kobo: proposal.yes_weight_kobo,
+    no_weight_kobo: proposal.no_weight_kobo,
+  });
+
+  return {
+    proposal_id: proposal.proposal_id,
+    kind: 'release_payment',
+    assignment_id: proposal.assignment_id,
+    milestone_id: proposal.milestone_id,
+    closes_at: proposal.closes_at,
+    worker_display_name: proposal.worker_display_name ?? '',
+    compensation_total_kobo: 0,
+    message: proposal.submission_note ?? '',
+    proposed_delivery_at: null,
+    total_weight_kobo: proposal.total_weight_kobo,
+    yes_weight_kobo: proposal.yes_weight_kobo,
+    no_weight_kobo: proposal.no_weight_kobo,
+    viewer_weight_kobo: proposal.viewer_weight_kobo,
+    viewer_ballot: proposal.viewer_ballot,
+    viewer_may_vote: proposal.viewer_may_vote,
+    viewer_is_creator: proposal.viewer_is_creator,
+    viewer_is_funded_contributor: proposal.viewer_weight_kobo != null,
+    is_passing_threshold: passesThreshold,
+  };
+}
+
+export function assignmentReleasePaymentOwnerButtons(
+  assignment: Pick<ProjectAssignmentDetail, 'assignment_id' | 'open_release_vote_proposal_id'>,
+  openVotes: ProjectVoteDecisionRow[] | null | undefined,
+  proposalDetail: ProjectVoteProposalRow | null | undefined,
+) {
+  const fromList = resolveAssignmentOpenReleasePaymentVote(assignment, openVotes);
+  const vote =
+    fromList ??
+    (proposalDetail
+      ? releasePaymentVoteFromProposalDetail(proposalDetail, assignment.assignment_id)
+      : null);
+
+  return {
+    vote,
+    actions: projectReleasePaymentOwnerActions(vote),
+  };
 }
 
 export function personProfileFromProjectAssignment(

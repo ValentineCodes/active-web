@@ -214,7 +214,7 @@ export default function ProjectAssignmentScreen() {
             label="Cast your vote on payment"
             variant="secondary"
             onPress={() =>
-              router.push(`/project/${row.project_id}/vote/${row.open_release_vote_proposal_id}`)
+              router.push(`/project/${row.project_id}`)
             }
           />
         ) : null}
@@ -237,7 +237,7 @@ export default function ProjectAssignmentScreen() {
                 {
                   onSuccess: (result) => {
                     if (result.kind === 'vote' && result.proposalId) {
-                      router.push(`/project/${row.project_id}/vote/${result.proposalId}`);
+                      router.push(`/project/${row.project_id}`);
                       showAppToast('Contributor vote started', { type: 'success' });
                       return;
                     }

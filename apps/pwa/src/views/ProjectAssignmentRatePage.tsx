@@ -12,7 +12,8 @@ import { TextAreaField } from '@/components/ui/TextField';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useProjectAssignment, useRateProjectAssignment } from '@/features/projects/project-api';
-import { useRouter } from '@/lib/navigation';
+import { projectAssignmentReturnToFromSearch } from '@/lib/project-assignment-rating-navigation';
+import { useRouter, useSearchParams } from '@/lib/navigation';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { useRouteParam } from '@/lib/route-param';
 import { useColors } from '@/theme/ThemeProvider';
@@ -33,11 +34,19 @@ export function ProjectAssignmentRatePage() {
 
   const assignment = useProjectAssignment(assignmentId);
   const rate = useRateProjectAssignment(projectId, assignmentId);
+  const search = useSearchParams();
 
   const [stars, setStars] = useState<number | null>(null);
   const [comment, setComment] = useState('');
 
-  const returnTo = projectId ? `/project/${projectId}/assignment/${assignmentId}` : '/home';
+  const defaultReturnTo = projectId
+    ? `/project/${projectId}/assignment/${assignmentId}`
+    : '/home';
+  const returnTo = projectAssignmentReturnToFromSearch(search) ?? defaultReturnTo;
+
+  const exitRating = () => {
+    router.replace(returnTo);
+  };
 
   if (showQuerySkeleton(assignment)) {
     return (
@@ -49,27 +58,47 @@ export function ProjectAssignmentRatePage() {
 
   const row = assignment.data;
 
-  if (!row || row.project_id !== projectId || !row.viewer_may_rate) {
+  if (assignment.isError || !row || row.project_id !== projectId) {
     return (
       <Screen className="flex min-h-[100dvh] flex-col">
-        <Header title="" onClose={() => router.push(returnTo)} />
-        {assignment.isError ? (
-          <EmptyState
-            layout="screen"
-            icon="star-outline"
-            title="Could not load"
-            message="This assignment may not be ready to rate yet."
-            action={{ label: 'Go back', onPress: () => router.push(returnTo) }}
-          />
-        ) : (
-          <EmptyState
-            layout="screen"
-            icon="star-outline"
-            title="Already rated"
-            message="You have already left a rating for this assignment."
-            action={{ label: 'Go back', onPress: () => router.push(returnTo) }}
-          />
-        )}
+        <Header title="" onClose={exitRating} />
+        <EmptyState
+          layout="screen"
+          icon="star-outline"
+          title="Could not load"
+          message="This assignment may not be ready to rate yet."
+          action={{ label: 'Go back', onPress: exitRating }}
+        />
+      </Screen>
+    );
+  }
+
+  if (row.viewer_has_rated) {
+    return (
+      <Screen className="flex min-h-[100dvh] flex-col">
+        <Header title="" onClose={exitRating} />
+        <EmptyState
+          layout="screen"
+          icon="star-outline"
+          title="Already rated"
+          message="You have already left a rating for this assignment."
+          action={{ label: 'Go back', onPress: exitRating }}
+        />
+      </Screen>
+    );
+  }
+
+  if (!row.viewer_may_rate) {
+    return (
+      <Screen className="flex min-h-[100dvh] flex-col">
+        <Header title="" onClose={exitRating} />
+        <EmptyState
+          layout="screen"
+          icon="star-outline"
+          title="Not ready to rate"
+          message="This assignment is not ready for a rating yet."
+          action={{ label: 'Go back', onPress: exitRating }}
+        />
       </Screen>
     );
   }
@@ -78,7 +107,7 @@ export function ProjectAssignmentRatePage() {
 
   return (
     <Screen className="flex min-h-[100dvh] flex-col">
-      <Header title="" onClose={() => router.push(returnTo)} />
+      <Header title="" onClose={exitRating} />
 
       <div className="flex min-h-0 flex-1 flex-col justify-between gap-8 overflow-y-auto p-5 pb-12">
         <div className="flex flex-col items-center gap-4">
@@ -128,11 +157,7 @@ export function ProjectAssignmentRatePage() {
               { stars: stars as number, comment: comment.trim() || null },
               {
                 onSuccess: () => {
-                  if (projectId && assignmentId) {
-                    router.push(`/project/${projectId}/assignment/${assignmentId}`);
-                  } else {
-                    router.back();
-                  }
+                  router.replace(returnTo);
                 },
               },
             )

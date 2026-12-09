@@ -27,7 +27,7 @@ import { RespondRedirectPage } from '@/views/RespondRedirectPage';
 import { PublicProfilePage } from '@/views/PublicProfilePage';
 import { SearchPage } from '@/views/SearchPage';
 import { ProjectAssignmentDetailPage } from '@/views/ProjectAssignmentDetailPage';
-import { ProjectVoteDetailPage } from '@/views/ProjectVoteDetailPage';
+import { ProjectVoteLegacyRedirect } from '@/views/ProjectVoteLegacyRedirect';
 import { ProjectAssignmentRatePage } from '@/views/ProjectAssignmentRatePage';
 import { ProjectDetailPage } from '@/views/ProjectDetailPage';
 import { ProjectNewPage } from '@/views/ProjectNewPage';
@@ -165,7 +165,7 @@ export function AppRoutes() {
               path="/project/:id/assignment/:assignmentId"
               element={<ProjectAssignmentDetailPage />}
             />
-            <Route path="/project/:id/vote/:proposalId" element={<ProjectVoteDetailPage />} />
+            <Route path="/project/:id/vote/:proposalId" element={<ProjectVoteLegacyRedirect />} />
             <Route
               path="/project/:id/assignment/:assignmentId/rate"
               element={<ProjectAssignmentRatePage />}

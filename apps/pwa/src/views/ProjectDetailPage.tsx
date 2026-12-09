@@ -58,6 +58,7 @@ import {
   useWithdrawProjectResponse,
 } from '@/features/projects/project-responses-api';
 import { conversationHref } from '@/lib/conversation-navigation';
+import { useProjectDetailBack } from '@/lib/project-detail-navigation';
 import { projectDetailBadge, projectShowsFundingRaised } from '@/features/projects/project-status';
 import {
   formatCoarseLocationLabel,
@@ -85,6 +86,7 @@ export function ProjectDetailPage() {
   const contextualAuth = useContextualAuth();
   const hasSession = useHasSession();
   const id = useRouteParam('id');
+  const backFromProject = useProjectDetailBack();
   const contributeResumeConsumed = useRef(false);
   const [tab, setTab] = useState<ProjectDetailTab>('activity');
   const [contributeOpen, setContributeOpen] = useState(false);
@@ -145,10 +147,7 @@ export function ProjectDetailPage() {
   const maySeeDecisions = Boolean(detail && projectViewerMaySeeDecisionsTab(detail));
   const openVotes = useOpenProjectVotes(maySeeDecisions && hasSession ? id : undefined);
   const showDecisionsTab = Boolean(
-    maySeeDecisions &&
-      hasSession &&
-      openVotes.isSuccess &&
-      (openVotes.data?.length ?? 0) > 0,
+    maySeeDecisions && hasSession && (openVotes.data?.length ?? 0) > 0,
   );
 
   useEffect(() => {
@@ -308,7 +307,7 @@ export function ProjectDetailPage() {
   if (project.isPending || (hasSession && (workerAssignmentsLoading || (showResponseTab && respondMetaPending)))) {
     return (
       <Screen className="flex min-h-0 flex-1 flex-col">
-        <RequestFlowHeader title={headerTitle} onBack={() => router.back()} />
+        <RequestFlowHeader title={headerTitle} onBack={backFromProject} />
         <LoadingState label="Loading project…" />
       </Screen>
     );
@@ -317,7 +316,7 @@ export function ProjectDetailPage() {
   if (project.isError) {
     return (
       <Screen className="flex min-h-0 flex-1 flex-col">
-        <RequestFlowHeader title="Project" onBack={() => router.back()} />
+        <RequestFlowHeader title="Project" onBack={backFromProject} />
         <div className="px-5">
           <InlineError error={project.error} onRetry={() => void project.refetch()} />
         </div>
@@ -328,7 +327,7 @@ export function ProjectDetailPage() {
   if (!detail) {
     return (
       <Screen className="flex min-h-0 flex-1 flex-col">
-        <RequestFlowHeader title="Project" onBack={() => router.back()} />
+        <RequestFlowHeader title="Project" onBack={backFromProject} />
         <EmptyState
           icon="lock-closed-outline"
           title="Project unavailable"
@@ -408,7 +407,7 @@ export function ProjectDetailPage() {
     <Screen className="relative flex min-h-0 flex-1 flex-col">
       <RequestFlowHeader
         title={headerTitle}
-        onBack={() => router.back()}
+        onBack={backFromProject}
         menuActions={creatorMenuActions}
       />
 

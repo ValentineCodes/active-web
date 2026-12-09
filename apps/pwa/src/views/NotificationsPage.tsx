@@ -31,6 +31,7 @@ import {
   setPushBannerDismissed,
 } from '@/features/notifications/preferences';
 import { useMyProfile } from '@/features/profile/api';
+import { resolveNotificationInboxHref } from '@/features/notifications/navigation';
 import { notificationNavigationPath } from '@/features/requests/activity-list';
 import { queryKeys } from '@/lib/query/keys';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
@@ -150,9 +151,22 @@ export function NotificationsPage() {
       router.push(stored);
       return;
     }
+
+    const resolvedProjectHref = resolveNotificationInboxHref(stored, {
+      type: item.type,
+      metadata: item.metadata,
+    });
+    if (
+      resolvedProjectHref &&
+      /^\/project\//.test(resolvedProjectHref.split('?')[0] ?? resolvedProjectHref)
+    ) {
+      router.push(resolvedProjectHref);
+      return;
+    }
+
     if (
       stored &&
-      /^\/(request|respond|engagement|messages|rate|project)\//.test(stored)
+      /^\/(request|respond|engagement|messages|rate|project)\//.test(stored.split('?')[0] ?? stored)
     ) {
       router.push(stored.split('?')[0] ?? stored);
       return;

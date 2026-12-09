@@ -174,6 +174,9 @@ export type NotificationNavigationInput = Pick<
 const NOTIFICATION_ROUTE_PATTERN =
   /^\/(request|respond|engagement|conversation|rate|project)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const PROJECT_VOTE_LEGACY_PATH =
+  /^\/project\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/vote\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/i;
+
 const WALLET_WITHDRAWAL_ROUTE_PATTERN =
   /^\/wallet\/withdrawal\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -190,8 +193,16 @@ export function normalizeNotificationHref(url: string | null | undefined): strin
   if (!url) return null;
 
   const trimmed = url.trim();
+  const pathOnly = trimmed.split('?')[0] ?? trimmed;
+  const legacyVote = PROJECT_VOTE_LEGACY_PATH.exec(pathOnly);
+  if (legacyVote) {
+    return `/project/${legacyVote[1]}`;
+  }
+  if (trimmed.includes('tab=decisions') && pathOnly.startsWith('/project/')) {
+    return pathOnly;
+  }
   if (trimmed === '/wallet' || trimmed.startsWith('/wallet/')) return trimmed;
-  if (NOTIFICATION_ROUTE_PATTERN.test(trimmed)) return trimmed;
+  if (NOTIFICATION_ROUTE_PATTERN.test(pathOnly)) return pathOnly;
   if (WALLET_WITHDRAWAL_ROUTE_PATTERN.test(trimmed)) return trimmed;
 
   return null;
@@ -239,6 +250,17 @@ export function resolveNotificationHref(item: NotificationNavigationInput): stri
   }
 
   if (item.type === 'project_contributor_invited') {
+    const projectId = item.metadata?.project_id;
+    if (typeof projectId === 'string' && projectId.length > 0) {
+      return `/project/${projectId}`;
+    }
+  }
+
+  if (
+    item.type === 'project_vote_requested' ||
+    item.type === 'project_vote_passed' ||
+    item.type === 'project_vote_failed'
+  ) {
     const projectId = item.metadata?.project_id;
     if (typeof projectId === 'string' && projectId.length > 0) {
       return `/project/${projectId}`;

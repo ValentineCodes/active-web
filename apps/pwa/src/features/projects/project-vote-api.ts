@@ -154,6 +154,23 @@ export function useRejectWorkerForFailingOpenVote(projectId: string) {
   });
 }
 
+export function useRejectSubmissionForFailingOpenReleaseVote(projectId: string) {
+  const queryClient = useQueryClient();
+  const pid = projectId.trim();
+  return useMutation({
+    mutationFn: async (input: { proposalId: string; assignmentId: string; note?: string | null }) => {
+      const { error } = await supabase.rpc('reject_submission_for_failing_open_release_vote', {
+        p_proposal_id: input.proposalId,
+        p_note: input.note ?? undefined,
+      });
+      if (error) throw error;
+    },
+    onSuccess: (_void, input) => {
+      invalidateVoteAndResponseQueries(queryClient, pid, input.assignmentId);
+    },
+  });
+}
+
 export function useCancelProjectVoteProposal(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({

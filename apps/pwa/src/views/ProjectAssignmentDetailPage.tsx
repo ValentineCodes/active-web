@@ -16,6 +16,7 @@ import { RequestPersonCard } from '@/components/request-flow/RequestPersonCard';
 import { RequestTitleSection } from '@/components/request-flow/RequestTitleSection';
 import { ReportIssueModal } from '@/components/support/ReportIssueModal';
 import { Badge } from '@/components/ui/Badge';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
@@ -29,10 +30,20 @@ import {
   useReportProjectAssignmentProblem,
 } from '@/features/projects/project-api';
 import {
+  assignmentReleasePaymentOwnerButtons,
   personProfileFromProjectAssignment,
   projectAssignmentSectionHeading,
   projectAssignmentStatusBadge,
+  resolveAssignmentOpenReleasePaymentVote,
+  viewerIsProjectOwner,
 } from '@/features/projects/project-assignment-presentation';
+import {
+  useFinalizePassingProjectVoteProposal,
+  useOpenProjectVotes,
+  useProjectVoteProposal,
+  useRejectSubmissionForFailingOpenReleaseVote,
+} from '@/features/projects/project-vote-api';
+import { projectReleasePaymentOwnerActions } from '@/features/projects/project-vote-presentation';
 import { REQUEST_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { projectAssignmentRateHref } from '@/lib/project-assignment-rating-navigation';
@@ -55,16 +66,47 @@ export function ProjectAssignmentDetailPage() {
   const assignment = useProjectAssignment(assignmentId);
   const milestones = useProjectAssignmentMilestones(assignmentId);
 
+  const row = assignment.data;
+
   const approvePayout = useApproveProjectAssignmentPayout(projectId);
   const reportProblem = useReportProjectAssignmentProblem(assignmentId);
+  const voteProjectId = row?.project_id ?? projectId;
+  const viewerIsProjectOwnerFlag = viewerIsProjectOwner({
+    projectViewerIsCreator: project.data?.viewer_is_creator,
+    assignmentViewerIsCreator: row?.viewer_is_creator,
+  });
+  const openVotes = useOpenProjectVotes(
+    viewerIsProjectOwnerFlag && voteProjectId ? voteProjectId : undefined,
+  );
+  const releaseProposalIdToFetch = useMemo(() => {
+    if (!viewerIsProjectOwnerFlag || !row) return undefined;
+    if (row.open_release_vote_proposal_id) return row.open_release_vote_proposal_id;
+    return resolveAssignmentOpenReleasePaymentVote(row, openVotes.data)?.proposal_id;
+  }, [openVotes.data, row, viewerIsProjectOwnerFlag]);
+
+  const openReleaseProposal = useProjectVoteProposal(releaseProposalIdToFetch);
+  const finalizePassingReleaseVote = useFinalizePassingProjectVoteProposal(projectId);
+  const rejectSubmissionVote = useRejectSubmissionForFailingOpenReleaseVote(projectId);
 
   const [reportOpen, setReportOpen] = useState(false);
+  const [rejectSubmissionConfirmOpen, setRejectSubmissionConfirmOpen] = useState(false);
   const [workerProfilePreview, setWorkerProfilePreview] = useState<PersonProfilePreview | null>(
     null,
   );
-
-  const row = assignment.data;
   const projectMismatch = Boolean(row && row.project_id !== projectId);
+
+  const { vote: openReleasePaymentVote, actions: releasePaymentOwnerActions } = useMemo(() => {
+    if (!row || !viewerIsProjectOwnerFlag) {
+      return {
+        vote: null,
+        actions: projectReleasePaymentOwnerActions(null),
+      };
+    }
+    return assignmentReleasePaymentOwnerButtons(row, openVotes.data, openReleaseProposal.data);
+  }, [openReleaseProposal.data, openVotes.data, row, viewerIsProjectOwnerFlag]);
+
+  const showReleasePaymentFromVote = releasePaymentOwnerActions.showReleasePayment;
+  const showDeclinePaymentFromVote = releasePaymentOwnerActions.showDeclinePayment;
 
   const milestoneItems = useMemo(() => {
     if (!milestones.data?.length) return null;
@@ -76,7 +118,9 @@ export function ProjectAssignmentDetailPage() {
     }));
   }, [milestones.data]);
 
-  const returnTo = `/project/${projectId}/assignment/${assignmentId}`;
+  const assignmentHref = `/project/${projectId}/assignment/${assignmentId}`;
+  const projectHref = `/project/${projectId}`;
+  const returnTo = assignmentHref;
   const groupChatId = project.data?.group_chat_conversation_id ?? null;
 
   const statusBadge = row ? projectAssignmentStatusBadge(row.status) : null;
@@ -91,9 +135,51 @@ export function ProjectAssignmentDetailPage() {
     }
   }, [projectId, row?.viewer_is_worker, router]);
 
+  const finalizeReleaseVoteAndPay = () => {
+    if (!row || !openReleasePaymentVote) return;
+    const shouldPromptRate = row.viewer_may_rate && !row.viewer_has_rated;
+    finalizePassingReleaseVote.mutate(
+      { proposalId: openReleasePaymentVote.proposal_id, assignmentId: row.assignment_id },
+      {
+        onSuccess: () => {
+          showAppToast('Payment released', 'success');
+          void assignment.refetch();
+          void openVotes.refetch();
+          void project.refetch();
+          if (shouldPromptRate && projectId && assignmentId) {
+            router.replace(
+              projectAssignmentRateHref(projectId, assignmentId, { returnTo: assignmentHref }),
+            );
+          }
+        },
+        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+      },
+    );
+  };
+
+  const confirmRejectSubmissionFromVote = () => {
+    if (!row || !openReleasePaymentVote) return;
+    rejectSubmissionVote.mutate(
+      {
+        proposalId: openReleasePaymentVote.proposal_id,
+        assignmentId: row.assignment_id,
+        note: null,
+      },
+      {
+        onSuccess: () => {
+          setRejectSubmissionConfirmOpen(false);
+          showAppToast('Submission sent back to worker', 'success');
+          void assignment.refetch();
+          void openVotes.refetch();
+        },
+        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+      },
+    );
+  };
+
   const releasePayment = () => {
     if (!row?.creator_may_release_payment) return;
-    const shouldPromptRate = !row.viewer_has_rated;
+    const shouldPromptRate = row.viewer_may_rate && !row.viewer_has_rated;
     const requiresGovernance = row.project_requires_contributor_governance ?? false;
     approvePayout.mutate(
       {
@@ -111,7 +197,9 @@ export function ProjectAssignmentDetailPage() {
           showAppToast('Payment released', 'success');
           void project.refetch();
           if (shouldPromptRate && projectId && assignmentId) {
-            router.push(projectAssignmentRateHref(projectId, assignmentId));
+            router.replace(
+              projectAssignmentRateHref(projectId, assignmentId, { returnTo: assignmentHref }),
+            );
           }
         },
         onError: (error) => showAppToast(toUserMessage(error), 'danger'),
@@ -132,7 +220,7 @@ export function ProjectAssignmentDetailPage() {
   if (assignment.isPending || project.isPending) {
     return (
       <Screen className="flex min-h-0 flex-1 flex-col">
-        <RequestFlowHeader title="Assignment" onBack={() => router.push(`/project/${projectId}`)} />
+        <RequestFlowHeader title="Assignment" onBack={() => router.replace(projectHref)} />
         <div className="flex flex-col gap-3 px-5">
           <SkeletonBlock className="h-24 w-full rounded-2xl" />
           <SkeletonBlock className="h-40 w-full rounded-2xl" />
@@ -144,7 +232,7 @@ export function ProjectAssignmentDetailPage() {
   if (assignment.isError) {
     return (
       <Screen className="flex min-h-0 flex-1 flex-col">
-        <RequestFlowHeader title="Assignment" onBack={() => router.push(`/project/${projectId}`)} />
+        <RequestFlowHeader title="Assignment" onBack={() => router.replace(projectHref)} />
         <div className="px-5">
           <InlineError error={assignment.error} onRetry={() => void assignment.refetch()} />
         </div>
@@ -155,7 +243,7 @@ export function ProjectAssignmentDetailPage() {
   if (row?.viewer_is_worker) {
     return (
       <Screen className="flex min-h-0 flex-1 flex-col">
-        <RequestFlowHeader title="Assignment" onBack={() => router.push(`/project/${projectId}`)} />
+        <RequestFlowHeader title="Assignment" onBack={() => router.replace(projectHref)} />
         <div className="px-5">
           <LoadingState label="Opening project…" />
         </div>
@@ -166,7 +254,7 @@ export function ProjectAssignmentDetailPage() {
   if (!row || projectMismatch) {
     return (
       <Screen className="flex min-h-0 flex-1 flex-col">
-        <RequestFlowHeader title="Assignment" onBack={() => router.push(`/project/${projectId}`)} />
+        <RequestFlowHeader title="Assignment" onBack={() => router.replace(projectHref)} />
         <EmptyState
           icon="lock-closed-outline"
           title="Assignment unavailable"
@@ -195,7 +283,7 @@ export function ProjectAssignmentDetailPage() {
     <Screen className="relative flex min-h-0 flex-1 flex-col">
       <RequestFlowHeader
         title="Assignment"
-        onBack={() => router.push(`/project/${projectId}`)}
+        onBack={() => router.replace(projectHref)}
         menuActions={headerMenuActions}
       />
 
@@ -310,13 +398,33 @@ export function ProjectAssignmentDetailPage() {
           ) : null}
 
           <div className="flex flex-col gap-2 pt-2">
+            {showReleasePaymentFromVote ? (
+              <Button
+                label={finalizePassingReleaseVote.isPending ? 'Releasing…' : 'Release payment'}
+                size="lg"
+                corner="2xl"
+                loading={finalizePassingReleaseVote.isPending}
+                onClick={finalizeReleaseVoteAndPay}
+              />
+            ) : null}
+
+            {showDeclinePaymentFromVote ? (
+              <Button
+                label="Decline payment"
+                variant="secondary"
+                size="lg"
+                corner="2xl"
+                onClick={() => setRejectSubmissionConfirmOpen(true)}
+              />
+            ) : null}
+
             {row.viewer_is_creator && row.creator_may_release_payment ? (
               <Button
                 label={
                   approvePayout.isPending
                     ? 'Submitting…'
                     : row.project_requires_contributor_governance
-                      ? 'Request contributor approval to pay'
+                      ? 'Accept submission'
                       : 'Release payment'
                 }
                 size="lg"
@@ -349,6 +457,38 @@ export function ProjectAssignmentDetailPage() {
         profile={workerProfilePreview}
         onClose={() => setWorkerProfilePreview(null)}
       />
+
+      <BottomSheet
+        open={rejectSubmissionConfirmOpen}
+        title="Decline payment"
+        onClose={() => setRejectSubmissionConfirmOpen(false)}
+        dismissible={!rejectSubmissionVote.isPending}
+        footer={
+          <div className="flex flex-col gap-2">
+            <Button
+              label={rejectSubmissionVote.isPending ? 'Declining…' : 'Decline payment'}
+              variant="danger"
+              size="lg"
+              corner="2xl"
+              loading={rejectSubmissionVote.isPending}
+              onClick={() => confirmRejectSubmissionFromVote()}
+            />
+            <Button
+              label="Cancel"
+              variant="secondary"
+              size="lg"
+              corner="2xl"
+              disabled={rejectSubmissionVote.isPending}
+              onClick={() => setRejectSubmissionConfirmOpen(false)}
+            />
+          </div>
+        }
+      >
+        <p className="text-base leading-relaxed text-ink">
+          Contributor votes are against releasing payment for this submission. Send it back so the
+          worker can update their work and submit again?
+        </p>
+      </BottomSheet>
     </Screen>
   );
 }

@@ -6496,6 +6496,10 @@ export type Database = {
         Args: { p_assignment_id: string; p_reason?: string }
         Returns: undefined
       }
+      reject_submission_for_failing_open_release_vote: {
+        Args: { p_note?: string; p_proposal_id: string }
+        Returns: undefined
+      }
       reject_worker_for_failing_open_vote: {
         Args: { p_proposal_id: string; p_reason?: string }
         Returns: undefined

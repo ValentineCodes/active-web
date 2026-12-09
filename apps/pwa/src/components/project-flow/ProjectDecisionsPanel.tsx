@@ -12,6 +12,7 @@ import { MARKET } from '@/config';
 import {
   useCastProjectVoteBallot,
   useFinalizePassingProjectVoteProposal,
+  useRejectSubmissionForFailingOpenReleaseVote,
   useRejectWorkerForFailingOpenVote,
 } from '@/features/projects/project-vote-api';
 import {
@@ -66,8 +67,10 @@ function DecisionCard({
   const cast = useCastProjectVoteBallot(projectId, row.proposal_id);
   const finalizePassing = useFinalizePassingProjectVoteProposal(projectId);
   const rejectWorker = useRejectWorkerForFailingOpenVote(projectId);
+  const rejectReleasePayment = useRejectSubmissionForFailingOpenReleaseVote(projectId);
   const [changeMindOpen, setChangeMindOpen] = useState(false);
   const [rejectConfirmOpen, setRejectConfirmOpen] = useState(false);
+  const [declinePaymentConfirmOpen, setDeclinePaymentConfirmOpen] = useState(false);
   const weights = projectVoteWeightPercents(row.yes_weight_kobo, row.no_weight_kobo);
   const castLine = projectVoteCastStatusLine(row.viewer_ballot);
   const hasCastBallot = row.viewer_ballot === true || row.viewer_ballot === false;
@@ -77,6 +80,9 @@ function DecisionCard({
     row.viewer_is_creator && row.kind === 'accept_worker_response';
   const showAssignWorker = showCreatorAcceptActions && row.is_passing_threshold;
   const showRejectWorker = showCreatorAcceptActions && !row.is_passing_threshold;
+  const showCreatorReleaseActions = row.viewer_is_creator && row.kind === 'release_payment';
+  const showReleasePayment = showCreatorReleaseActions && row.is_passing_threshold;
+  const showDeclinePayment = showCreatorReleaseActions && !row.is_passing_threshold;
 
   const submit = (vote: boolean) => {
     cast.mutate(vote, {
@@ -95,6 +101,33 @@ function DecisionCard({
       {
         onSuccess: () => {
           showAppToast('Worker assigned', 'success');
+          onVoted();
+        },
+        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+      },
+    );
+  };
+
+  const releasePayment = () => {
+    finalizePassing.mutate(
+      { proposalId: row.proposal_id, assignmentId: row.assignment_id },
+      {
+        onSuccess: () => {
+          showAppToast('Payment released', 'success');
+          onVoted();
+        },
+        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+      },
+    );
+  };
+
+  const confirmDeclinePayment = () => {
+    rejectReleasePayment.mutate(
+      { proposalId: row.proposal_id, assignmentId: row.assignment_id, note: null },
+      {
+        onSuccess: () => {
+          setDeclinePaymentConfirmOpen(false);
+          showAppToast('Payment release declined', 'success');
           onVoted();
         },
         onError: (error) => showAppToast(toUserMessage(error), 'danger'),
@@ -174,6 +207,26 @@ function DecisionCard({
         />
       ) : null}
 
+      {showReleasePayment ? (
+        <Button
+          label={finalizePassing.isPending ? 'Releasing…' : 'Release payment'}
+          size="md"
+          corner="2xl"
+          loading={finalizePassing.isPending}
+          onClick={() => releasePayment()}
+        />
+      ) : null}
+
+      {showDeclinePayment ? (
+        <Button
+          label="Decline payment"
+          variant="secondary"
+          size="md"
+          corner="2xl"
+          onClick={() => setDeclinePaymentConfirmOpen(true)}
+        />
+      ) : null}
+
       {castLine ? (
         <div className="flex flex-col gap-2">
           <p className="rounded-xl bg-surface-muted px-3 py-2.5 text-sm font-medium text-ink">{castLine}</p>
@@ -208,6 +261,38 @@ function DecisionCard({
           />
         </div>
       ) : null}
+
+      <BottomSheet
+        open={declinePaymentConfirmOpen}
+        title="Decline payment"
+        onClose={() => setDeclinePaymentConfirmOpen(false)}
+        dismissible={!rejectReleasePayment.isPending}
+        footer={
+          <div className="flex flex-col gap-2">
+            <Button
+              label={rejectReleasePayment.isPending ? 'Declining…' : 'Decline payment'}
+              variant="danger"
+              size="lg"
+              corner="2xl"
+              loading={rejectReleasePayment.isPending}
+              onClick={() => confirmDeclinePayment()}
+            />
+            <Button
+              label="Cancel"
+              variant="secondary"
+              size="lg"
+              corner="2xl"
+              disabled={rejectReleasePayment.isPending}
+              onClick={() => setDeclinePaymentConfirmOpen(false)}
+            />
+          </div>
+        }
+      >
+        <p className="text-base leading-relaxed text-ink">
+          Contributor votes are against releasing payment for this submission. Send it back so the
+          worker can update their work and submit again?
+        </p>
+      </BottomSheet>
 
       <BottomSheet
         open={rejectConfirmOpen}
