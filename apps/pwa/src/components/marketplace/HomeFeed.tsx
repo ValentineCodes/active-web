@@ -9,6 +9,8 @@ import {
   personProfileFromPublicRequest,
   type PersonProfilePreview,
 } from '@/components/profile/PersonProfileSheet';
+import { personProfileFromPublicProject } from '@/features/projects/project-creator-profile';
+import type { PublicProject } from '@/features/projects/project-browse-api';
 import { proximityLabelForRequest } from '@/features/requests/proximity-label';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
@@ -34,6 +36,11 @@ export function HomeFeed({ searchQuery }: Props) {
 
   const openRequesterProfile = useCallback((request: PublicRequest) => {
     setProfilePreview(personProfileFromPublicRequest(request));
+    setProfileOpen(true);
+  }, []);
+
+  const openCreatorProfile = useCallback((project: PublicProject) => {
+    setProfilePreview(personProfileFromPublicProject(project));
     setProfileOpen(true);
   }, []);
   useEffect(() => {
@@ -101,6 +108,7 @@ export function HomeFeed({ searchQuery }: Props) {
               pageHeight={pageHeight}
               tabBarInset={tabBarInset}
               onRequesterPress={openRequesterProfile}
+              onCreatorPress={openCreatorProfile}
             />
           ))}
         </div>
@@ -125,16 +133,23 @@ function HomeFeedRowPage({
   pageHeight,
   tabBarInset,
   onRequesterPress,
+  onCreatorPress,
 }: {
   item: HomeBrowseFeedRow;
   feed: ReturnType<typeof useHomeBrowseFeed>;
   pageHeight: number;
   tabBarInset: number;
   onRequesterPress: (request: PublicRequest) => void;
+  onCreatorPress: (project: PublicProject) => void;
 }) {
   if (item.kind === 'project') {
     return (
-      <HomeFeedProjectPage project={item.project} pageHeight={pageHeight} tabBarInset={tabBarInset} />
+      <HomeFeedProjectPage
+        project={item.project}
+        pageHeight={pageHeight}
+        tabBarInset={tabBarInset}
+        onCreatorPress={() => onCreatorPress(item.project)}
+      />
     );
   }
 

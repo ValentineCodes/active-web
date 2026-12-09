@@ -98,6 +98,26 @@ export function HomeFeedRequestPage({
 
   const openDisabled = !isOwnRequest && waiting;
 
+  const requesterProfileHeader = !isOwnRequest ? (
+    <button
+      type="button"
+      aria-label={`View ${request.requester_display_name ?? 'requester'} profile`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onRequesterPress();
+      }}
+      className="absolute left-0 right-12 top-0 z-[3] flex flex-row items-center gap-2.5 p-4 text-left active:opacity-90"
+    >
+      <Avatar size="sm" path={request.requester_avatar_path} name={request.requester_display_name} />
+      <RequesterBlock
+        requesterNameClass={requesterNameClass}
+        name={request.requester_display_name ?? 'Someone nearby'}
+        postedLabel={postedLabel}
+        metaSubClass={metaSubClass}
+      />
+    </button>
+  ) : null;
+
   const openRequest = () => {
     if (openDisabled) return;
     seedBrowseRequestFromFeed(queryClient, request, browsePosition);
@@ -161,23 +181,7 @@ export function HomeFeedRequestPage({
             className="absolute inset-x-0 top-0 z-[1] disabled:cursor-not-allowed active:opacity-95"
           />
 
-          <button
-            type="button"
-            aria-label={`View ${request.requester_display_name ?? 'requester'} profile`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onRequesterPress();
-            }}
-            className="absolute left-0 right-12 top-0 z-[3] flex flex-row items-center gap-2.5 p-4 text-left active:opacity-90"
-          >
-            <Avatar size="sm" path={request.requester_avatar_path} name={request.requester_display_name} />
-            <RequesterBlock
-              requesterNameClass={requesterNameClass}
-              name={request.requester_display_name ?? 'Someone nearby'}
-              postedLabel={postedLabel}
-              metaSubClass={metaSubClass}
-            />
-          </button>
+          {requesterProfileHeader}
 
           <div
             className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
@@ -218,23 +222,7 @@ export function HomeFeedRequestPage({
           className="absolute inset-x-0 top-0 z-[1] disabled:cursor-not-allowed active:opacity-95"
         />
 
-        <button
-          type="button"
-          aria-label={`View ${request.requester_display_name ?? 'requester'} profile`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onRequesterPress();
-          }}
-          className="absolute left-0 right-12 top-0 z-[3] flex flex-row items-center gap-2.5 p-4 text-left active:opacity-90"
-        >
-          <Avatar size="sm" path={request.requester_avatar_path} name={request.requester_display_name} />
-          <RequesterBlock
-            requesterNameClass={requesterNameClass}
-            name={request.requester_display_name ?? 'Someone nearby'}
-            postedLabel={postedLabel}
-            metaSubClass={metaSubClass}
-          />
-        </button>
+        {requesterProfileHeader}
 
         <div
           className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"

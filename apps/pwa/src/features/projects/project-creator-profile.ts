@@ -1,4 +1,5 @@
 import type { PersonProfilePreview } from '@/components/profile/PersonProfileSheet';
+import type { PublicProject } from '@/features/projects/project-browse-api';
 
 type ProjectCreatorProfileSource = {
   creator_id: string;
@@ -24,6 +25,19 @@ export function projectCreatorProfileFields(detail: ProjectCreatorProfileSource)
     ratingCount: asFiniteNumber(detail.creator_rating_count) ?? 0,
     completionPercent: completionPercent != null ? Math.trunc(completionPercent) : null,
     identityVerified: detail.creator_identity_verified ?? false,
+  };
+}
+
+export function personProfileFromPublicProject(project: PublicProject): PersonProfilePreview {
+  return {
+    userId: project.creator_id,
+    displayName: project.creator_display_name,
+    avatarPath: project.creator_avatar_path,
+    bio: null,
+    ratingAverage: null,
+    ratingCount: null,
+    completionPercent: null,
+    identityVerified: false,
   };
 }
 

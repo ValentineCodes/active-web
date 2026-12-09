@@ -17,6 +17,7 @@ type HomeFeedProjectPageProps = {
   project: PublicProject;
   pageHeight: number;
   tabBarInset: number;
+  onCreatorPress: () => void;
 };
 
 const PHOTO_BOTTOM_SCRIM = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.82)'] as const;
@@ -75,7 +76,12 @@ function TextProjectGlow({ dark }: { dark: boolean }) {
   );
 }
 
-export function HomeFeedProjectPage({ project, pageHeight, tabBarInset }: HomeFeedProjectPageProps) {
+export function HomeFeedProjectPage({
+  project,
+  pageHeight,
+  tabBarInset,
+  onCreatorPress,
+}: HomeFeedProjectPageProps) {
   const colors = useColors();
   const { colors: themeColors, resolved } = useTheme();
   const attachment = useRequestAttachmentUrl(project.attachment_path);
@@ -122,6 +128,8 @@ export function HomeFeedProjectPage({ project, pageHeight, tabBarInset }: HomeFe
   const openProject = () => {
     router.push(`/project/${project.project_id}`);
   };
+
+  const showCreatorProfile = !project.viewer_is_creator;
 
   return (
     <View style={{ height: pageHeight, width: '100%' }} className="bg-canvas">
@@ -200,22 +208,27 @@ export function HomeFeedProjectPage({ project, pageHeight, tabBarInset }: HomeFe
           className="active:opacity-95"
         />
 
-        <View
-          className="absolute left-0 right-0 top-0 flex-row items-center gap-2.5 p-4"
-          style={{ zIndex: 2 }}
-        >
-          <Avatar
-            size="sm"
-            path={project.creator_avatar_path}
-            name={project.creator_display_name}
-          />
-          <View className="min-w-0 flex-1">
-            <Text className={requesterNameClass} numberOfLines={1}>
-              {project.creator_display_name ?? 'Collaborator'}
-            </Text>
-            {postedLabel ? <Text className={metaSubClass}>{postedLabel}</Text> : null}
-          </View>
-        </View>
+        {showCreatorProfile ? (
+          <Pressable
+            onPress={onCreatorPress}
+            accessibilityRole="button"
+            accessibilityLabel={`View ${project.creator_display_name ?? 'creator'} profile`}
+            className="absolute left-0 right-16 top-0 flex-row items-center gap-2.5 p-4 active:opacity-90"
+            style={{ zIndex: 2 }}
+          >
+            <Avatar
+              size="sm"
+              path={project.creator_avatar_path}
+              name={project.creator_display_name}
+            />
+            <View className="min-w-0 flex-1">
+              <Text className={requesterNameClass} numberOfLines={1}>
+                {project.creator_display_name ?? 'Collaborator'}
+              </Text>
+              {postedLabel ? <Text className={metaSubClass}>{postedLabel}</Text> : null}
+            </View>
+          </Pressable>
+        ) : null}
 
         <View
           pointerEvents="none"

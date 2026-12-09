@@ -23,6 +23,12 @@ import {
 import type { HomeBrowseFeedRow } from '@/features/requests/use-home-browse-feed';
 import { ListFooterLoading } from '@/components/ui/ListStates';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
+import type { PublicProject } from '@/features/projects/project-browse-api';
+import {
+  feedProfileFromPublicRequest,
+  personProfileFromPublicProject,
+  type FeedPersonProfile,
+} from '@/features/projects/project-creator-profile';
 import {
   seedBrowseRequestFromFeed,
   type PublicRequest,
@@ -43,7 +49,7 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
   const [pageHeight, setPageHeight] = useState(0);
   const profileSheetRef = useRef<BottomSheetModal>(null);
   const listRef = useRef<FlatList<HomeBrowseFeedRow>>(null);
-  const [profileRequest, setProfileRequest] = useState<PublicRequest | null>(null);
+  const [feedProfile, setFeedProfile] = useState<FeedPersonProfile | null>(null);
 
   const onFeedLayout = useCallback((event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.height);
@@ -72,7 +78,12 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
   );
 
   const openRequesterProfile = useCallback((request: PublicRequest) => {
-    setProfileRequest(request);
+    setFeedProfile(feedProfileFromPublicRequest(request));
+    queueMicrotask(() => profileSheetRef.current?.present());
+  }, []);
+
+  const openCreatorProfile = useCallback((project: PublicProject) => {
+    setFeedProfile(personProfileFromPublicProject(project));
     queueMicrotask(() => profileSheetRef.current?.present());
   }, []);
 
@@ -86,6 +97,7 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
             project={item.project}
             pageHeight={pageHeight}
             tabBarInset={tabBarInset}
+            onCreatorPress={() => openCreatorProfile(item.project)}
           />
         );
       }
@@ -117,6 +129,7 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
       feed.ownOpenRequestIds,
       feed.position,
       openRequest,
+      openCreatorProfile,
       openRequesterProfile,
       pageHeight,
       tabBarInset,
@@ -249,18 +262,18 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
         />
       ) : null}
 
-      {profileRequest ? (
+      {feedProfile ? (
         <PersonProfileBottomSheet
-          key={profileRequest.requester_id}
+          key={feedProfile.userId}
           sheetRef={profileSheetRef}
-          userId={profileRequest.requester_id}
-          displayName={profileRequest.requester_display_name}
-          avatarPath={profileRequest.requester_avatar_path}
-          bio={profileRequest.requester_bio}
-          ratingAverage={profileRequest.requester_rating_average}
-          ratingCount={profileRequest.requester_rating_count}
-          completionPercent={profileRequest.requester_completion_percent}
-          identityVerified={profileRequest.requester_identity_verified ?? false}
+          userId={feedProfile.userId}
+          displayName={feedProfile.displayName}
+          avatarPath={feedProfile.avatarPath}
+          bio={feedProfile.bio}
+          ratingAverage={feedProfile.ratingAverage}
+          ratingCount={feedProfile.ratingCount}
+          completionPercent={feedProfile.completionPercent}
+          identityVerified={feedProfile.identityVerified}
         />
       ) : null}
     </View>

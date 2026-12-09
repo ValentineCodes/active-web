@@ -132,6 +132,28 @@ export function HomeFeedRequestPage({
 
   const openDisabled = !isOwnRequest && waiting;
 
+  const requesterProfileHeader = !isOwnRequest ? (
+    <Pressable
+      onPress={onRequesterPress}
+      accessibilityRole="button"
+      accessibilityLabel={`View ${request.requester_display_name ?? 'requester'} profile`}
+      className="absolute left-0 right-16 top-0 flex-row items-center gap-2.5 p-4 active:opacity-90"
+      style={{ zIndex: 2 }}
+    >
+      <Avatar
+        size="sm"
+        path={request.requester_avatar_path}
+        name={request.requester_display_name}
+      />
+      <View className="min-w-0 flex-1">
+        <Text className={requesterNameClass} numberOfLines={1}>
+          {request.requester_display_name ?? 'Someone nearby'}
+        </Text>
+        {postedLabel ? <Text className={metaSubClass}>{postedLabel}</Text> : null}
+      </View>
+    </Pressable>
+  ) : null;
+
   return (
     <View style={{ height: pageHeight, width: '100%' }} className="bg-canvas">
       <View
@@ -236,25 +258,7 @@ export function HomeFeedRequestPage({
           className="active:opacity-95"
         />
 
-        <Pressable
-          onPress={onRequesterPress}
-          accessibilityRole="button"
-          accessibilityLabel={`View ${request.requester_display_name ?? 'requester'} profile`}
-          className="absolute left-0 right-16 top-0 flex-row items-center gap-2.5 p-4 active:opacity-90"
-          style={{ zIndex: 2 }}
-        >
-          <Avatar
-            size="sm"
-            path={request.requester_avatar_path}
-            name={request.requester_display_name}
-          />
-          <View className="min-w-0 flex-1">
-            <Text className={requesterNameClass} numberOfLines={1}>
-              {request.requester_display_name ?? 'Someone nearby'}
-            </Text>
-            {postedLabel ? <Text className={metaSubClass}>{postedLabel}</Text> : null}
-          </View>
-        </Pressable>
+        {requesterProfileHeader}
 
         <View
           pointerEvents="none"

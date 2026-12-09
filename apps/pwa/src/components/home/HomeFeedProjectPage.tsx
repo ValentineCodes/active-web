@@ -33,6 +33,7 @@ type Props = {
   project: PublicProject;
   pageHeight: number;
   tabBarInset: number;
+  onCreatorPress: () => void;
 };
 
 function locationLabelForProject(project: PublicProject): string {
@@ -40,7 +41,7 @@ function locationLabelForProject(project: PublicProject): string {
   return formatCoarseLocationLabel(project.location_label ?? 'Nearby');
 }
 
-export function HomeFeedProjectPage({ project, pageHeight, tabBarInset }: Props) {
+export function HomeFeedProjectPage({ project, pageHeight, tabBarInset, onCreatorPress }: Props) {
   const router = useRouter();
   const { resolved, colors } = useTheme();
   const attachment = useRequestAttachmentUrl(project.attachment_path);
@@ -83,6 +84,27 @@ export function HomeFeedProjectPage({ project, pageHeight, tabBarInset }: Props)
   const openProject = () => {
     router.push(`/project/${project.project_id}`);
   };
+
+  const showCreatorProfile = !project.viewer_is_creator;
+  const creatorProfileHeader = showCreatorProfile ? (
+    <button
+      type="button"
+      aria-label={`View ${project.creator_display_name ?? 'creator'} profile`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onCreatorPress();
+      }}
+      className="absolute left-0 right-12 top-0 z-[3] flex flex-row items-center gap-2.5 p-4 text-left active:opacity-90"
+    >
+      <Avatar size="sm" path={project.creator_avatar_path} name={project.creator_display_name} />
+      <CreatorBlock
+        requesterNameClass={requesterNameClass}
+        name={project.creator_display_name ?? 'Collaborator'}
+        postedLabel={postedLabel}
+        metaSubClass={metaSubClass}
+      />
+    </button>
+  ) : null;
 
   const cardDetails = (
     <ProjectDetails
@@ -128,15 +150,7 @@ export function HomeFeedProjectPage({ project, pageHeight, tabBarInset }: Props)
             style={{ bottom: tabBarInset }}
             className="absolute inset-x-0 top-0 z-[1] active:opacity-95"
           />
-          <div className="absolute left-0 right-0 top-0 z-[3] flex flex-row items-center gap-2.5 p-4">
-            <Avatar size="sm" path={project.creator_avatar_path} name={project.creator_display_name} />
-            <CreatorBlock
-              requesterNameClass={requesterNameClass}
-              name={project.creator_display_name ?? 'Collaborator'}
-              postedLabel={postedLabel}
-              metaSubClass={metaSubClass}
-            />
-          </div>
+          {creatorProfileHeader}
           <div
             className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
             style={{ bottom: tabBarInset }}
@@ -175,15 +189,7 @@ export function HomeFeedProjectPage({ project, pageHeight, tabBarInset }: Props)
           className="absolute inset-x-0 top-0 z-[1] active:opacity-95"
         />
 
-        <div className="absolute left-0 right-0 top-0 z-[3] flex flex-row items-center gap-2.5 p-4">
-          <Avatar size="sm" path={project.creator_avatar_path} name={project.creator_display_name} />
-          <CreatorBlock
-            requesterNameClass={requesterNameClass}
-            name={project.creator_display_name ?? 'Collaborator'}
-            postedLabel={postedLabel}
-            metaSubClass={metaSubClass}
-          />
-        </div>
+        {creatorProfileHeader}
 
         <div
           className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
