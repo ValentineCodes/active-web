@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
+import {
+  PersonProfileSheet,
+  type PersonProfilePreview,
+} from '@/components/profile/PersonProfileSheet';
 import { ProjectAssignmentCompletionSection } from '@/components/project-flow/ProjectAssignmentCompletionSection';
 import { ProjectAssignmentDeadlineCard } from '@/components/project-flow/ProjectAssignmentDeadlineCard';
 import { ProjectGroupChatFab } from '@/components/project-flow/ProjectGroupChatFab';
@@ -25,6 +29,7 @@ import {
   useReportProjectAssignmentProblem,
 } from '@/features/projects/project-api';
 import {
+  personProfileFromProjectAssignment,
   projectAssignmentSectionHeading,
   projectAssignmentStatusBadge,
 } from '@/features/projects/project-assignment-presentation';
@@ -54,6 +59,9 @@ export function ProjectAssignmentDetailPage() {
   const reportProblem = useReportProjectAssignmentProblem(assignmentId);
 
   const [reportOpen, setReportOpen] = useState(false);
+  const [workerProfilePreview, setWorkerProfilePreview] = useState<PersonProfilePreview | null>(
+    null,
+  );
 
   const row = assignment.data;
   const projectMismatch = Boolean(row && row.project_id !== projectId);
@@ -173,10 +181,23 @@ export function ProjectAssignmentDetailPage() {
   }
 
   const compensationLabel = formatMoney(koboToMajor(row.compensation_total_kobo), MARKET.currency);
+  const headerMenuActions = row.viewer_may_report
+    ? [
+        {
+          label: 'Report an issue',
+          onPress: () => setReportOpen(true),
+          destructive: true as const,
+        },
+      ]
+    : undefined;
 
   return (
     <Screen className="relative flex min-h-0 flex-1 flex-col">
-      <RequestFlowHeader title="Assignment" onBack={() => router.push(`/project/${projectId}`)} />
+      <RequestFlowHeader
+        title="Assignment"
+        onBack={() => router.push(`/project/${projectId}`)}
+        menuActions={headerMenuActions}
+      />
 
       <div
         className={`min-h-0 flex-1 overflow-y-auto px-5 ${groupChatId ? 'pb-28' : 'pb-12'}`}
@@ -190,11 +211,7 @@ export function ProjectAssignmentDetailPage() {
             ratingAverage={row.worker_rating_average}
             ratingCount={row.worker_rating_count}
             completionPercent={null}
-            onPress={
-              row.worker_username
-                ? () => router.push(`/u/${row.worker_username}`)
-                : undefined
-            }
+            onPress={() => setWorkerProfilePreview(personProfileFromProjectAssignment(row))}
           />
 
           {assignmentSectionHeading ? (
@@ -309,15 +326,6 @@ export function ProjectAssignmentDetailPage() {
               />
             ) : null}
 
-            {row.viewer_may_report ? (
-              <Button
-                label="Report an issue"
-                variant="danger"
-                size="lg"
-                corner="2xl"
-                onClick={() => setReportOpen(true)}
-              />
-            ) : null}
           </div>
         </div>
       </div>
@@ -334,6 +342,12 @@ export function ProjectAssignmentDetailPage() {
         issues={REQUEST_REPORT_ISSUES}
         onClose={() => setReportOpen(false)}
         onSubmit={submitReport}
+      />
+
+      <PersonProfileSheet
+        open={workerProfilePreview !== null}
+        profile={workerProfilePreview}
+        onClose={() => setWorkerProfilePreview(null)}
       />
     </Screen>
   );

@@ -1,3 +1,4 @@
+import type { PersonProfilePreview } from '@/components/profile/PersonProfileSheet';
 import type {
   ProjectAssignmentDetail,
   ProjectAssignmentMilestoneRow,
@@ -75,4 +76,26 @@ export function workerAssignmentAwaitingSubmissionReview(
     return false;
   }
   return !resolveWorkerMaySubmit(row, milestones);
+}
+
+export function personProfileFromProjectAssignment(
+  row: Pick<
+    ProjectAssignmentDetail,
+    | 'worker_id'
+    | 'worker_display_name'
+    | 'worker_avatar_path'
+    | 'worker_rating_average'
+    | 'worker_rating_count'
+  >,
+): PersonProfilePreview {
+  return {
+    userId: row.worker_id,
+    displayName: row.worker_display_name,
+    avatarPath: row.worker_avatar_path,
+    bio: null,
+    ratingAverage: row.worker_rating_average,
+    ratingCount: row.worker_rating_count,
+    completionPercent: null,
+    identityVerified: false,
+  };
 }
