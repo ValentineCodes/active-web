@@ -35,6 +35,7 @@ type CheckoutSession = {
 const CHECKOUT_KEY = 'active:wallet-deposit-checkout';
 const PENDING_REF_KEY = 'active:wallet-deposit-pending-ref';
 const RETURN_TO_KEY = 'active:wallet-deposit-return-to';
+const AMOUNT_MAJOR_KEY = 'active:wallet-deposit-amount-major';
 
 function readJson<T>(key: string): T | null {
   try {
@@ -49,6 +50,7 @@ function readJson<T>(key: string): T | null {
 export function setCheckoutSession(session: CheckoutSession): void {
   sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify(session));
   sessionStorage.setItem(PENDING_REF_KEY, session.reference);
+  sessionStorage.setItem(AMOUNT_MAJOR_KEY, String(session.amountMajor));
   if (session.returnTo) {
     sessionStorage.setItem(RETURN_TO_KEY, session.returnTo);
   } else {
@@ -64,6 +66,15 @@ export function clearPendingDepositContext(): void {
   sessionStorage.removeItem(RETURN_TO_KEY);
   sessionStorage.removeItem(CHECKOUT_KEY);
   sessionStorage.removeItem(PENDING_REF_KEY);
+  sessionStorage.removeItem(AMOUNT_MAJOR_KEY);
+}
+
+export function readStoredDepositAmountMajor(): number | null {
+  const raw = sessionStorage.getItem(AMOUNT_MAJOR_KEY);
+  if (!raw) return null;
+  const major = Number(raw);
+  if (!Number.isFinite(major) || major <= 0) return null;
+  return major;
 }
 
 export function readPendingDepositReference(): string | null {

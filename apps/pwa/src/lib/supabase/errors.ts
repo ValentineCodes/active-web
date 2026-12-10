@@ -18,6 +18,11 @@ const INTENTIONAL_ERROR_CODES = new Set([
 
 const NETWORK_MESSAGE = 'You appear to be offline. Check your connection and try again.';
 const FALLBACK_MESSAGE = 'Something went wrong. Please try again.';
+const INVALID_SESSION_MESSAGE = 'Invalid or expired session';
+
+export function isInvalidOrExpiredSessionMessage(message: string): boolean {
+  return message.trim().toLowerCase() === INVALID_SESSION_MESSAGE.toLowerCase();
+}
 
 export function isInsufficientWalletBalanceError(error: unknown): boolean {
   if (error && typeof error === 'object' && 'message' in error) {

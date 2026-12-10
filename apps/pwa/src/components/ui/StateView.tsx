@@ -3,8 +3,9 @@
 import { Button } from '@/components/ui/Button';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { cn } from '@/lib/cn';
+import { useRouter } from '@/lib/navigation';
 import { ionIcons, type IonIconName } from '@/components/ui/ion-icons';
-import { toUserMessage } from '@/lib/supabase/errors';
+import { isInvalidOrExpiredSessionMessage, toUserMessage } from '@/lib/supabase/errors';
 import { useColors } from '@/theme/ThemeProvider';
 
 export function LoadingState({ label }: { label?: string }) {
@@ -93,18 +94,35 @@ export function InlineError({
   error,
   message,
   onRetry,
+  hideSignInButton = false,
 }: {
   error?: unknown;
   message?: string;
   onRetry?: () => void;
+  /** When the page renders its own full-width sign-in CTA (e.g. deposit review). */
+  hideSignInButton?: boolean;
 }) {
   const colors = useColors();
+  const router = useRouter();
   const text = error !== undefined ? toUserMessage(error) : (message ?? 'Something went wrong.');
+  const showSignIn = isInvalidOrExpiredSessionMessage(text);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-row items-start gap-2 rounded-xl bg-danger-soft p-3" role="alert">
         <IonIcon icon={ionIcons['alert-circle']} size={18} color={colors.danger} />
-        <p className="flex-1 text-sm text-danger">{text}</p>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <p className="text-sm text-danger">{text}</p>
+          {showSignIn && !hideSignInButton ? (
+            <Button
+              label="Sign in"
+              variant="active"
+              size="md"
+              corner="2xl"
+              className="w-full"
+              onClick={() => router.push('/sign-in')}
+            />
+          ) : null}
+        </div>
       </div>
       {onRetry ? (
         <button type="button" className="text-sm font-semibold text-brand" onClick={onRetry}>

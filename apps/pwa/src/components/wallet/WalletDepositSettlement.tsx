@@ -16,12 +16,14 @@ import {
   exitWalletDepositLeaving,
   exitWalletDepositToHome,
   readWalletReturnTo,
+  signInAndResumeWalletDeposit,
+  walletDepositSignInResumePath,
   WALLET_RETURN_TO_PARAM,
 } from '@/features/wallet/deposit-navigation';
 import { invalidateWalletQueries } from '@/features/wallet/api';
 import { MARKET } from '@/config/index';
 import { formatMoney } from '@/lib/format';
-import { isNetworkError, toUserMessage } from '@/lib/supabase/errors';
+import { isInvalidOrExpiredSessionMessage, isNetworkError, toUserMessage } from '@/lib/supabase/errors';
 import { toast } from 'sonner';
 import { koboToMajor } from '@/features/wallet/kobo';
 
@@ -174,13 +176,37 @@ export function WalletDepositSettlement() {
   }
 
   if (phase === 'failed') {
+    const failureMessage = error?.message ?? 'Nothing was added to your wallet.';
+    const sessionExpired = isInvalidOrExpiredSessionMessage(failureMessage);
+    if (sessionExpired) {
+      return (
+        <div className="flex flex-1 flex-col gap-4 py-2">
+          <div className="rounded-2xl bg-surface p-6 text-center">
+            <h2 className="text-base font-semibold text-ink">Payment not confirmed</h2>
+            <p className="mt-2 text-sm text-muted">{failureMessage}</p>
+          </div>
+          <Button
+            label="Sign in"
+            variant="active"
+            size="lg"
+            corner="2xl"
+            className="w-full"
+            onClick={() =>
+              void signInAndResumeWalletDeposit(
+                router,
+                walletDepositSignInResumePath({ returnTo }),
+              )
+            }
+          />
+        </div>
+      );
+    }
+
     return (
       <div className="flex flex-1 flex-col gap-4 py-2">
         <div className="rounded-2xl bg-surface p-6 text-center">
           <h2 className="text-base font-semibold text-ink">Payment not confirmed</h2>
-          <p className="mt-2 text-sm text-muted">
-            {error?.message ?? 'Nothing was added to your wallet.'}
-          </p>
+          <p className="mt-2 text-sm text-muted">{failureMessage}</p>
         </div>
         <Button label="Try again" loading={retrying} onClick={() => void retryConfirmation()} />
         <Button label={returnTo ? 'Back to request' : 'Back to wallet'} variant="secondary" onClick={leaveDepositFlow} />

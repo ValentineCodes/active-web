@@ -12,11 +12,13 @@ import { MARKET } from '@/config/index';
 import { initializeWalletDeposit, setCheckoutSession } from '@/features/wallet/deposit-api';
 import { validateDepositAmountMajor } from '@/features/wallet/deposit-limits';
 import {
+  buildWalletDepositReviewPath,
   readWalletReturnTo,
+  signInAndResumeWalletDeposit,
   WALLET_RETURN_TO_PARAM,
 } from '@/features/wallet/deposit-navigation';
 import { formatMoney } from '@/lib/format';
-import { toUserMessage } from '@/lib/supabase/errors';
+import { isInvalidOrExpiredSessionMessage, toUserMessage } from '@/lib/supabase/errors';
 import { toast } from 'sonner';
 import { useColors } from '@/theme/ThemeProvider';
 
@@ -53,6 +55,9 @@ export function WalletDepositReviewPage() {
       </FlowScreen>
     );
   }
+
+  const sessionExpired =
+    error !== null && isInvalidOrExpiredSessionMessage(toUserMessage(error));
 
   const beginCheckout = async () => {
     setLoading(true);
@@ -101,26 +106,44 @@ export function WalletDepositReviewPage() {
             </div>
           </div>
 
-          {error ? <InlineError error={error} /> : null}
+          {error ? <InlineError error={error} hideSignInButton={sessionExpired} /> : null}
 
-          <Button
-            label="Pay with Paystack"
-            variant="active"
-            size="lg"
-            corner="2xl"
-            className="w-full"
-            loading={loading}
-            onClick={() => void beginCheckout()}
-          />
+          {sessionExpired ? (
+            <Button
+              label="Sign in"
+              variant="active"
+              size="lg"
+              corner="2xl"
+              className="w-full"
+              onClick={() =>
+                void signInAndResumeWalletDeposit(
+                  router,
+                  buildWalletDepositReviewPath(amountMajor, returnTo),
+                )
+              }
+            />
+          ) : (
+            <>
+              <Button
+                label="Pay with Paystack"
+                variant="active"
+                size="lg"
+                corner="2xl"
+                className="w-full"
+                loading={loading}
+                onClick={() => void beginCheckout()}
+              />
 
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => router.back()}
-            className="py-2 text-center text-base font-medium text-muted active:opacity-80 disabled:opacity-50"
-          >
-            Cancel payment
-          </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => router.back()}
+                className="py-2 text-center text-base font-medium text-muted active:opacity-80 disabled:opacity-50"
+              >
+                Cancel payment
+              </button>
+            </>
+          )}
         </div>
       </div>
     </FlowScreen>
