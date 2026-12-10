@@ -21,7 +21,7 @@ import { formatCoarseLocationLabel } from '@/lib/format';
 import { positionErrorMessage, requestPosition, suggestAreaLabel, type PositionResult } from '@/lib/geolocation';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 const SAVE_PLACE_SETTINGS_HINT = 'Allow location in your browser to save a place.';
 
@@ -64,9 +64,9 @@ export function SavedLocationsPage() {
       });
       setEditingId(null);
       setAliasDraft('');
-      showAppToast('Place updated');
+      toast.success('Place updated');
     } catch (error) {
-      showAppToast(error instanceof Error ? error.message : 'Could not update place.', 'warning');
+      toast.error(error instanceof Error ? error.message : 'Could not update place.');
     }
   };
 
@@ -77,7 +77,7 @@ export function SavedLocationsPage() {
     ) {
       return;
     }
-    void remove.mutateAsync(row.saved_location_id).then(() => showAppToast('Place removed'));
+    void remove.mutateAsync(row.saved_location_id).then(() => toast.success('Place removed'));
   };
 
   const setDefault = async (row: SavedLocation) => {
@@ -89,15 +89,15 @@ export function SavedLocationsPage() {
         position: savedLocationPosition(row),
         isDefault: true,
       });
-      showAppToast('Default place updated');
+      toast.success('Default place updated');
     } catch (error) {
-      showAppToast(error instanceof Error ? error.message : 'Could not update default.', 'warning');
+      toast.error(error instanceof Error ? error.message : 'Could not update default.');
     }
   };
 
   const addCurrentLocation = async () => {
     if (rows.length >= MAX_SAVED_LOCATIONS) {
-      showAppToast(`You can save up to ${MAX_SAVED_LOCATIONS} places.`, 'warning');
+      toast.warning(`You can save up to ${MAX_SAVED_LOCATIONS} places.`);
       return;
     }
 
@@ -120,9 +120,9 @@ export function SavedLocationsPage() {
         position: result.position,
       });
       setAddLocationError(null);
-      showAppToast('Place saved');
+      toast.success('Place saved');
     } catch (error) {
-      showAppToast(toUserMessage(error), 'warning');
+      toast.error(toUserMessage(error));
     } finally {
       setAdding(false);
     }

@@ -13,7 +13,7 @@ import {
 } from '@/features/requests/conversation-media';
 import { mapConversationAttachmentError } from '@/features/requests/conversation-attachment-policy';
 import type { CompletionProofStagedMedia } from '@/features/requests/send-completion-proof-message';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { useColors } from '@/theme/ThemeProvider';
 
 export type CompletionProofFailure = {
@@ -95,7 +95,7 @@ export function CompletionProofSheet({
       setStaged(next);
       setStep('preview');
     } catch (error) {
-      showAppToast(mapConversationAttachmentError(error), { type: 'warning' });
+      toast.error(mapConversationAttachmentError(error));
     } finally {
       setCapturing(false);
     }

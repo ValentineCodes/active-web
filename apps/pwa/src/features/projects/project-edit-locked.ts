@@ -1,4 +1,4 @@
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 export const PROJECT_EDIT_LOCKED_TITLE = 'This project can no longer be edited';
 
@@ -17,8 +17,5 @@ export function isProjectEditLockedError(error: unknown): boolean {
 }
 
 export function showProjectEditLockedToast() {
-  showAppToast(PROJECT_EDIT_LOCKED_MESSAGE, {
-    type: 'warning',
-    title: PROJECT_EDIT_LOCKED_TITLE,
-  });
+  toast.warning(PROJECT_EDIT_LOCKED_TITLE, { description: PROJECT_EDIT_LOCKED_MESSAGE });
 }

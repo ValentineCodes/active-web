@@ -44,7 +44,7 @@ import {
 import { formatSharedLocationMessageBody } from '@/features/requests/conversation-shared-location';
 import { formatAgo } from '@/lib/format';
 import { positionErrorMessage, requestPosition } from '@/lib/geolocation';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { useProjectGroupConversationMembers } from '@/features/projects/project-group-chat-api';
 import {
   formatGroupMemberNames,
@@ -234,7 +234,7 @@ export function ConversationPage() {
       if (isConversationUploadCancelledError(error)) {
         clearOutgoingUploadState(pendingId);
         clientSendIdRef.current = null;
-        showAppToast('Upload cancelled.', { type: 'info' });
+        toast.info('Upload cancelled.');
       }
       throw error;
     } finally {
@@ -248,7 +248,7 @@ export function ConversationPage() {
     } catch (error) {
       if (isChatSendBlockedByProfilePhoto(error)) openCapture();
       else if (!(error instanceof Error && error.message === 'Upload cancelled.')) {
-        showAppToast(error instanceof Error ? error.message : 'Could not send.', { type: 'warning' });
+        toast.error(error instanceof Error ? error.message : 'Could not send.');
       }
     }
   };
@@ -260,9 +260,8 @@ export function ConversationPage() {
     try {
       const positionResult = await requestPosition({ fresh: true });
       if (!positionResult.ok) {
-        showAppToast(
+        toast.warning(
           positionErrorMessage(positionResult, 'Allow location in your browser settings and try again.'),
-          { type: 'warning' },
         );
         return;
       }
@@ -282,7 +281,7 @@ export function ConversationPage() {
     } catch (error) {
       if (isChatSendBlockedByProfilePhoto(error)) openCapture();
       else {
-        showAppToast(error instanceof Error ? error.message : 'Could not share location.', { type: 'warning' });
+        toast.error(error instanceof Error ? error.message : 'Could not share location.');
       }
     } finally {
       setSharingLocation(false);

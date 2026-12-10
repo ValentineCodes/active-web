@@ -15,7 +15,7 @@ import { walletLockShortfallMajor, walletTopUpPath } from '@/features/wallet/top
 import { formatMoney } from '@/lib/format';
 import { isInsufficientWalletBalanceError, toUserMessage } from '@/lib/supabase/errors';
 import { cn } from '@/lib/cn';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 const INSUFFICIENT_WALLET_MESSAGE =
   'You don\u2019t have enough available money in your wallet. Add money, then try contributing again.';
@@ -75,21 +75,15 @@ export function ProjectContributeModal({
   const submit = useCallback(() => {
     const major = Number(amount.replace(/[^\d.]/g, ''));
     if (!major || Number.isNaN(major)) {
-      showAppToast('Enter a contribution amount', 'warning');
+      toast.warning('Enter a contribution amount');
       return;
     }
     if (major < minContributionMajor) {
-      showAppToast(
-        `Minimum contribution is ${formatMoney(minContributionMajor, MARKET.currency)}.`,
-        'warning',
-      );
+      toast.warning(`Minimum contribution is ${formatMoney(minContributionMajor, MARKET.currency)}.`);
       return;
     }
     if (maxContributionMajor > 0 && major > maxContributionMajor) {
-      showAppToast(
-        `Maximum contribution is ${formatMoney(maxContributionMajor, MARKET.currency)}.`,
-        'warning',
-      );
+      toast.warning(`Maximum contribution is ${formatMoney(maxContributionMajor, MARKET.currency)}.`);
       return;
     }
 
@@ -107,14 +101,14 @@ export function ProjectContributeModal({
         onSuccess: () => {
           setAmount('');
           onClose();
-          showAppToast('Contribution recorded', { type: 'success' });
+          toast.success('Contribution recorded');
         },
         onError: (error) => {
           if (isInsufficientWalletBalanceError(error)) {
             openInsufficientWalletFlow(major, toUserMessage(error));
             return;
           }
-          showAppToast(toUserMessage(error), 'warning');
+          toast.error(toUserMessage(error));
         },
       },
     );

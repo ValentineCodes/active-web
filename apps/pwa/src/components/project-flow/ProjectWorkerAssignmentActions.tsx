@@ -9,7 +9,7 @@ import type { ProjectAssignmentDetail, ProjectAssignmentMilestoneRow } from '@/f
 import { useStartProjectAssignment } from '@/features/projects/project-api';
 import { queryKeys } from '@/lib/query/keys';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { useRouter } from '@/lib/navigation';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { RequestCallout } from '@/components/request-flow/RequestCallout';
@@ -89,8 +89,8 @@ export function ProjectWorkerAssignmentActions({
           loading={start.isPending}
           onClick={() =>
             start.mutate(row.assignment_id, {
-              onSuccess: () => showAppToast('Work commenced', 'success'),
-              onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+              onSuccess: () => toast.success('Work commenced'),
+              onError: (error) => toast.error(toUserMessage(error)),
             })
           }
         />

@@ -68,7 +68,7 @@ import {
 import { useUserId } from '@/features/auth/use-user-id';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import type { Database } from '@/lib/supabase/database.types';
 type FundingVisibility = Database['public']['Enums']['project_funding_visibility'];
 
@@ -276,7 +276,7 @@ export function ProjectCreateWizard({
       setAttachmentMimeType(asset.mimeType ?? null);
       setAttachmentFile(asset.file ?? null);
     } catch (e) {
-      showAppToast(e instanceof Error ? e.message : 'Could not add a photo.', 'warning');
+      toast.warning(e instanceof Error ? e.message : 'Could not add a photo.');
     }
   };
 
@@ -301,9 +301,8 @@ export function ProjectCreateWizard({
       await startTrial.mutateAsync();
       return true;
     } catch (err) {
-      showAppToast(
+      toast.warning(
         err instanceof Error ? err.message : 'Premium is required to create collaborative projects.',
-        'warning',
       );
       return false;
     }
@@ -352,12 +351,12 @@ export function ProjectCreateWizard({
       };
       if (isEdit && editProjectId) {
         await update.mutateAsync(payload);
-        showAppToast('Project updated');
+        toast.success('Project updated');
         onSuccess(`/project/${editProjectId}`);
         return true;
       }
       const projectId = await create.mutateAsync(payload);
-      showAppToast('Project published', { type: 'success', title: 'Live' });
+      toast.success('Project published');
       onSuccess(`/project/${projectId}`);
       return true;
     } catch (e) {
@@ -430,7 +429,7 @@ export function ProjectCreateWizard({
               position: result.position,
             });
           } catch {
-            showAppToast('Could not save this place for later.', 'warning');
+            toast.warning('Could not save this place for later.');
           }
         }
       } catch {

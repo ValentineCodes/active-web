@@ -52,7 +52,7 @@ import {
 import { cn } from '@/lib/cn';
 import { formatMoney, formatWhenHome } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { useUserId } from '@/features/auth/use-user-id';
 import { useColors } from '@/theme/ThemeProvider';
 
@@ -473,7 +473,7 @@ export function RequestCreateWizard({
         const validation = validateMilestoneDraftItems(milestoneDrafts, parsedAmount);
         if (!validation.ok) {
           setMilestoneValidationMessage(validation.message);
-          showAppToast(validation.message, 'warning');
+          toast.warning(validation.message);
           return;
         }
         setMilestoneValidationMessage(null);
@@ -509,7 +509,7 @@ export function RequestCreateWizard({
       setAttachmentMimeType(asset.mimeType ?? null);
       setAttachmentFile(asset.file ?? null);
     } catch (e) {
-      showAppToast(e instanceof Error ? e.message : 'Could not add a photo.', 'warning');
+      toast.warning(e instanceof Error ? e.message : 'Could not add a photo.');
     }
   };
 
@@ -539,7 +539,7 @@ export function RequestCreateWizard({
         ? (() => {
             const validation = validateMilestoneDraftItems(milestoneDrafts, parsedAmount);
             if (!validation.ok) {
-              showAppToast(validation.message, 'warning');
+              toast.warning(validation.message);
               setLocationModalError(validation.message);
               return null;
             }
@@ -568,7 +568,7 @@ export function RequestCreateWizard({
         paymentStructure,
         milestones: paymentStructure === 'milestone' ? milestonePayload : undefined,
       });
-      showAppToast('Request posted.');
+      toast.success('Request posted.');
       onSuccess(`/request/${requestId}`);
       return true;
     } catch (e) {
@@ -647,7 +647,7 @@ export function RequestCreateWizard({
               position: result.position,
             });
           } catch {
-            showAppToast('Could not save this place for later.', 'warning');
+            toast.warning('Could not save this place for later.');
           }
         }
       } catch {

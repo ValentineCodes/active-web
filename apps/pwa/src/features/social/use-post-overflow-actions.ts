@@ -19,7 +19,7 @@ import {
 import { sharePostListing, type PostShareEntity } from '@/features/social/share-post';
 import { useBlockUser, useReportMarketplaceContent } from '@/features/social/social-api';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 export type PostOverflowInput = {
   entity: PostShareEntity;
@@ -50,10 +50,10 @@ export function usePostOverflowActions(input: PostOverflowInput) {
           entity: input.entity,
           entityId: input.entityId,
           title: input.title,
-          onCopied: () => showAppToast('Link copied'),
+          onCopied: () => toast.success('Link copied'),
         });
       } catch {
-        showAppToast('Could not share this post', 'warning');
+        toast.warning('Could not share this post');
       }
     })();
   }, [input.entity, input.entityId, input.title]);
@@ -84,9 +84,9 @@ export function usePostOverflowActions(input: PostOverflowInput) {
     blockUser.mutate(input.authorUserId, {
       onSuccess: () => {
         input.onBlockedAuthor?.(input.authorUserId);
-        showAppToast(`Blocked ${authorLabel}`);
+        toast.success(`Blocked ${authorLabel}`);
       },
-      onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+      onError: (error) => toast.error(toUserMessage(error)),
     });
   }, [
     authorLabel,
@@ -106,8 +106,8 @@ export function usePostOverflowActions(input: PostOverflowInput) {
           description: comment,
         },
         {
-          onSuccess: () => showAppToast('Thanks — we received your report'),
-          onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+          onSuccess: () => toast.success('Thanks — we received your report'),
+          onError: (error) => toast.error(toUserMessage(error)),
         },
       );
     },

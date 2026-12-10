@@ -5,7 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { MobileGate } from '@/shell/MobileGate';
 import { InstallCoachPrompt } from '@/components/pwa/InstallCoachPrompt';
 import { PwaUpdatePrompt } from '@/components/pwa/PwaUpdatePrompt';
-import { ToastProvider } from '@/components/ui/ToastProvider';
+import { AppToaster } from '@/components/ui/AppToaster';
 import { ContextualAuthProvider } from '@/features/auth/ContextualAuthProvider';
 import { SessionProvider } from '@/features/auth/session';
 import { queryClient } from '@/lib/query/client';
@@ -18,13 +18,12 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <SessionProvider>
           <ContextualAuthProvider>
-            <ToastProvider>
-              <MobileGate>
-                <PhoneFrame>{children}</PhoneFrame>
-                <PwaUpdatePrompt />
-              </MobileGate>
-              <InstallCoachPrompt />
-            </ToastProvider>
+            <AppToaster />
+            <MobileGate>
+              <PhoneFrame>{children}</PhoneFrame>
+              <PwaUpdatePrompt />
+            </MobileGate>
+            <InstallCoachPrompt />
           </ContextualAuthProvider>
         </SessionProvider>
       </QueryClientProvider>

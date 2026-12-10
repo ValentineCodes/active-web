@@ -17,7 +17,7 @@ import { useMyReputation, useSetCrownPublic } from '@/features/profile/reputatio
 import { APP_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { useMyWallet } from '@/features/wallet/api';
 import { formatMoney } from '@/lib/format';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { useTheme, useColors } from '@/theme/ThemeProvider';
 
 export function SettingsPage() {
@@ -64,11 +64,10 @@ export function SettingsPage() {
               onChange={(next) => {
                 setCrownPublic.mutate(next, {
                   onSuccess: () =>
-                    showAppToast(next ? 'Crown visible publicly' : 'Crown hidden on public profile'),
+                    toast.success(next ? 'Crown visible publicly' : 'Crown hidden on public profile'),
                   onError: (error) =>
-                    showAppToast(
+                    toast.warning(
                       error instanceof Error ? error.message : 'Could not update Crown visibility',
-                      'warning',
                     ),
                 });
               }}
@@ -137,7 +136,7 @@ export function SettingsPage() {
         open={reportIssueOpen}
         issues={APP_REPORT_ISSUES}
         onClose={() => setReportIssueOpen(false)}
-        onSubmit={() => showAppToast('Thanks — we received your report')}
+        onSubmit={() => toast.success('Thanks — we received your report')}
       />
     </>
   );

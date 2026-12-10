@@ -64,7 +64,7 @@ import {
   guestMaySubmitRequestResponse,
   guestShowsRequestParticipation,
 } from '@/features/marketplace/guest-view';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { useColors } from '@/theme/ThemeProvider';
 
 type PendingSubmit = {
@@ -198,9 +198,8 @@ export function RespondPage() {
       const permission = await readForegroundPermission();
       setForegroundPermission(permission);
       if (permission === 'denied') {
-        showAppToast(
+        toast.warning(
           'Location access is off. Turn it on in browser settings to respond to this request.',
-          'warning',
         );
       }
       pendingLocationRef.current = pending;
@@ -264,7 +263,7 @@ export function RespondPage() {
       },
       {
         onError: (error) => {
-          showAppToast(error.message, 'danger');
+          toast.error(error.message);
         },
         onSuccess: () => {
           void (async () => {
@@ -287,12 +286,11 @@ export function RespondPage() {
             await queryClient.invalidateQueries({
               queryKey: queryKeys.requestMilestonePlan(request.request_id),
             });
-            showAppToast(existingResponse ? 'Response updated' : 'Response sent');
+            toast.success(existingResponse ? 'Response updated' : 'Response sent');
             exitFlow();
           })().catch((err: unknown) => {
-            showAppToast(
+            toast.warning(
               err instanceof Error ? err.message : 'Could not save milestone proposal.',
-              'warning',
             );
           });
         },
@@ -375,7 +373,7 @@ export function RespondPage() {
 
     withdrawResponse.mutate(existingResponse.responseId, {
       onSuccess: () => {
-        showAppToast('Response cancelled');
+        toast.success('Response cancelled');
         router.back();
       },
     });

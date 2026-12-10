@@ -23,7 +23,7 @@ import { useMyReputation } from '@/features/profile/reputation-api';
 import { useMyCreatedProjects } from '@/features/projects/project-api';
 import { useMyRequests } from '@/features/requests/requester-api';
 import { formatPhoneDisplay } from '@/lib/format';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { useRouter } from '@/lib/navigation';
 import { IonIcon } from '@/components/ui/IonIcon';
@@ -174,7 +174,7 @@ export function ProfilePage() {
               type="button"
               onClick={() => {
                 void navigator.clipboard.writeText(data.phone!);
-                showAppToast('Phone number copied');
+                toast.success('Phone number copied');
               }}
               className="inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 active:opacity-80"
             >

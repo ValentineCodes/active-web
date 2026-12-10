@@ -25,7 +25,7 @@ import {
 } from '@/features/projects/project-vote-presentation';
 import { formatMoney, formatWhenHome } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 function VoteWeightBar({ yesPct, noPct }: { yesPct: number; noPct: number }) {
   return (
@@ -87,11 +87,11 @@ function DecisionCard({
   const submit = (vote: boolean) => {
     cast.mutate(vote, {
       onSuccess: () => {
-        showAppToast(vote ? 'Vote recorded: yes' : 'Vote recorded: no', 'success');
+        toast.success(vote ? 'Vote recorded: yes' : 'Vote recorded: no');
         setChangeMindOpen(false);
         onVoted();
       },
-      onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+      onError: (error) => toast.error(toUserMessage(error)),
     });
   };
 
@@ -100,10 +100,10 @@ function DecisionCard({
       { proposalId: row.proposal_id, assignmentId: row.assignment_id },
       {
         onSuccess: () => {
-          showAppToast('Worker assigned', 'success');
+          toast.success('Worker assigned');
           onVoted();
         },
-        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+        onError: (error) => toast.error(toUserMessage(error)),
       },
     );
   };
@@ -113,10 +113,10 @@ function DecisionCard({
       { proposalId: row.proposal_id, assignmentId: row.assignment_id },
       {
         onSuccess: () => {
-          showAppToast('Payment released', 'success');
+          toast.success('Payment released');
           onVoted();
         },
-        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+        onError: (error) => toast.error(toUserMessage(error)),
       },
     );
   };
@@ -127,10 +127,10 @@ function DecisionCard({
       {
         onSuccess: () => {
           setDeclinePaymentConfirmOpen(false);
-          showAppToast('Payment release declined', 'success');
+          toast.success('Payment release declined');
           onVoted();
         },
-        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+        onError: (error) => toast.error(toUserMessage(error)),
       },
     );
   };
@@ -141,10 +141,10 @@ function DecisionCard({
       {
         onSuccess: () => {
           setRejectConfirmOpen(false);
-          showAppToast('Worker declined', 'success');
+          toast.success('Worker declined');
           onVoted();
         },
-        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+        onError: (error) => toast.error(toUserMessage(error)),
       },
     );
   };

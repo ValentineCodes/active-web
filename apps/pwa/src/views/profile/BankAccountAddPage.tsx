@@ -20,7 +20,7 @@ import { useBankAccountLookup } from '@/features/profile/use-bank-account-lookup
 import { readWalletReturnTo } from '@/features/wallet/deposit-navigation';
 import { queryKeys } from '@/lib/query/keys';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 export function BankAccountAddPage() {
   const router = useRouter();
@@ -47,7 +47,7 @@ export function BankAccountAddPage() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.bankAccounts });
-      showAppToast('Bank account saved');
+      toast.success('Bank account saved');
       router.replace(backTo);
     },
   });

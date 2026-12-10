@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { InlineError } from '@/components/ui/StateView';
 import { useBlockedUsers, useUnblockUser } from '@/features/social/social-api';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 export function BlockedAccountsSettings() {
   const blocked = useBlockedUsers();
@@ -43,12 +43,12 @@ export function BlockedAccountsSettings() {
           <Button
             label="Unblock"
             variant="ghost"
-            size="sm"
+            size="md"
             loading={unblock.isPending}
             onClick={() => {
               unblock.mutate(row.user_id, {
-                onSuccess: () => showAppToast('User unblocked'),
-                onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+                onSuccess: () => toast.success('User unblocked'),
+                onError: (error) => toast.error(toUserMessage(error)),
               });
             }}
           />

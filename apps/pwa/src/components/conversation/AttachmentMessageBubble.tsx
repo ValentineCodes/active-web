@@ -15,7 +15,7 @@ import type {
 import type { ConversationAttachmentUploadState } from '@/features/requests/conversation-attachment-upload-state';
 import { useConversationAttachmentUrl } from '@/features/requests/conversation-attachment-url';
 import { cn } from '@/lib/cn';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 const THUMB_WIDTH = 224;
 const THUMB_HEIGHT = 168;
@@ -162,7 +162,7 @@ function AttachmentTile({
     try {
       window.open(signedUrl.data, '_blank', 'noopener,noreferrer');
     } catch {
-      showAppToast('Could not open this file.', { type: 'warning' });
+      toast.error('Could not open this file.');
     }
   }, [signedUrl.data]);
 

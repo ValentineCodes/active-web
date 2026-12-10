@@ -31,7 +31,7 @@ import {
   useAcceptProjectWorkerResponse,
   useRejectProjectWorkerResponse,
 } from '@/features/projects/project-responses-api';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { toUserMessage } from '@/lib/supabase/errors';
 
 type ProjectResponderProfilePreview = {
@@ -75,7 +75,7 @@ export function ProjectResponsesPanel({
           router.push(conversationHref(conversationId, `/project/${projectId}`));
         })
         .catch((error) => {
-          showAppToast(error instanceof Error ? error.message : 'Could not open chat', 'danger');
+          toast.error(error instanceof Error ? error.message : 'Could not open chat');
         });
     },
     [openProjectChat, projectId, router],
@@ -141,13 +141,13 @@ export function ProjectResponsesPanel({
                 dismissPreview();
                 if (result.kind === 'vote') {
                   router.push(`/project/${projectId}?tab=decisions`);
-                  showAppToast('Contributor vote started', 'success');
+                  toast.success('Contributor vote started');
                   return;
                 }
-                showAppToast('Worker assigned', 'success');
+                toast.success('Worker assigned');
               },
               onError: (error) => {
-                showAppToast(toUserMessage(error), 'danger');
+                toast.error(toUserMessage(error));
                 void responses.refetch();
               },
             },
@@ -160,10 +160,10 @@ export function ProjectResponsesPanel({
               {
                 onSuccess: () => {
                   dismissPreview();
-                  showAppToast('Declined');
+                  toast.success('Declined');
                 },
                 onError: (error) => {
-                  showAppToast(toUserMessage(error), 'danger');
+                  toast.error(toUserMessage(error));
                   void responses.refetch();
                 },
               },

@@ -23,7 +23,7 @@ import {
   type RequestTag,
 } from '@/features/requests/tags';
 import { requestPosition, suggestAreaLabel, type Position } from '@/lib/geolocation';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { useUserId } from '@/features/auth/use-user-id';
 

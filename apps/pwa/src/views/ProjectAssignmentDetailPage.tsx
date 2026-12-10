@@ -52,7 +52,7 @@ import { formatMoney, formatWhenHome } from '@/lib/format';
 import { useRouter } from '@/lib/navigation';
 import { useRouteParam } from '@/lib/route-param';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 function koboToMajor(kobo: number) {
   return kobo / 100;
@@ -143,7 +143,7 @@ export function ProjectAssignmentDetailPage() {
       { proposalId: openReleasePaymentVote.proposal_id, assignmentId: row.assignment_id },
       {
         onSuccess: () => {
-          showAppToast('Payment released', 'success');
+          toast.success('Payment released');
           void assignment.refetch();
           void openVotes.refetch();
           void project.refetch();
@@ -153,7 +153,7 @@ export function ProjectAssignmentDetailPage() {
             );
           }
         },
-        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+        onError: (error) => toast.error(toUserMessage(error)),
       },
     );
   };
@@ -169,11 +169,11 @@ export function ProjectAssignmentDetailPage() {
       {
         onSuccess: () => {
           setRejectSubmissionConfirmOpen(false);
-          showAppToast('Submission sent back to worker', 'success');
+          toast.success('Submission sent back to worker');
           void assignment.refetch();
           void openVotes.refetch();
         },
-        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+        onError: (error) => toast.error(toUserMessage(error)),
       },
     );
   };
@@ -191,11 +191,11 @@ export function ProjectAssignmentDetailPage() {
       {
         onSuccess: (result) => {
           if (result.kind === 'vote') {
-            showAppToast('Contributor vote started', 'success');
+            toast.success('Contributor vote started');
             router.push(`/project/${projectId}?tab=decisions`);
             return;
           }
-          showAppToast('Payment released', 'success');
+          toast.success('Payment released');
           void project.refetch();
           if (shouldPromptRate && projectId && assignmentId) {
             router.replace(
@@ -203,7 +203,7 @@ export function ProjectAssignmentDetailPage() {
             );
           }
         },
-        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+        onError: (error) => toast.error(toUserMessage(error)),
       },
     );
   };
@@ -217,8 +217,8 @@ export function ProjectAssignmentDetailPage() {
             : 'Reported from assignment detail',
       },
       {
-        onSuccess: () => showAppToast('Thanks — we received your report'),
-        onError: (error) => showAppToast(toUserMessage(error), 'danger'),
+        onSuccess: () => toast.success('Thanks — we received your report'),
+        onError: (error) => toast.error(toUserMessage(error)),
       },
     );
   };

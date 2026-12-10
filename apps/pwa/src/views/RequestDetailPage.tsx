@@ -66,7 +66,7 @@ import {
 } from '@/lib/format';
 import { useRouteParam } from '@/lib/route-param';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import {
   milestoneProposalItems,
   proposedMilestonesForResponseCard,
@@ -189,7 +189,7 @@ export function RequestDetailPage() {
         onSuccess: () => {
           setChooseResponderPrompt(null);
           onAccepted?.();
-          showAppToast('Helper confirmed — open the engagement for chat and details', 'info');
+          toast.info('Helper confirmed — open the engagement for chat and details');
         },
         onError: (error) => {
           if (isInsufficientWalletBalanceError(error)) {
@@ -313,7 +313,7 @@ export function RequestDetailPage() {
     );
     if (!confirmed) return;
     cancelRequest.mutate(undefined, {
-      onSuccess: () => showAppToast('Request cancelled'),
+      onSuccess: () => toast.success('Request cancelled'),
     });
   };
 
@@ -365,14 +365,14 @@ export function RequestDetailPage() {
 
   const submitExtendDeadline = () => {
     if (extendDeadlineAt.getTime() <= Date.now() + 5 * 60 * 1000) {
-      showAppToast('Choose a deadline at least 5 minutes from now.', 'warning');
+      toast.warning('Choose a deadline at least 5 minutes from now.');
       return;
     }
 
     extendRequest.mutate(extendDeadlineAt, {
       onSuccess: () => {
         setExtendSheetOpen(false);
-        showAppToast('Request extended for new responses');
+        toast.success('Request extended for new responses');
       },
     });
   };
@@ -383,7 +383,7 @@ export function RequestDetailPage() {
     );
     if (!confirmed) return;
     ownerExpireRequest.mutate(undefined, {
-      onSuccess: () => showAppToast('Request closed'),
+      onSuccess: () => toast.success('Request closed'),
     });
   };
 
@@ -481,7 +481,7 @@ export function RequestDetailPage() {
               {
                 onSuccess: () => {
                   dismissProfile();
-                  showAppToast('Declined');
+                  toast.success('Declined');
                 },
               },
             ),
@@ -741,7 +741,7 @@ export function RequestDetailPage() {
         open={reportIssueOpen}
         issues={REQUEST_REPORT_ISSUES}
         onClose={() => setReportIssueOpen(false)}
-        onSubmit={(_payload) => showAppToast('Thanks — we received your report')}
+        onSubmit={(_payload) => toast.success('Thanks — we received your report')}
       />
 
       <ResponderProfileSheet

@@ -143,7 +143,7 @@ export function releasePaymentVoteFromProposalDetail(
     worker_display_name: proposal.worker_display_name ?? '',
     compensation_total_kobo: 0,
     message: proposal.submission_note ?? '',
-    proposed_delivery_at: null,
+    proposed_delivery_at: '',
     total_weight_kobo: proposal.total_weight_kobo,
     yes_weight_kobo: proposal.yes_weight_kobo,
     no_weight_kobo: proposal.no_weight_kobo,

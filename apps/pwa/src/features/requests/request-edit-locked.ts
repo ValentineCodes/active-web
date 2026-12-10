@@ -1,4 +1,4 @@
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 export const REQUEST_EDIT_LOCKED_TITLE = 'This request can no longer be edited';
 
@@ -15,8 +15,5 @@ export function isRequestEditLockedError(error: unknown): boolean {
 }
 
 export function showRequestEditLockedToast() {
-  showAppToast(REQUEST_EDIT_LOCKED_MESSAGE, {
-    type: 'warning',
-    title: REQUEST_EDIT_LOCKED_TITLE,
-  });
+  toast.warning(REQUEST_EDIT_LOCKED_TITLE, { description: REQUEST_EDIT_LOCKED_MESSAGE });
 }

@@ -25,7 +25,7 @@ import {
 import type { RequestTag } from '@/features/requests/tags';
 import { cn } from '@/lib/cn';
 import { useRouter } from '@/lib/navigation';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 export function ProfileEditPage() {
   const router = useRouter();
@@ -109,7 +109,7 @@ export function ProfileEditPage() {
           await setUsername.mutateAsync(trimmedHandle);
         }
         await updateTagInterests.mutateAsync(selectedTags);
-        showAppToast('Profile updated');
+        toast.success('Profile updated');
         router.back();
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Could not save profile.';

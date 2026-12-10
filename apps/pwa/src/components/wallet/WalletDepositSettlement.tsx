@@ -22,7 +22,7 @@ import { invalidateWalletQueries } from '@/features/wallet/api';
 import { MARKET } from '@/config/index';
 import { formatMoney } from '@/lib/format';
 import { isNetworkError, toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { koboToMajor } from '@/features/wallet/kobo';
 
 type Phase = 'processing' | 'success' | 'failed' | 'still_processing';
@@ -57,7 +57,7 @@ export function WalletDepositSettlement() {
         setAmountMajor(koboToMajor(result.amount_kobo));
         setPhase('success');
         await invalidateWalletQueries(queryClient);
-        showAppToast('Money added');
+        toast.success('Money added');
         return;
       }
 

@@ -17,7 +17,7 @@ import {
 } from '@/features/wallet/deposit-navigation';
 import { formatMoney } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { useColors } from '@/theme/ThemeProvider';
 
 export function WalletDepositReviewPage() {
@@ -41,7 +41,7 @@ export function WalletDepositReviewPage() {
     }
     if (validationToastShown.current) return;
     validationToastShown.current = true;
-    showAppToast(validationError, 'warning');
+    toast.warning(validationError);
   }, [validationError]);
 
   if (validationError) {

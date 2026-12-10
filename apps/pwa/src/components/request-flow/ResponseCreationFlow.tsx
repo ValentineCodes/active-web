@@ -35,7 +35,7 @@ import {
   type MilestoneRpcItem,
 } from '@/features/requests/milestones';
 import { cn } from '@/lib/cn';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { useColors } from '@/theme/ThemeProvider';
 
 const OFFER_STEP = 500;
@@ -306,7 +306,7 @@ export function ResponseCreationFlow({
     const offerRaw = parsedYourOffer !== null && parsedYourOffer > 0 ? yourOffer : initialYourOffer;
     const quoted = counterOfferForRpc(requesterOffer, offerRaw);
     if (quoted === 'invalid') {
-      showAppToast('Enter a valid offer amount.', 'warning');
+      toast.warning('Enter a valid offer amount.');
       return;
     }
 
@@ -315,7 +315,7 @@ export function ResponseCreationFlow({
       proposedDelivery.unit,
     );
     if (deliveryValidation) {
-      showAppToast(deliveryValidation, 'warning');
+      toast.warning(deliveryValidation);
       return;
     }
 
@@ -324,7 +324,7 @@ export function ResponseCreationFlow({
       const validation = validateMilestoneDraftItems(milestoneDrafts, agreedTotal);
       if (!validation.ok) {
         setMilestoneValidationMessage(validation.message);
-        showAppToast(validation.message, 'warning');
+        toast.warning(validation.message);
         return;
       }
       milestoneProposal = validation.items;
@@ -534,7 +534,7 @@ export function ResponseCreationFlow({
                   await uploadLiveProfilePhoto(userId, bytes);
                   setCaptureOpen(false);
                   await profile.refetch();
-                  showAppToast('Profile updated');
+                  toast.success('Profile updated');
                 } catch (err) {
                   setCaptureError(
                     err instanceof Error ? err : new Error('Could not save the photo.'),

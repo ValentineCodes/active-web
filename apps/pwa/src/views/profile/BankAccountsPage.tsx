@@ -13,7 +13,7 @@ import {
   useSetDefaultBankAccount,
 } from '@/features/profile/bank-accounts-api';
 import { maskBankAccountNumber } from '@/features/profile/bank-account-display';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 export function BankAccountsPage() {
   const router = useRouter();
@@ -63,7 +63,7 @@ export function BankAccountsPage() {
                   type="button"
                   className="text-xs font-semibold text-brand"
                   onClick={() =>
-                    void setDefault.mutateAsync(row.bank_account_id).then(() => showAppToast('Default account updated'))
+                    void setDefault.mutateAsync(row.bank_account_id).then(() => toast.success('Default account updated'))
                   }
                 >
                   Make default

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
 import { useMyEntitlements, useStartPremiumTrial } from '@/features/projects/project-api';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 export function PremiumSettingsPage() {
   const router = useRouter();
@@ -53,11 +53,11 @@ export function PremiumSettingsPage() {
           onClick={() =>
             startTrial.mutate(undefined, {
               onSuccess: () => {
-                showAppToast('Premium trial started');
+                toast.success('Premium trial started');
                 void entitlements.refetch();
               },
               onError: (error) =>
-                showAppToast(error instanceof Error ? error.message : 'Could not start trial', 'warning'),
+                toast.error(error instanceof Error ? error.message : 'Could not start trial'),
             })
           }
         />

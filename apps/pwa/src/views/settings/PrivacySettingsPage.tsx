@@ -5,7 +5,7 @@ import { InlineError, LoadingState } from '@/components/ui/StateView';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { useMyReputation, useSetCrownPublic } from '@/features/profile/reputation-api';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 export function PrivacySettingsPage() {
   const reputation = useMyReputation();
@@ -38,11 +38,10 @@ export function PrivacySettingsPage() {
             onChange={(next) => {
               setCrownPublic.mutate(next, {
                 onSuccess: () =>
-                  showAppToast(next ? 'Crown visible publicly' : 'Crown hidden on public profile'),
+                  toast.success(next ? 'Crown visible publicly' : 'Crown hidden on public profile'),
                 onError: (error) =>
-                  showAppToast(
+                  toast.warning(
                     error instanceof Error ? error.message : 'Could not update Crown visibility',
-                    'warning',
                   ),
               });
             }}

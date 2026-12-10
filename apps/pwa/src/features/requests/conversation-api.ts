@@ -32,7 +32,7 @@ import { queryKeys } from '@/lib/query/keys';
 import { supabase } from '@/lib/supabase/client';
 import { incomingMessageToastLine } from '@/features/requests/conversation-message-notify';
 import { buildOptimisticOutgoingAttachmentMessage } from '@/features/requests/conversation-message-send';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 export type { RequestMessage } from '@/features/requests/conversation-message-model';
 
@@ -235,7 +235,7 @@ function maybeToastIncomingMessage(
   const label = options.getIncomingToastLabel();
   if (!label) return;
 
-  showAppToast(incomingMessageToastLine(label, cached), 'info');
+  toast.info(incomingMessageToastLine(label, cached));
   void persistConversationRead(queryClient, conversationId, options.viewerId);
 }
 
@@ -612,7 +612,7 @@ export function useSendRequestMessage(conversationId: string, requestId: string)
       removeMessageFromCache(queryClient, conversationId, pendingId);
       const message =
         error instanceof Error ? error.message : 'Could not send your message. Try again.';
-      showAppToast(message, 'warning');
+      toast.error(message);
     },
   });
 }
@@ -720,7 +720,7 @@ export function useSendRequestMessageAttachment(conversationId: string, requestI
         removeMessageFromCache(queryClient, conversationId, pendingId);
         return;
       }
-      showAppToast(mapConversationAttachmentError(error), 'warning');
+      toast.error(mapConversationAttachmentError(error));
     },
   });
 }

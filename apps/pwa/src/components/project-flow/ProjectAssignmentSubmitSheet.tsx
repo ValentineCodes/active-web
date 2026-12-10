@@ -20,7 +20,7 @@ import {
   stageProjectAssignmentSubmissionMedia,
   type ProjectAssignmentSubmissionStagedMedia,
 } from '@/features/projects/send-project-assignment-submission';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase/client';
 import { useColors } from '@/theme/ThemeProvider';
 
@@ -90,7 +90,7 @@ export function ProjectAssignmentSubmitSheet({
       if (!picked) return;
       await addStaged([picked], kind);
     } catch (error) {
-      showAppToast(mapConversationAttachmentError(error), 'warning');
+      toast.error(mapConversationAttachmentError(error));
     } finally {
       setCapturing(false);
     }
@@ -118,17 +118,14 @@ export function ProjectAssignmentSubmitSheet({
         onUploadProgress: setProgress,
       });
       sessionRef.current = result.session;
-      showAppToast('Submitted', { type: 'success' });
+      toast.success('Submitted');
       onSubmitted({
         submissionId: result.submissionId,
         conversationId: result.session.conversationId,
       });
       onClose();
     } catch (error) {
-      showAppToast(error instanceof Error ? error.message : 'Could not submit', {
-        type: 'danger',
-        title: 'Could not submit',
-      });
+      toast.error(error instanceof Error ? error.message : 'Could not submit');
     } finally {
       setBusy(false);
     }

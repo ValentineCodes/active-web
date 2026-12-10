@@ -66,7 +66,7 @@ import {
   formatWhenHome,
 } from '@/lib/format';
 import { useRouteParam } from '@/lib/route-param';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { useOpenProjectVotes } from '@/features/projects/project-vote-api';
 import { projectViewerMaySeeDecisionsTab } from '@/features/projects/project-vote-presentation';
 import { useOpenOverflowReportFromQuery } from '@/features/social/use-open-overflow-report-from-query';
@@ -270,7 +270,7 @@ export function ProjectDetailPage() {
   }) => {
     const compensation = payload.quotedAmount ?? (budgetMajor > 0 ? budgetMajor : null);
     if (compensation === null || compensation <= 0) {
-      showAppToast('Enter a valid compensation amount.', 'warning');
+      toast.warning('Enter a valid compensation amount.');
       return;
     }
     respond.mutate(
@@ -285,7 +285,7 @@ export function ProjectDetailPage() {
         onSuccess: () => {
           exitFlow();
           setTab('response');
-          showAppToast(existingResponse ? 'Response updated' : 'Response sent');
+          toast.success(existingResponse ? 'Response updated' : 'Response sent');
         },
       },
     );
@@ -298,7 +298,7 @@ export function ProjectDetailPage() {
     if (!confirmed) return;
     cancelProject.mutate(id, {
       onSuccess: () => {
-        showAppToast('Project cancelled');
+        toast.success('Project cancelled');
         router.back();
       },
     });
@@ -313,7 +313,7 @@ export function ProjectDetailPage() {
       return;
     }
     withdraw.mutate(id, {
-      onSuccess: () => showAppToast('Response cancelled'),
+      onSuccess: () => toast.success('Response cancelled'),
     });
   };
 

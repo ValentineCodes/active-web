@@ -28,7 +28,7 @@ import {
 } from '@/features/wallet/presentation';
 import { useRouteParam } from '@/lib/route-param';
 import { cn } from '@/lib/cn';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { useColors } from '@/theme/ThemeProvider';
 
 function DetailRow({ label, value }: { label: string; value: string }) {
@@ -79,7 +79,7 @@ export function WalletTransactionPage() {
     if (item?.id) return;
     if (notifiedNotFound.current) return;
     notifiedNotFound.current = true;
-    showAppToast('Transaction not found', { type: 'warning' });
+    toast.error('Transaction not found');
   }, [history.isError, history.isPending, item?.id, wallet.isError, wallet.isPending]);
 
   if ((wallet.isPending && history.isPending) || !id) {

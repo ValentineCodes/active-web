@@ -75,7 +75,7 @@ import { useRouter } from '@/lib/navigation';
 import { queryKeys } from '@/lib/query/keys';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { useRouteParam } from '@/lib/route-param';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 function problemKindLabel(kind: string | null) {
   switch (kind) {
@@ -174,7 +174,7 @@ export function EngagementPage() {
     completionActionLockRef.current = true;
     markServiceComplete.mutate(undefined, {
       onSuccess: () => {
-        showAppToast('Waiting for confirmation', 'info');
+        toast.info('Waiting for confirmation');
         setProofSheetOpen(false);
         proofSendSessionRef.current = null;
         setProofFailure(null);
@@ -197,7 +197,7 @@ export function EngagementPage() {
       try {
         await abortCompletionProofSendSession(session);
       } catch {
-        showAppToast('Could not remove the pending proof upload.', { type: 'warning' });
+        toast.error('Could not remove the pending proof upload.');
       } finally {
         proofSendSessionRef.current = null;
         setProofFailure(null);
@@ -211,7 +211,7 @@ export function EngagementPage() {
 
       const conversationId = requestConversation.data?.conversationId;
       if (!conversationId) {
-        showAppToast('Chat is not ready yet. Try again in a moment.', { type: 'warning' });
+        toast.warning('Chat is not ready yet. Try again in a moment.');
         return;
       }
 
@@ -253,7 +253,7 @@ export function EngagementPage() {
 
         try {
           await markServiceComplete.mutateAsync();
-          showAppToast('Waiting for confirmation', 'info');
+          toast.warning('Waiting for confirmation');
           proofSendSessionRef.current = null;
           setProofFailure(null);
           setProofSheetOpen(false);
@@ -262,7 +262,7 @@ export function EngagementPage() {
             error instanceof Error
               ? error.message
               : 'Proof was sent but we could not mark this request complete. Try again.';
-          showAppToast(message, { type: 'warning' });
+          toast.success(message);
         }
       } finally {
         setProofBusy(false);
@@ -665,7 +665,7 @@ export function EngagementPage() {
                         return;
                       }
                       startRequest.mutate(undefined, {
-                        onSuccess: () => showAppToast('Work started', 'success'),
+                        onSuccess: () => toast.success('Work started'),
                       });
                     }}
                   />
@@ -719,7 +719,7 @@ export function EngagementPage() {
         open={reportIssueOpen}
         issues={REQUEST_REPORT_ISSUES}
         onClose={() => setReportIssueOpen(false)}
-        onSubmit={(_payload) => showAppToast('Thanks — we received your report')}
+        onSubmit={(_payload) => toast.success('Thanks — we received your report')}
       />
 
       {helperCanMarkComplete ? (
@@ -779,7 +779,7 @@ export function EngagementPage() {
                 completeRequest.mutate(undefined, {
                   onSuccess: () => {
                     setConfirmCompleteOpen(false);
-                    showAppToast('Request completed');
+                    toast.success('Request completed');
                     router.replace(`/rate/${id}`);
                   },
                 })

@@ -16,7 +16,7 @@ import {
   stageCompletionProofMedia,
   type CompletionProofStagedMedia,
 } from '@/features/requests/send-completion-proof-message';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 import { useColors } from '@/theme/ThemeProvider';
 
 type Props = {
@@ -58,7 +58,7 @@ export function MilestoneSubmitSheet({
       const next = await stageCompletionProofMedia(picked, kind);
       setStaged(next);
     } catch (error) {
-      showAppToast(mapConversationAttachmentError(error), 'warning');
+      toast.error(mapConversationAttachmentError(error));
     } finally {
       setCapturing(false);
     }

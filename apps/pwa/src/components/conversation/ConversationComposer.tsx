@@ -23,7 +23,7 @@ import {
   type ConversationPickedAttachment,
 } from '@/features/requests/conversation-media';
 import { cn } from '@/lib/cn';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 const MAX_LENGTH = 2000;
 
@@ -108,9 +108,7 @@ export function ConversationComposer({
 
       const slotsLeft = CONVERSATION_ATTACHMENTS.maxPerMessage - pendingAttachments.length;
       if (slotsLeft < 1) {
-        showAppToast(`You can attach up to ${CONVERSATION_ATTACHMENTS.maxPerMessage} files.`, {
-          type: 'warning',
-        });
+        toast.warning(`You can attach up to ${CONVERSATION_ATTACHMENTS.maxPerMessage} files.`);
         return;
       }
 
@@ -167,7 +165,7 @@ export function ConversationComposer({
         const stagedItem = await stageAttachment(attachment, kindHint, source);
         setPendingAttachments((current) => [...current, stagedItem]);
       } catch (error) {
-        showAppToast(mapConversationAttachmentError(error), { type: 'warning' });
+        toast.error(mapConversationAttachmentError(error));
       }
     },
     [pendingAttachments.length, uploadActive],

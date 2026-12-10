@@ -24,7 +24,7 @@ import type { Database } from '@/lib/supabase/database.types';
 import { queryKeys } from '@/lib/query/keys';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 type MilestoneStatus = Database['public']['Enums']['milestone_status'];
 
@@ -130,17 +130,17 @@ export function EngagementMilestoneProgress({
         } catch (error) {
           const note =
             error instanceof Error ? error.message : 'Could not post to chat.';
-          showAppToast(`Submitted milestone, but chat failed: ${note}`, 'warning');
+          toast.warning(`Submitted milestone, but chat failed: ${note}`);
         }
       }
 
       await submitMilestone.mutateAsync(submitTarget.milestone_id);
-      showAppToast('Milestone submitted for approval', 'success');
+      toast.success('Milestone submitted for approval');
       setSubmitTarget(null);
     } catch (error) {
       const note =
         error instanceof Error ? error.message : 'Could not submit milestone.';
-      showAppToast(note, 'warning');
+      toast.error(note);
     } finally {
       setSubmitBusy(false);
     }
@@ -156,7 +156,7 @@ export function EngagementMilestoneProgress({
     if (!approveTarget) return;
     approveMilestone.mutate(approveTarget.milestone_id, {
       onSuccess: () => {
-        showAppToast('Milestone approved — payment released', 'success');
+        toast.success('Milestone approved — payment released');
         setApproveTarget(null);
       },
     });

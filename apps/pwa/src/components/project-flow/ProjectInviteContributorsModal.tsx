@@ -15,7 +15,7 @@ import {
 } from '@/features/projects/project-contributor-invite-api';
 import { cn } from '@/lib/cn';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { showAppToast } from '@/lib/toast';
+import { toast } from 'sonner';
 
 type Props = {
   open: boolean;
@@ -66,12 +66,12 @@ export function ProjectInviteContributorsModal({ open, projectId, onClose }: Pro
           onSuccess: () => {
             setPendingInviteeId(null);
             const name = displayName?.trim() || 'them';
-            showAppToast(`Invited ${name} to contribute`, { type: 'success' });
+            toast.success(`Invited ${name} to contribute`);
           },
           onError: (error) => {
             setPendingInviteeId(null);
             void existingInvitations.refetch();
-            showAppToast(toUserMessage(error), 'warning');
+            toast.error(toUserMessage(error));
           },
         },
       );
