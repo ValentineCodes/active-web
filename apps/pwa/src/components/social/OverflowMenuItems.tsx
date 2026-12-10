@@ -21,7 +21,7 @@ export function OverflowMenuItems({
     <div
       role="menu"
       className={cn(
-        'min-w-[11rem] overflow-hidden rounded-xl border border-hairline bg-elevated py-1 shadow-raised',
+        'w-max max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-hairline bg-elevated py-0.5 shadow-raised',
         className,
       )}
     >
@@ -33,13 +33,13 @@ export function OverflowMenuItems({
             type="button"
             role="menuitem"
             className={cn(
-              'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium active:bg-surface',
+              'flex w-full items-center gap-2.5 py-2 pl-3 pr-3 text-left text-sm font-medium active:bg-surface',
               action.destructive ? 'text-danger' : 'text-ink',
             )}
             onClick={() => onAction(action)}
           >
             <IonIcon icon={ionIcons[action.icon]} size={20} color={iconColor} />
-            <span className="min-w-0 flex-1">{action.label}</span>
+            <span className="whitespace-nowrap">{action.label}</span>
           </button>
         );
       })}

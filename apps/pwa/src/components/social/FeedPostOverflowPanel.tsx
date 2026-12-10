@@ -24,6 +24,11 @@ export function FeedPostOverflowPanel(input: PostOverflowInput & { lightIcon?: b
         onReportClose={() => overflow.setReportOpen(false)}
         onReportSubmit={({ issueId, comment }) => overflow.submitReport(issueId, comment)}
         reportIssues={MARKETPLACE_CONTENT_REPORT_ISSUES}
+        blockOpen={overflow.blockOpen}
+        onBlockClose={() => overflow.setBlockOpen(false)}
+        onBlockConfirm={() => overflow.confirmBlock()}
+        blockTargetLabel={overflow.blockTargetLabel}
+        blockPending={overflow.blockPending}
       />
     </>
   );

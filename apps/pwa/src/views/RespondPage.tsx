@@ -594,6 +594,11 @@ export function RespondPage() {
         onReportClose={() => postOverflow.setReportOpen(false)}
         onReportSubmit={({ issueId, comment }) => postOverflow.submitReport(issueId, comment)}
         reportIssues={MARKETPLACE_CONTENT_REPORT_ISSUES}
+        blockOpen={postOverflow.blockOpen}
+        onBlockClose={() => postOverflow.setBlockOpen(false)}
+        onBlockConfirm={() => postOverflow.confirmBlock()}
+        blockTargetLabel={postOverflow.blockTargetLabel}
+        blockPending={postOverflow.blockPending}
       />
     </div>
   );

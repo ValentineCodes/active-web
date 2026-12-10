@@ -37,6 +37,7 @@ export function usePostOverflowActions(input: PostOverflowInput) {
   const reportContent = useReportMarketplaceContent();
   const blockUser = useBlockUser();
   const [reportOpen, setReportOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
 
   const subjectType: MarketplaceContentSubjectType =
     input.entity === 'request' ? 'request' : 'project';
@@ -69,7 +70,7 @@ export function usePostOverflowActions(input: PostOverflowInput) {
     setReportOpen(true);
   }, [contextualAuth, hasSession, input.entity, input.entityId]);
 
-  const confirmBlock = useCallback(() => {
+  const openBlockConfirm = useCallback(() => {
     if (!hasSession) {
       contextualAuth?.requestAuth({
         type: 'navigate',
@@ -77,24 +78,19 @@ export function usePostOverflowActions(input: PostOverflowInput) {
       });
       return;
     }
-    const confirmed = window.confirm(
-      `Block ${authorLabel}?\n\nYou won't see their posts in your feed.`,
-    );
-    if (!confirmed) return;
+    setBlockOpen(true);
+  }, [contextualAuth, hasSession, input.entity, input.entityId]);
+
+  const confirmBlock = useCallback(() => {
     blockUser.mutate(input.authorUserId, {
       onSuccess: () => {
+        setBlockOpen(false);
         input.onBlockedAuthor?.(input.authorUserId);
         toast.success(`Blocked ${authorLabel}`);
       },
       onError: (error) => toast.error(toUserMessage(error)),
     });
-  }, [
-    authorLabel,
-    blockUser,
-    contextualAuth,
-    hasSession,
-    input,
-  ]);
+  }, [authorLabel, blockUser, input]);
 
   const submitReport = useCallback(
     (issueId: string, comment: string) => {
@@ -131,7 +127,7 @@ export function usePostOverflowActions(input: PostOverflowInput) {
       actions.push({
         label: `Block ${authorLabel}`,
         icon: overflowMenuIcons.block,
-        onPress: confirmBlock,
+        onPress: openBlockConfirm,
         destructive: true,
       });
     } else if (!input.isOwn && !hasSession) {
@@ -143,12 +139,12 @@ export function usePostOverflowActions(input: PostOverflowInput) {
       actions.push({
         label: `Block ${authorLabel}`,
         icon: overflowMenuIcons.block,
-        onPress: confirmBlock,
+        onPress: openBlockConfirm,
         destructive: true,
       });
     }
     return actions;
-  }, [authorLabel, confirmBlock, hasSession, input.isOwn, openReport, share]);
+  }, [authorLabel, hasSession, input.isOwn, openBlockConfirm, openReport, share]);
 
   return {
     menuActions,
@@ -156,5 +152,10 @@ export function usePostOverflowActions(input: PostOverflowInput) {
     setReportOpen,
     submitReport,
     reportPending: reportContent.isPending,
+    blockOpen,
+    setBlockOpen,
+    confirmBlock,
+    blockPending: blockUser.isPending,
+    blockTargetLabel: authorLabel,
   };
 }

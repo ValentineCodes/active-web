@@ -6,7 +6,6 @@ import { useMutation } from '@tanstack/react-query';
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { SettingsGroup, SettingsRow } from '@/components/profile/SettingsRow';
 import { ReportIssueModal } from '@/components/support/ReportIssueModal';
-import { BlockedAccountsSettings } from '@/components/settings/BlockedAccountsSettings';
 import { ThemePreferenceSegment } from '@/components/settings/ThemePreferenceSegment';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
@@ -112,7 +111,7 @@ export function SettingsPage() {
         </SettingsGroup>
 
         <SettingsGroup title="Privacy">
-          <BlockedAccountsSettings />
+          <SettingsRow label="Blocked users" to="/settings/blocked-users" icon="ban-outline" />
         </SettingsGroup>
 
         <SettingsGroup title="Support">

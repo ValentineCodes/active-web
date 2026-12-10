@@ -331,14 +331,14 @@ export function RequestDetailPage() {
         ...(canEdit
           ? [
               {
-                label: 'Edit request',
+                label: 'Edit',
                 icon: overflowMenuIcons.edit,
                 onPress: () => router.push(`/request/new?edit=${id}`),
               },
             ]
           : []),
         {
-          label: 'Cancel request',
+          label: 'Cancel',
           icon: overflowMenuIcons.cancel,
           destructive: true as const,
           onPress: confirmCancel,
@@ -348,7 +348,7 @@ export function RequestDetailPage() {
       ? [
           ...ownerOverflow.menuActions.filter(isPostOverflowShareAction),
           {
-            label: 'Cancel request',
+            label: 'Cancel',
             icon: overflowMenuIcons.cancel,
             destructive: true as const,
             onPress: confirmCancel,
@@ -735,6 +735,11 @@ export function RequestDetailPage() {
         onReportClose={() => ownerOverflow.setReportOpen(false)}
         onReportSubmit={({ issueId, comment }) => ownerOverflow.submitReport(issueId, comment)}
         reportIssues={MARKETPLACE_CONTENT_REPORT_ISSUES}
+        blockOpen={ownerOverflow.blockOpen}
+        onBlockClose={() => ownerOverflow.setBlockOpen(false)}
+        onBlockConfirm={() => ownerOverflow.confirmBlock()}
+        blockTargetLabel={ownerOverflow.blockTargetLabel}
+        blockPending={ownerOverflow.blockPending}
       />
 
       <ReportIssueModal

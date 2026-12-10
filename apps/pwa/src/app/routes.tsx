@@ -33,6 +33,7 @@ import { ProjectDetailPage } from '@/views/ProjectDetailPage';
 import { ProjectNewPage } from '@/views/ProjectNewPage';
 import { SettingsPage } from '@/views/SettingsPage';
 import { PrivacySettingsPage } from '@/views/settings/PrivacySettingsPage';
+import { BlockedUsersPage } from '@/views/settings/BlockedUsersPage';
 import { PremiumSettingsPage } from '@/views/settings/PremiumSettingsPage';
 import { SignInPage } from '@/views/SignInPage';
 import { BankAccountAddPage } from '@/views/profile/BankAccountAddPage';
@@ -178,6 +179,7 @@ export function AppRoutes() {
             <Route path="/profile/bank-accounts/add" element={<BankAccountAddPageRoute />} />
             <Route path="/notification-settings" element={<NotificationSettingsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/blocked-users" element={<BlockedUsersPage />} />
             <Route path="/settings/privacy" element={<PrivacySettingsPage />} />
             <Route path="/settings/premium" element={<PremiumSettingsPage />} />
             <Route path="/messages" element={<MessagesPage />} />
