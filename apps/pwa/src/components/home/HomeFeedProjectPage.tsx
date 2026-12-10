@@ -11,6 +11,7 @@ import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-
 import { requestOutcomeDescription } from '@/features/requests/outcome';
 import { MARKET } from '@/config';
 import { formatAgo, formatCoarseLocationLabel, formatMoney, formatWhenHome } from '@/lib/format';
+import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const PHOTO_BOTTOM_SCRIM =
@@ -34,6 +35,7 @@ type Props = {
   pageHeight: number;
   tabBarInset: number;
   onCreatorPress: () => void;
+  onBlockedAuthor?: (authorUserId: string) => void;
 };
 
 function locationLabelForProject(project: PublicProject): string {
@@ -41,7 +43,13 @@ function locationLabelForProject(project: PublicProject): string {
   return formatCoarseLocationLabel(project.location_label ?? 'Nearby');
 }
 
-export function HomeFeedProjectPage({ project, pageHeight, tabBarInset, onCreatorPress }: Props) {
+export function HomeFeedProjectPage({
+  project,
+  pageHeight,
+  tabBarInset,
+  onCreatorPress,
+  onBlockedAuthor,
+}: Props) {
   const router = useRouter();
   const { resolved, colors } = useTheme();
   const attachment = useRequestAttachmentUrl(project.attachment_path);
@@ -151,6 +159,16 @@ export function HomeFeedProjectPage({ project, pageHeight, tabBarInset, onCreato
             className="absolute inset-x-0 top-0 z-[1] active:opacity-95"
           />
           {creatorProfileHeader}
+          <FeedPostOverflowPanel
+            entity="project"
+            entityId={project.project_id}
+            authorUserId={project.creator_id}
+            authorDisplayName={project.creator_display_name}
+            title={title}
+            isOwn={project.viewer_is_creator}
+            onBlockedAuthor={onBlockedAuthor}
+            lightIcon={lightCopy}
+          />
           <div
             className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
             style={{ bottom: tabBarInset }}
@@ -190,6 +208,16 @@ export function HomeFeedProjectPage({ project, pageHeight, tabBarInset, onCreato
         />
 
         {creatorProfileHeader}
+        <FeedPostOverflowPanel
+          entity="project"
+          entityId={project.project_id}
+          authorUserId={project.creator_id}
+          authorDisplayName={project.creator_display_name}
+          title={title}
+          isOwn={project.viewer_is_creator}
+          onBlockedAuthor={onBlockedAuthor}
+          lightIcon={lightCopy}
+        />
 
         <div
           className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"

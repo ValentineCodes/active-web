@@ -6,6 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { SettingsGroup, SettingsRow } from '@/components/profile/SettingsRow';
 import { ReportIssueModal } from '@/components/support/ReportIssueModal';
+import { BlockedAccountsSettings } from '@/components/settings/BlockedAccountsSettings';
 import { ThemePreferenceSegment } from '@/components/settings/ThemePreferenceSegment';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
@@ -111,6 +112,10 @@ export function SettingsPage() {
           <SettingsRow label="Add money" to="/wallet/add" icon="add-circle-outline" showDivider />
         </SettingsGroup>
 
+        <SettingsGroup title="Privacy">
+          <BlockedAccountsSettings />
+        </SettingsGroup>
+
         <SettingsGroup title="Support">
           <SettingsRow label="Report a problem" onClick={() => setReportIssueOpen(true)} icon="alert-circle" />
         </SettingsGroup>
@@ -132,10 +137,7 @@ export function SettingsPage() {
         open={reportIssueOpen}
         issues={APP_REPORT_ISSUES}
         onClose={() => setReportIssueOpen(false)}
-        onSubmit={() => {
-          setReportIssueOpen(false);
-          showAppToast('Thanks — we received your report');
-        }}
+        onSubmit={() => showAppToast('Thanks — we received your report')}
       />
     </>
   );

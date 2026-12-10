@@ -45,6 +45,38 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_marketplace_content_report_notes: {
+        Row: {
+          author_admin_id: string
+          body: string
+          content_report_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          author_admin_id: string
+          body: string
+          content_report_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          author_admin_id?: string
+          body?: string
+          content_report_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_marketplace_content_report_notes_content_report_id_fkey"
+            columns: ["content_report_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_content_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_members: {
         Row: {
           created_at: string
@@ -615,6 +647,80 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      marketplace_content_report_investigations: {
+        Row: {
+          assigned_admin_id: string | null
+          content_report_id: string
+          queue_status: Database["public"]["Enums"]["service_problem_investigation_status"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          assigned_admin_id?: string | null
+          content_report_id: string
+          queue_status?: Database["public"]["Enums"]["service_problem_investigation_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          assigned_admin_id?: string | null
+          content_report_id?: string
+          queue_status?: Database["public"]["Enums"]["service_problem_investigation_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_content_report_investigation_content_report_id_fkey"
+            columns: ["content_report_id"]
+            isOneToOne: true
+            referencedRelation: "marketplace_content_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_content_reports: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          reason: Database["public"]["Enums"]["marketplace_content_report_reason"]
+          reported_by: string
+          resolution: string | null
+          resolved_at: string | null
+          status: Database["public"]["Enums"]["marketplace_content_report_status"]
+          subject_author_id: string
+          subject_id: string
+          subject_type: Database["public"]["Enums"]["marketplace_content_subject_type"]
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          reason: Database["public"]["Enums"]["marketplace_content_report_reason"]
+          reported_by: string
+          resolution?: string | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["marketplace_content_report_status"]
+          subject_author_id: string
+          subject_id: string
+          subject_type: Database["public"]["Enums"]["marketplace_content_subject_type"]
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          reason?: Database["public"]["Enums"]["marketplace_content_report_reason"]
+          reported_by?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["marketplace_content_report_status"]
+          subject_author_id?: string
+          subject_id?: string
+          subject_type?: Database["public"]["Enums"]["marketplace_content_subject_type"]
+        }
+        Relationships: []
       }
       notification_inbox: {
         Row: {
@@ -3532,6 +3638,24 @@ export type Database = {
           },
         ]
       }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       user_conversation_focus: {
         Row: {
           conversation_id: string
@@ -4314,6 +4438,10 @@ export type Database = {
         Args: { p_actor_admin_id: string }
         Returns: boolean
       }
+      admin_add_content_report_note: {
+        Args: { p_body: string; p_report_id: string }
+        Returns: undefined
+      }
       admin_add_report_note: {
         Args: { p_body: string; p_report_id: string }
         Returns: undefined
@@ -4329,6 +4457,10 @@ export type Database = {
           p_reason: string
           p_user_id: string
         }
+        Returns: undefined
+      }
+      admin_assign_content_report: {
+        Args: { p_admin_id: string; p_report_id: string }
         Returns: undefined
       }
       admin_assign_report: {
@@ -4376,6 +4508,7 @@ export type Database = {
       }
       admin_financial_exceptions: { Args: never; Returns: Json }
       admin_get_audit_event: { Args: { p_event_id: string }; Returns: Json }
+      admin_get_content_report: { Args: { p_report_id: string }; Returns: Json }
       admin_get_deposit: { Args: { p_deposit_id: string }; Returns: Json }
       admin_get_finance_summary: {
         Args: { p_period_end?: string; p_period_start?: string }
@@ -4415,6 +4548,15 @@ export type Database = {
         Args: {
           p_action?: string
           p_entity_type?: string
+          p_limit?: number
+          p_offset?: number
+          p_query?: string
+        }
+        Returns: Json
+      }
+      admin_list_content_reports: {
+        Args: {
+          p_filter?: string
           p_limit?: number
           p_offset?: number
           p_query?: string
@@ -4562,6 +4704,15 @@ export type Database = {
         Returns: string
       }
       admin_require_permission: { Args: { p_key: string }; Returns: Json }
+      admin_resolve_content_report: {
+        Args: {
+          p_admin_note: string
+          p_idempotency_key: string
+          p_outcome: string
+          p_report_id: string
+        }
+        Returns: undefined
+      }
       admin_resolve_report: {
         Args: {
           p_admin_note: string
@@ -4606,6 +4757,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      admin_update_content_report_investigation: {
+        Args: {
+          p_queue_status: Database["public"]["Enums"]["service_problem_investigation_status"]
+          p_reason?: string
+          p_report_id: string
+        }
+        Returns: undefined
+      }
       admin_update_report_investigation: {
         Args: {
           p_queue_status: Database["public"]["Enums"]["service_problem_investigation_status"]
@@ -4626,6 +4785,14 @@ export type Database = {
           p_withdrawals_enabled: boolean
         }
         Returns: Json
+      }
+      admin_upsert_marketplace_content_report_investigation: {
+        Args: {
+          p_assigned_admin_id: string
+          p_queue_status: Database["public"]["Enums"]["service_problem_investigation_status"]
+          p_report_id: string
+        }
+        Returns: undefined
       }
       admin_upsert_service_problem_investigation: {
         Args: {
@@ -4712,6 +4879,10 @@ export type Database = {
       }
       assert_admin_caller: { Args: never; Returns: undefined }
       assert_authenticated: { Args: never; Returns: string }
+      assert_conversation_users_not_blocked: {
+        Args: { p_conversation_id: string; p_user_id: string }
+        Returns: undefined
+      }
       assert_coordinates: {
         Args: { p_latitude: number; p_longitude: number }
         Returns: unknown
@@ -4763,6 +4934,10 @@ export type Database = {
       }
       assert_user_marketplace_listing_allowed: {
         Args: { p_user_id: string }
+        Returns: undefined
+      }
+      assert_users_not_blocked: {
+        Args: { p_user_a: string; p_user_b: string }
         Returns: undefined
       }
       assert_valid_iana_timezone: {
@@ -4828,6 +5003,7 @@ export type Database = {
           storage_path: string
         }[]
       }
+      block_user: { Args: { p_blocked_id: string }; Returns: undefined }
       browse_nearby_requests: {
         Args: {
           p_latitude: number
@@ -5759,6 +5935,15 @@ export type Database = {
           updated_at: string
         }[]
       }
+      list_my_blocked_users: {
+        Args: never
+        Returns: {
+          avatar_path: string
+          blocked_at: string
+          display_name: string
+          user_id: string
+        }[]
+      }
       list_my_created_projects: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: {
@@ -6116,6 +6301,13 @@ export type Database = {
       mark_service_complete: {
         Args: { p_request_id: string }
         Returns: undefined
+      }
+      marketplace_content_subject_is_reportable: {
+        Args: {
+          p_subject_id: string
+          p_subject_type: Database["public"]["Enums"]["marketplace_content_subject_type"]
+        }
+        Returns: Record<string, unknown>
       }
       mask_bank_account_number: {
         Args: { p_account_number: string }
@@ -6516,6 +6708,15 @@ export type Database = {
       replace_milestone_proposal_items: {
         Args: { p_items: Json; p_proposal_id: string }
         Returns: undefined
+      }
+      report_marketplace_content: {
+        Args: {
+          p_description?: string
+          p_reason: Database["public"]["Enums"]["marketplace_content_report_reason"]
+          p_subject_id: string
+          p_subject_type: Database["public"]["Enums"]["marketplace_content_subject_type"]
+        }
+        Returns: string
       }
       report_project_assignment_problem: {
         Args: {
@@ -6945,6 +7146,7 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: boolean
       }
+      unblock_user: { Args: { p_blocked_id: string }; Returns: undefined }
       update_project: {
         Args: {
           p_attachment_path?: string
@@ -7023,6 +7225,10 @@ export type Database = {
       user_withdrawal_daily_reserved_kobo: {
         Args: { p_day: string; p_user_id: string }
         Returns: number
+      }
+      users_block_each_other: {
+        Args: { p_user_a: string; p_user_b: string }
+        Returns: boolean
       }
       validate_project_budget_kobo: {
         Args: {
@@ -7183,6 +7389,7 @@ export type Database = {
         | "wallet_withdrawal"
         | "withdrawal_policy"
         | "project"
+        | "marketplace_content_report"
       admin_role: "super_admin" | "support_admin" | "finance_admin"
       conversation_attachment_type: "image" | "video" | "file"
       conversation_message_type: "text" | "system" | "attachment"
@@ -7206,6 +7413,15 @@ export type Database = {
         | "declined"
         | "expired"
         | "superseded"
+      marketplace_content_report_reason:
+        | "spam"
+        | "misleading"
+        | "harassment"
+        | "inappropriate"
+        | "safety"
+        | "other"
+      marketplace_content_report_status: "open" | "resolved"
+      marketplace_content_subject_type: "request" | "project"
       milestone_proposal_status:
         | "draft"
         | "proposed"
@@ -7477,6 +7693,7 @@ export const Constants = {
         "wallet_withdrawal",
         "withdrawal_policy",
         "project",
+        "marketplace_content_report",
       ],
       admin_role: ["super_admin", "support_admin", "finance_admin"],
       conversation_attachment_type: ["image", "video", "file"],
@@ -7504,6 +7721,16 @@ export const Constants = {
         "expired",
         "superseded",
       ],
+      marketplace_content_report_reason: [
+        "spam",
+        "misleading",
+        "harassment",
+        "inappropriate",
+        "safety",
+        "other",
+      ],
+      marketplace_content_report_status: ["open", "resolved"],
+      marketplace_content_subject_type: ["request", "project"],
       milestone_proposal_status: [
         "draft",
         "proposed",

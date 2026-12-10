@@ -16,6 +16,7 @@ import {
   formatMoney,
   formatWhenHome,
 } from '@/lib/format';
+import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const PHOTO_BOTTOM_SCRIM =
@@ -43,6 +44,7 @@ type Props = {
   browsePosition: Position | null;
   onRequesterPress: () => void;
   tabBarInset: number;
+  onBlockedAuthor?: (authorUserId: string) => void;
 };
 
 function requestHref(requestId: string, position: Position | null, isOwnRequest: boolean): string {
@@ -65,6 +67,7 @@ export function HomeFeedRequestPage({
   browsePosition,
   onRequesterPress,
   tabBarInset,
+  onBlockedAuthor,
 }: Props) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -182,6 +185,16 @@ export function HomeFeedRequestPage({
           />
 
           {requesterProfileHeader}
+          <FeedPostOverflowPanel
+            entity="request"
+            entityId={request.request_id}
+            authorUserId={request.requester_id}
+            authorDisplayName={request.requester_display_name}
+            title={title}
+            isOwn={isOwnRequest}
+            onBlockedAuthor={onBlockedAuthor}
+            lightIcon={lightCopy}
+          />
 
           <div
             className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
@@ -223,6 +236,16 @@ export function HomeFeedRequestPage({
         />
 
         {requesterProfileHeader}
+        <FeedPostOverflowPanel
+          entity="request"
+          entityId={request.request_id}
+          authorUserId={request.requester_id}
+          authorDisplayName={request.requester_display_name}
+          title={title}
+          isOwn={isOwnRequest}
+          onBlockedAuthor={onBlockedAuthor}
+          lightIcon={lightCopy}
+        />
 
         <div
           className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"

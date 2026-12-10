@@ -11,6 +11,7 @@ import type { PublicProject } from '@/features/projects/project-browse-api';
 import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 import { requestOutcomeDescription } from '@/features/requests/outcome';
 import { formatAgo, formatCoarseLocationLabel, formatMoney, formatWhenHome } from '@/lib/format';
+import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useColors, useTheme } from '@/theme';
 
 type HomeFeedProjectPageProps = {
@@ -18,6 +19,7 @@ type HomeFeedProjectPageProps = {
   pageHeight: number;
   tabBarInset: number;
   onCreatorPress: () => void;
+  onBlockedAuthor?: (authorUserId: string) => void;
 };
 
 const PHOTO_BOTTOM_SCRIM = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.82)'] as const;
@@ -81,6 +83,7 @@ export function HomeFeedProjectPage({
   pageHeight,
   tabBarInset,
   onCreatorPress,
+  onBlockedAuthor,
 }: HomeFeedProjectPageProps) {
   const colors = useColors();
   const { colors: themeColors, resolved } = useTheme();
@@ -229,6 +232,17 @@ export function HomeFeedProjectPage({
             </View>
           </Pressable>
         ) : null}
+
+        <FeedPostOverflowPanel
+          entity="project"
+          entityId={project.project_id}
+          authorUserId={project.creator_id}
+          authorDisplayName={project.creator_display_name}
+          title={title}
+          isOwn={project.viewer_is_creator}
+          onBlockedAuthor={onBlockedAuthor}
+          lightIcon={lightCopy}
+        />
 
         <View
           pointerEvents="none"

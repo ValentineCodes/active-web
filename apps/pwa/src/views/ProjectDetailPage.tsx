@@ -69,6 +69,12 @@ import { useRouteParam } from '@/lib/route-param';
 import { showAppToast } from '@/lib/toast';
 import { useOpenProjectVotes } from '@/features/projects/project-vote-api';
 import { projectViewerMaySeeDecisionsTab } from '@/features/projects/project-vote-presentation';
+import { useOpenOverflowReportFromQuery } from '@/features/social/use-open-overflow-report-from-query';
+import { usePostOverflowActions } from '@/features/social/use-post-overflow-actions';
+import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
+import { PostOverflowModals } from '@/components/social/PostOverflowModals';
+import { isPostOverflowShareAction } from '@/features/social/post-overflow-constants';
+import { overflowMenuIcons } from '@/features/social/overflow-menu-actions';
 
 function koboToMajor(kobo: number) {
   return kobo / 100;
@@ -110,6 +116,16 @@ export function ProjectDetailPage() {
   const [needsPhotoStep, setNeedsPhotoStep] = useState(false);
 
   const detail = project.data;
+
+  const postOverflow = usePostOverflowActions({
+    entity: 'project',
+    entityId: id,
+    authorUserId: detail?.creator_id ?? '00000000-0000-0000-0000-000000000000',
+    authorDisplayName: detail?.creator_display_name ?? null,
+    title: detail?.title ?? 'Project',
+    isOwn: Boolean(detail?.viewer_is_creator),
+  });
+  useOpenOverflowReportFromQuery(postOverflow.setReportOpen);
 
   const mayViewAssignments = Boolean(
     detail && projectViewerMayViewAssignments(detail),
@@ -398,17 +414,33 @@ export function ProjectDetailPage() {
 
   const creatorMenuActions = canEditProject
     ? [
-        { label: 'Edit project', onPress: () => router.push(`/project/new?edit=${id}`) },
-        { label: 'Cancel project', destructive: true as const, onPress: confirmCancelProject },
+        {
+          label: 'Edit',
+          icon: overflowMenuIcons.edit,
+          onPress: () => router.push(`/project/new?edit=${id}`),
+        },
+        {
+          label: 'Cancel',
+          icon: overflowMenuIcons.cancel,
+          destructive: true as const,
+          onPress: confirmCancelProject,
+        },
       ]
     : undefined;
+
+  const headerMenuActions = detail.viewer_is_creator
+  ? [
+      ...postOverflow.menuActions.filter(isPostOverflowShareAction),
+      ...(creatorMenuActions ?? []),
+    ]
+  : postOverflow.menuActions;
 
   return (
     <Screen className="relative flex min-h-0 flex-1 flex-col">
       <RequestFlowHeader
         title={headerTitle}
         onBack={backFromProject}
-        menuActions={creatorMenuActions}
+        menuActions={headerMenuActions.length > 0 ? headerMenuActions : undefined}
       />
 
       <div className="relative min-h-0 flex-1">
@@ -590,6 +622,13 @@ export function ProjectDetailPage() {
           }
         />
       ) : null}
+
+      <PostOverflowModals
+        reportOpen={postOverflow.reportOpen}
+        onReportClose={() => postOverflow.setReportOpen(false)}
+        onReportSubmit={({ issueId, comment }) => postOverflow.submitReport(issueId, comment)}
+        reportIssues={MARKETPLACE_CONTENT_REPORT_ISSUES}
+      />
     </Screen>
   );
 }

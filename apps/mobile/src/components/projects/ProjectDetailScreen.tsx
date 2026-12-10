@@ -62,6 +62,9 @@ import {
 import { usePullToRefresh } from '@/lib/query/use-pull-to-refresh';
 import { useMyWallet } from '@/features/wallet/api';
 import { openWalletTopUp } from '@/features/wallet/top-up';
+import { usePostOverflowActions } from '@/features/social/use-post-overflow-actions';
+import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
+import { ReportIssueModal } from '@/components/ReportIssueModal';
 
 function koboToMajor(kobo: number) {
   return kobo / 100;
@@ -104,6 +107,14 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   const activity = useProjectActivity(projectId);
   const profile = useProfile();
   const detail = project.data;
+  const postOverflow = usePostOverflowActions({
+    entity: 'project',
+    entityId: projectId,
+    authorUserId: detail?.creator_id ?? '00000000-0000-0000-0000-000000000000',
+    authorDisplayName: detail?.creator_display_name ?? null,
+    title: detail?.title ?? 'Project',
+    isOwn: Boolean(detail?.viewer_is_creator),
+  });
   const workerPreHandshakeChat = useWorkerProjectPreHandshakeConversation(
     projectId,
     Boolean(detail && !detail.viewer_is_creator && existingResponse),
@@ -474,12 +485,19 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
       ]
     : undefined;
 
+  const headerMenuActions = detail.viewer_is_creator
+    ? [
+        ...postOverflow.menuActions.filter((action) => action.label === 'Share post'),
+        ...(creatorMenuActions ?? []),
+      ]
+    : postOverflow.menuActions;
+
   return (
     <Screen className="relative flex-1" edges={['top', 'bottom']}>
       <RequestFlowHeader
         title={headerTitle}
         onBack={() => router.back()}
-        menuActions={creatorMenuActions}
+        menuActions={headerMenuActions.length > 0 ? headerMenuActions : undefined}
       />
 
       <View className="min-h-0 flex-1">
@@ -562,6 +580,13 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
           }
         />
       ) : null}
+
+      <ReportIssueModal
+        visible={postOverflow.reportOpen}
+        issues={MARKETPLACE_CONTENT_REPORT_ISSUES}
+        onClose={() => postOverflow.setReportOpen(false)}
+        onSubmit={(payload) => postOverflow.submitReport(payload.issueId, payload.comment)}
+      />
     </Screen>
   );
 }

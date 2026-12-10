@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { type Href, router } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
 
+import { BlockedAccountsSettings } from '@/components/settings/BlockedAccountsSettings';
 import { SettingsGroup, SettingsRow } from '@/components/settings/SettingsRows';
 import { ReportIssueModal } from '@/components/ReportIssueModal';
 import { ThemePreferenceSegment } from '@/components/settings/ThemePreferenceSegment';
@@ -151,6 +152,10 @@ export default function SettingsScreen() {
             onPress={() => router.push('/wallet/add')}
             showDivider
           />
+        </SettingsGroup>
+
+        <SettingsGroup title="Privacy">
+          <BlockedAccountsSettings />
         </SettingsGroup>
 
         <SettingsGroup title="Support">

@@ -48,6 +48,10 @@ import type { MilestoneRpcItem } from '@/features/requests/milestones';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query/keys';
 import { supabase } from '@/lib/supabase/client';
+import { useSession } from '@/features/auth/session';
+import { usePostOverflowActions } from '@/features/social/use-post-overflow-actions';
+import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
+import { ReportIssueModal } from '@/components/ReportIssueModal';
 
 type PendingSubmit = {
   message: string | null;
@@ -97,6 +101,15 @@ export default function RespondScreen() {
     error,
     refetch,
   } = useRequestForResponse(id, position);
+  const { session } = useSession();
+  const postOverflow = usePostOverflowActions({
+    entity: 'request',
+    entityId: id,
+    authorUserId: request?.requester_id ?? '00000000-0000-0000-0000-000000000000',
+    authorDisplayName: request?.requester_display_name ?? null,
+    title: request?.title ?? 'Request',
+    isOwn: Boolean(session?.user.id && request && session.user.id === request.requester_id),
+  });
   useQueryErrorToast({ isError, isFetching: isPending, error: isError ? error : undefined });
   useQueryErrorToast(profile, { enabled: profile.isError && !profile.data });
   const preHandshakeConversation = useResponderPreHandshakeConversation(id);
@@ -396,7 +409,11 @@ export default function RespondScreen() {
 
   return (
     <Screen className="relative flex-1" edges={['top', 'bottom']}>
-      <RequestFlowHeader title="Request" onBack={() => router.back()} />
+      <RequestFlowHeader
+        title="Request"
+        onBack={() => router.back()}
+        menuActions={postOverflow.menuActions}
+      />
 
       <ScrollView
         contentContainerClassName={`gap-6 p-5 ${workerDiscussConversationId ? 'pb-28' : 'pb-12'}`}
@@ -508,6 +525,13 @@ export default function RespondScreen() {
           onPress={() => router.push(`/conversation/${workerDiscussConversationId}`)}
         />
       ) : null}
+
+      <ReportIssueModal
+        visible={postOverflow.reportOpen}
+        issues={MARKETPLACE_CONTENT_REPORT_ISSUES}
+        onClose={() => postOverflow.setReportOpen(false)}
+        onSubmit={(payload) => postOverflow.submitReport(payload.issueId, payload.comment)}
+      />
     </Screen>
   );
 }

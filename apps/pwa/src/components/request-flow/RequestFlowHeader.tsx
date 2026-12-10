@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { OverflowMenuItems } from '@/components/social/OverflowMenuItems';
 import { Header } from '@/components/ui/Header';
 import { IconButton } from '@/components/ui/IconButton';
-import { cn } from '@/lib/cn';
+import type { OverflowMenuAction } from '@/features/social/overflow-menu-actions';
 
 export function RequestFlowHeader({
   title,
@@ -16,7 +17,7 @@ export function RequestFlowHeader({
 }: {
   title: string;
   onBack: () => void;
-  menuActions?: { label: string; onPress: () => void; destructive?: boolean }[];
+  menuActions?: OverflowMenuAction[];
   onChatPress?: () => void;
   chatUnreadCount?: number;
   chatAccessibilityLabel?: string;
@@ -63,37 +64,24 @@ export function RequestFlowHeader({
                 </div>
               ) : null}
               {onMore ? (
-            <div ref={menuRef} className="relative">
-              <IconButton
-                icon="ellipsis-horizontal"
-                accessibilityLabel="More options"
-                onClick={onMore}
-              />
-              {menuOpen ? (
-                <div
-                  role="menu"
-                  className="absolute right-0 top-full z-50 mt-1 min-w-[11rem] overflow-hidden rounded-xl border border-hairline bg-elevated py-1 shadow-raised"
-                >
-                  {menuActions!.map((action) => (
-                    <button
-                      key={action.label}
-                      type="button"
-                      role="menuitem"
-                      className={cn(
-                        'w-full px-4 py-2.5 text-left text-sm font-medium active:bg-surface',
-                        action.destructive ? 'text-danger' : 'text-ink',
-                      )}
-                      onClick={() => {
-                        setMenuOpen(false);
-                        action.onPress();
-                      }}
-                    >
-                      {action.label}
-                    </button>
-                  ))}
+                <div ref={menuRef} className="relative">
+                  <IconButton
+                    icon="ellipsis-horizontal"
+                    accessibilityLabel="More options"
+                    onClick={onMore}
+                  />
+                  {menuOpen ? (
+                    <div className="absolute right-0 top-full z-50 mt-1">
+                      <OverflowMenuItems
+                        actions={menuActions!}
+                        onAction={(action) => {
+                          setMenuOpen(false);
+                          action.onPress();
+                        }}
+                      />
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
               ) : null}
             </div>
           ) : undefined

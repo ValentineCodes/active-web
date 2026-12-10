@@ -15,6 +15,7 @@ import {
   formatProximityHome,
   formatWhenHome,
 } from '@/lib/format';
+import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useColors, useTheme } from '@/theme';
 
 type HomeFeedRequestPageProps = {
@@ -26,6 +27,7 @@ type HomeFeedRequestPageProps = {
   waiting: boolean;
   onOpen: () => void;
   onRequesterPress: () => void;
+  onBlockedAuthor?: (authorUserId: string) => void;
 };
 
 const PHOTO_BOTTOM_SCRIM = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.82)'] as const;
@@ -92,6 +94,7 @@ export function HomeFeedRequestPage({
   waiting,
   onOpen,
   onRequesterPress,
+  onBlockedAuthor,
 }: HomeFeedRequestPageProps) {
   const colors = useColors();
   const { colors: themeColors, resolved } = useTheme();
@@ -259,6 +262,16 @@ export function HomeFeedRequestPage({
         />
 
         {requesterProfileHeader}
+        <FeedPostOverflowPanel
+          entity="request"
+          entityId={request.request_id}
+          authorUserId={request.requester_id}
+          authorDisplayName={request.requester_display_name}
+          title={title}
+          isOwn={isOwnRequest}
+          onBlockedAuthor={onBlockedAuthor}
+          lightIcon={lightCopy}
+        />
 
         <View
           pointerEvents="none"

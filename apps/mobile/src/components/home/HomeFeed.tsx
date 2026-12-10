@@ -50,6 +50,21 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
   const profileSheetRef = useRef<BottomSheetModal>(null);
   const listRef = useRef<FlatList<HomeBrowseFeedRow>>(null);
   const [feedProfile, setFeedProfile] = useState<FeedPersonProfile | null>(null);
+  const [hiddenAuthorIds, setHiddenAuthorIds] = useState<Set<string>>(() => new Set());
+
+  const onBlockedAuthor = useCallback((authorUserId: string) => {
+    setHiddenAuthorIds((previous) => {
+      if (previous.has(authorUserId)) return previous;
+      const next = new Set(previous);
+      next.add(authorUserId);
+      return next;
+    });
+  }, []);
+
+  const visibleRows = feed.rows.filter((item) => {
+    if (item.kind === 'request') return !hiddenAuthorIds.has(item.request.requester_id);
+    return !hiddenAuthorIds.has(item.project.creator_id);
+  });
 
   const onFeedLayout = useCallback((event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.height);
@@ -98,6 +113,7 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
             pageHeight={pageHeight}
             tabBarInset={tabBarInset}
             onCreatorPress={() => openCreatorProfile(item.project)}
+            onBlockedAuthor={onBlockedAuthor}
           />
         );
       }
@@ -121,6 +137,7 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
           waiting={Boolean(waiting)}
           onOpen={() => openRequest(request, feed.position)}
           onRequesterPress={() => openRequesterProfile(request)}
+          onBlockedAuthor={onBlockedAuthor}
         />
       );
     },
@@ -128,6 +145,7 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
       feed.myResponses,
       feed.ownOpenRequestIds,
       feed.position,
+      onBlockedAuthor,
       openRequest,
       openCreatorProfile,
       openRequesterProfile,
@@ -157,15 +175,15 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (pageHeight < 1 || !feed.hasNextPage || feed.isFetchingNextPage) return;
       const index = Math.round(event.nativeEvent.contentOffset.y / pageHeight);
-      if (index >= feed.rows.length - 2) {
+      if (index >= visibleRows.length - 2) {
         feed.fetchNextPage();
       }
     },
-    [feed, pageHeight],
+    [feed, pageHeight, visibleRows.length],
   );
 
   const listReady = pageHeight > 0;
-  const scrollReady = listReady && feed.rows.length > 0;
+  const scrollReady = listReady && visibleRows.length > 0;
   const onPersistScroll = useFlatListScrollRestoration(
     'screen:home-feed',
     listRef,
@@ -232,7 +250,7 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
           ref={listRef}
           style={{ flex: 1 }}
           className="bg-canvas"
-          data={feed.rows}
+          data={visibleRows}
           keyExtractor={feedRowKey}
           renderItem={renderItem}
           pagingEnabled

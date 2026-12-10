@@ -19,4 +19,7 @@ if (supabaseAnonKey.startsWith('sb_publishable_')) {
   );
 }
 
-export const env = { supabaseUrl, supabaseAnonKey };
+const webAppOrigin =
+  process.env.EXPO_PUBLIC_WEB_APP_ORIGIN?.replace(/\/$/, '') ?? 'http://localhost:5173';
+
+export const env = { supabaseUrl, supabaseAnonKey, webAppOrigin };

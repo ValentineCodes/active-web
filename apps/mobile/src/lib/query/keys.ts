@@ -80,4 +80,5 @@ export const queryKeys = {
   myEntitlements: ['my-entitlements'] as const,
   myReputation: ['my-reputation'] as const,
   myReputationHistory: ['my-reputation-history'] as const,
+  blockedUsers: ['blocked-users'] as const,
 };

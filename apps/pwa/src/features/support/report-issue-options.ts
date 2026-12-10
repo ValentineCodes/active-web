@@ -20,3 +20,13 @@ export const APP_REPORT_ISSUES: ReportIssueOption[] = [
   { id: 'payments', label: 'Payments or wallet issue' },
   { id: SOMETHING_ELSE_ISSUE_ID, label: 'Something else' },
 ];
+
+/** Browse / feed listing reports — ids match `marketplace_content_report_reason`. */
+export const MARKETPLACE_CONTENT_REPORT_ISSUES: ReportIssueOption[] = [
+  { id: 'spam', label: 'Spam or scam' },
+  { id: 'misleading', label: 'Misleading listing' },
+  { id: 'harassment', label: 'Harassment or hate' },
+  { id: 'inappropriate', label: 'Inappropriate content' },
+  { id: 'safety', label: 'Safety concern' },
+  { id: SOMETHING_ELSE_ISSUE_ID, label: 'Something else' },
+];

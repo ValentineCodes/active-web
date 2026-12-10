@@ -10,11 +10,16 @@ import {
 } from '@/features/support/report-issue-options';
 import { cn } from '@/lib/cn';
 
+export type ReportIssueSubmitPayload = {
+  issueId: string;
+  comment: string;
+};
+
 type Props = {
   open: boolean;
   issues: ReportIssueOption[];
   onClose: () => void;
-  onSubmit: () => void;
+  onSubmit: (payload: ReportIssueSubmitPayload) => void;
 };
 
 export function ReportIssueModal({ open, issues, onClose, onSubmit }: Props) {
@@ -75,7 +80,8 @@ export function ReportIssueModal({ open, issues, onClose, onSubmit }: Props) {
             className="flex-1"
             disabled={!canSend}
             onClick={() => {
-              onSubmit();
+              if (!selectedId) return;
+              onSubmit({ issueId: selectedId, comment: comment.trim() });
               onClose();
             }}
           />

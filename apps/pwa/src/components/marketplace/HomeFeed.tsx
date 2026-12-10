@@ -33,6 +33,21 @@ export function HomeFeed({ searchQuery }: Props) {
   const [pageHeight, setPageHeight] = useState(0);
   const [profilePreview, setProfilePreview] = useState<PersonProfilePreview | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [hiddenAuthorIds, setHiddenAuthorIds] = useState<Set<string>>(() => new Set());
+
+  const onBlockedAuthor = useCallback((authorUserId: string) => {
+    setHiddenAuthorIds((previous) => {
+      if (previous.has(authorUserId)) return previous;
+      const next = new Set(previous);
+      next.add(authorUserId);
+      return next;
+    });
+  }, []);
+
+  const visibleRows = feed.rows.filter((item) => {
+    if (item.kind === 'request') return !hiddenAuthorIds.has(item.request.requester_id);
+    return !hiddenAuthorIds.has(item.project.creator_id);
+  });
 
   const openRequesterProfile = useCallback((request: PublicRequest) => {
     setProfilePreview(personProfileFromPublicRequest(request));
@@ -57,7 +72,7 @@ export function HomeFeed({ searchQuery }: Props) {
   }, []);
 
   const listReady = pageHeight > 0;
-  const scrollReady = listReady && feed.rows.length > 0;
+  const scrollReady = listReady && visibleRows.length > 0;
   const onPersistScroll = useElementScrollRestoration('screen:home-feed', scrollRef, scrollReady);
 
   const onScroll = useCallback(
@@ -65,9 +80,9 @@ export function HomeFeed({ searchQuery }: Props) {
       onPersistScroll(event);
       if (pageHeight < 1 || !feed.hasNextPage || feed.isFetchingNextPage) return;
       const index = Math.round(event.currentTarget.scrollTop / pageHeight);
-      if (index >= feed.rows.length - 2) feed.fetchNextPage();
+      if (index >= visibleRows.length - 2) feed.fetchNextPage();
     },
-    [feed, onPersistScroll, pageHeight],
+    [feed, onPersistScroll, pageHeight, visibleRows.length],
   );
 
   return (
@@ -92,7 +107,7 @@ export function HomeFeed({ searchQuery }: Props) {
         listReady ? (
           <HomeFeedRequestPageSkeleton pageHeight={pageHeight} />
         ) : null
-      ) : !feed.loading && feed.rows.length === 0 ? (
+      ) : !feed.loading && visibleRows.length === 0 ? (
         <FeedEmptyBody className="min-h-0 flex-1" />
       ) : listReady ? (
         <div
@@ -100,7 +115,7 @@ export function HomeFeed({ searchQuery }: Props) {
           className="h-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain bg-canvas [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           onScroll={onScroll}
         >
-          {feed.rows.map((item) => (
+          {visibleRows.map((item) => (
             <HomeFeedRowPage
               key={rowKey(item)}
               item={item}
@@ -109,6 +124,7 @@ export function HomeFeed({ searchQuery }: Props) {
               tabBarInset={tabBarInset}
               onRequesterPress={openRequesterProfile}
               onCreatorPress={openCreatorProfile}
+              onBlockedAuthor={onBlockedAuthor}
             />
           ))}
         </div>
@@ -134,6 +150,7 @@ function HomeFeedRowPage({
   tabBarInset,
   onRequesterPress,
   onCreatorPress,
+  onBlockedAuthor,
 }: {
   item: HomeBrowseFeedRow;
   feed: ReturnType<typeof useHomeBrowseFeed>;
@@ -141,6 +158,7 @@ function HomeFeedRowPage({
   tabBarInset: number;
   onRequesterPress: (request: PublicRequest) => void;
   onCreatorPress: (project: PublicProject) => void;
+  onBlockedAuthor: (authorUserId: string) => void;
 }) {
   if (item.kind === 'project') {
     return (
@@ -149,6 +167,7 @@ function HomeFeedRowPage({
         pageHeight={pageHeight}
         tabBarInset={tabBarInset}
         onCreatorPress={() => onCreatorPress(item.project)}
+        onBlockedAuthor={onBlockedAuthor}
       />
     );
   }
@@ -174,6 +193,7 @@ function HomeFeedRowPage({
       browsePosition={feed.position}
       onRequesterPress={() => onRequesterPress(request)}
       tabBarInset={tabBarInset}
+      onBlockedAuthor={onBlockedAuthor}
     />
   );
 }

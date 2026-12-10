@@ -54,6 +54,9 @@ import {
   briefcaseOutline,
   pencilOutline,
   peopleOutline,
+  shareOutline,
+  banOutline,
+  flagOutline,
 } from 'ionicons/icons';
 
 /** Maps mobile Ionicons glyph names to ionicons v8 data-URI SVG strings. */
@@ -113,6 +116,9 @@ export const ionIcons = {
   'briefcase-outline': briefcaseOutline,
   'create-outline': pencilOutline,
   'people-outline': peopleOutline,
+  'share-outline': shareOutline,
+  'ban-outline': banOutline,
+  'flag-outline': flagOutline,
 } as const;
 
 export type IonIconName = keyof typeof ionIcons;

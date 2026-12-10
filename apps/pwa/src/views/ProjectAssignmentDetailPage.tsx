@@ -44,6 +44,7 @@ import {
   useRejectSubmissionForFailingOpenReleaseVote,
 } from '@/features/projects/project-vote-api';
 import { projectReleasePaymentOwnerActions } from '@/features/projects/project-vote-presentation';
+import { overflowMenuIcons } from '@/features/social/overflow-menu-actions';
 import { REQUEST_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { projectAssignmentRateHref } from '@/lib/project-assignment-rating-navigation';
@@ -207,9 +208,14 @@ export function ProjectAssignmentDetailPage() {
     );
   };
 
-  const submitReport = () => {
+  const submitReport = (payload: { issueId: string; comment: string }) => {
     reportProblem.mutate(
-      { description: 'Reported from assignment detail' },
+      {
+        description:
+          payload.comment.trim().length > 0
+            ? payload.comment.trim()
+            : 'Reported from assignment detail',
+      },
       {
         onSuccess: () => showAppToast('Thanks — we received your report'),
         onError: (error) => showAppToast(toUserMessage(error), 'danger'),
@@ -273,6 +279,7 @@ export function ProjectAssignmentDetailPage() {
     ? [
         {
           label: 'Report an issue',
+          icon: overflowMenuIcons.reportIssue,
           onPress: () => setReportOpen(true),
           destructive: true as const,
         },

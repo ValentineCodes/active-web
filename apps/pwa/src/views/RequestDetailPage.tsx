@@ -50,7 +50,10 @@ import {
   reuseRequestButtonLabelForRequest,
 } from '@/features/requests/reuse';
 import { responseStatusBadge } from '@/features/requests/status';
-import { REQUEST_REPORT_ISSUES } from '@/features/support/report-issue-options';
+import {
+  MARKETPLACE_CONTENT_REPORT_ISSUES,
+  REQUEST_REPORT_ISSUES,
+} from '@/features/support/report-issue-options';
 import { useMyWallet } from '@/features/wallet/api';
 import { walletLockAmountMajor, walletTopUpPath } from '@/features/wallet/top-up';
 import { isInsufficientWalletBalanceError, toUserMessage } from '@/lib/supabase/errors';
@@ -71,6 +74,11 @@ import {
   useRequestPaymentStructure,
 } from '@/features/requests/milestone-api';
 import { resolveAcceptMilestonePlan } from '@/features/requests/milestone-negotiation';
+import { PostOverflowModals } from '@/components/social/PostOverflowModals';
+import { isPostOverflowShareAction } from '@/features/social/post-overflow-constants';
+import { overflowMenuIcons } from '@/features/social/overflow-menu-actions';
+import { useUserId } from '@/features/auth/use-user-id';
+import { usePostOverflowActions } from '@/features/social/use-post-overflow-actions';
 
 type ResponderProfilePreview = {
   userId: string;
@@ -118,6 +126,15 @@ export function RequestDetailPage() {
   const acceptResponse = useAcceptResponse(id);
   const declineResponse = useDeclineResponse(id);
   const openPreHandshakeChat = useOpenPreHandshakeConversation();
+  const viewerUserId = useUserId();
+  const ownerOverflow = usePostOverflowActions({
+    entity: 'request',
+    entityId: id,
+    authorUserId: viewerUserId ?? id,
+    authorDisplayName: null,
+    title: request.data?.title ?? 'Request',
+    isOwn: true,
+  });
   const wallet = useMyWallet();
   const paymentStructure = useRequestPaymentStructure(id);
   const milestoneProposals = useRequestMilestoneProposals(
@@ -310,14 +327,36 @@ export function RequestDetailPage() {
 
   const menuActions = isOpen
     ? [
+        ...ownerOverflow.menuActions.filter(isPostOverflowShareAction),
         ...(canEdit
-          ? [{ label: 'Edit request', onPress: () => router.push(`/request/new?edit=${id}`) }]
+          ? [
+              {
+                label: 'Edit request',
+                icon: overflowMenuIcons.edit,
+                onPress: () => router.push(`/request/new?edit=${id}`),
+              },
+            ]
           : []),
-        { label: 'Cancel request', destructive: true as const, onPress: confirmCancel },
+        {
+          label: 'Cancel request',
+          icon: overflowMenuIcons.cancel,
+          destructive: true as const,
+          onPress: confirmCancel,
+        },
       ]
     : isAwaitingReview
-      ? [{ label: 'Cancel request', destructive: true as const, onPress: confirmCancel }]
-      : undefined;
+      ? [
+          ...ownerOverflow.menuActions.filter(isPostOverflowShareAction),
+          {
+            label: 'Cancel request',
+            icon: overflowMenuIcons.cancel,
+            destructive: true as const,
+            onPress: confirmCancel,
+          },
+        ]
+      : ownerOverflow.menuActions.length > 0
+        ? ownerOverflow.menuActions.filter(isPostOverflowShareAction)
+        : undefined;
 
   const openExtendDeadline = () => {
     setExtendDeadlineAt(addHours(new Date(), REQUEST_MAX_LIFETIME_HOURS));
@@ -691,14 +730,18 @@ export function RequestDetailPage() {
         extendLoading={extendRequest.isPending}
       />
 
+      <PostOverflowModals
+        reportOpen={ownerOverflow.reportOpen}
+        onReportClose={() => ownerOverflow.setReportOpen(false)}
+        onReportSubmit={({ issueId, comment }) => ownerOverflow.submitReport(issueId, comment)}
+        reportIssues={MARKETPLACE_CONTENT_REPORT_ISSUES}
+      />
+
       <ReportIssueModal
         open={reportIssueOpen}
         issues={REQUEST_REPORT_ISSUES}
         onClose={() => setReportIssueOpen(false)}
-        onSubmit={() => {
-          setReportIssueOpen(false);
-          showAppToast('Thanks — we received your report');
-        }}
+        onSubmit={(_payload) => showAppToast('Thanks — we received your report')}
       />
 
       <ResponderProfileSheet

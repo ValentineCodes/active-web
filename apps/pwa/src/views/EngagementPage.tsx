@@ -59,6 +59,7 @@ import {
   type CompletionProofStagedMedia,
 } from '@/features/requests/send-completion-proof-message';
 import { requestEngagementStatusBadge } from '@/features/requests/status';
+import { overflowMenuIcons } from '@/features/social/overflow-menu-actions';
 import { REQUEST_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { messageThreadHref } from '@/lib/conversation-navigation';
 import {
@@ -428,6 +429,7 @@ export function EngagementPage() {
             ? [
                 {
                   label: 'Report an issue',
+                  icon: overflowMenuIcons.reportIssue,
                   onPress: () => setReportIssueOpen(true),
                   destructive: true,
                 },
@@ -717,7 +719,7 @@ export function EngagementPage() {
         open={reportIssueOpen}
         issues={REQUEST_REPORT_ISSUES}
         onClose={() => setReportIssueOpen(false)}
-        onSubmit={() => showAppToast('Thanks — we received your report')}
+        onSubmit={(_payload) => showAppToast('Thanks — we received your report')}
       />
 
       {helperCanMarkComplete ? (

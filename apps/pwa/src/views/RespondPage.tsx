@@ -55,7 +55,11 @@ import { useRouter, useSearchParams } from '@/lib/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { useRouteParam } from '@/lib/route-param';
 import { useContextualAuth } from '@/features/auth/ContextualAuthProvider';
-import { useHasSession } from '@/features/auth/use-user-id';
+import { useHasSession, useOptionalUserId } from '@/features/auth/use-user-id';
+import { useOpenOverflowReportFromQuery } from '@/features/social/use-open-overflow-report-from-query';
+import { usePostOverflowActions } from '@/features/social/use-post-overflow-actions';
+import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
+import { PostOverflowModals } from '@/components/social/PostOverflowModals';
 import {
   guestMaySubmitRequestResponse,
   guestShowsRequestParticipation,
@@ -125,6 +129,17 @@ export function RespondPage() {
     error,
     refetch,
   } = useRequestForResponse(id, position);
+
+  const userId = useOptionalUserId();
+  const postOverflow = usePostOverflowActions({
+    entity: 'request',
+    entityId: id,
+    authorUserId: request?.requester_id ?? '00000000-0000-0000-0000-000000000000',
+    authorDisplayName: request?.requester_display_name ?? null,
+    title: request?.title ?? 'Request',
+    isOwn: Boolean(userId && request && userId === request.requester_id),
+  });
+  useOpenOverflowReportFromQuery(postOverflow.setReportOpen);
 
   useEffect(() => {
     if (!hasSession) {
@@ -456,7 +471,11 @@ export function RespondPage() {
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col bg-canvas">
-      <RequestFlowHeader title="Request" onBack={() => router.back()} />
+      <RequestFlowHeader
+        title="Request"
+        onBack={() => router.back()}
+        menuActions={request ? postOverflow.menuActions : undefined}
+      />
 
       <div
         className={`min-h-0 flex-1 overflow-y-auto p-5 ${workerDiscussConversationId ? 'pb-28' : 'pb-12'}`}
@@ -572,6 +591,12 @@ export function RespondPage() {
         />
       ) : null}
       {participationVisible ? locationModal : null}
+      <PostOverflowModals
+        reportOpen={postOverflow.reportOpen}
+        onReportClose={() => postOverflow.setReportOpen(false)}
+        onReportSubmit={({ issueId, comment }) => postOverflow.submitReport(issueId, comment)}
+        reportIssues={MARKETPLACE_CONTENT_REPORT_ISSUES}
+      />
     </div>
   );
 }

@@ -78,6 +78,7 @@ export const queryKeys = {
   walletWithdrawals: ['wallet-withdrawals'] as const,
   bankAccounts: ['bank-accounts'] as const,
   paystackBanks: ['paystack-banks'] as const,
+  blockedUsers: ['blocked-users'] as const,
   withdrawalPolicy: ['withdrawal-policy'] as const,
   myEntitlements: ['my-entitlements'] as const,
   myReputation: ['my-reputation'] as const,
