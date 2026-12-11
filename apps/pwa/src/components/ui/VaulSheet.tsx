@@ -10,7 +10,10 @@ import {
 } from '@/components/ui/SheetMediaPortalContext';
 import { zIndex } from '@/design-system/layout';
 import { cn } from '@/lib/cn';
-import { isSheetMediaViewerTarget } from '@/lib/sheet-media-viewer-guards';
+import {
+  isSheetFloatingMenuTarget,
+  isSheetMediaViewerTarget,
+} from '@/lib/sheet-media-viewer-guards';
 
 /**
  * Vaul bottom sheet — drag handle, dimmed overlay, pan-to-dismiss.
@@ -30,11 +33,13 @@ export function VaulSheet({
   onScroll,
   handleOnly = false,
   lockDismissOnMediaViewer = false,
+  modal = true,
 }: {
   open: boolean;
   onClose: () => void;
   nested?: boolean;
   dismissible?: boolean;
+  modal?: boolean;
   /** When true, only the drag handle dismisses the sheet (e.g. while a sheet overlay is open). */
   handleOnly?: boolean;
   /** Locks pan-dismiss while an in-sheet `MediaViewer` is open (uses sheet media portal context). */
@@ -64,6 +69,7 @@ export function VaulSheet({
         contentClassName={contentClassName}
         onScroll={onScroll}
         footer={footer}
+        modal={modal}
       >
         {children}
       </VaulSheetBody>
@@ -84,6 +90,7 @@ function VaulSheetBody({
   contentClassName,
   onScroll,
   footer,
+  modal,
   children,
 }: {
   nested: boolean;
@@ -98,6 +105,7 @@ function VaulSheetBody({
   contentClassName?: string;
   onScroll?: (event: UIEvent<HTMLDivElement>) => void;
   footer?: ReactNode;
+  modal: boolean;
   children: ReactNode;
 }) {
   const Root = nested ? Drawer.NestedRoot : Drawer.Root;
@@ -111,6 +119,7 @@ function VaulSheetBody({
   return (
       <Root
         open={open}
+        modal={modal}
         dismissible={effectiveDismissible}
         handleOnly={effectiveHandleOnly}
         shouldScaleBackground={false}
@@ -134,9 +143,15 @@ function VaulSheetBody({
             style={{ zIndex: layerZ }}
             onInteractOutside={(event) => {
               if (isSheetMediaViewerTarget(event.target)) event.preventDefault();
+              if (isSheetFloatingMenuTarget(event.target)) event.preventDefault();
             }}
             onPointerDownOutside={(event) => {
               if (isSheetMediaViewerTarget(event.target)) event.preventDefault();
+              if (isSheetFloatingMenuTarget(event.target)) event.preventDefault();
+            }}
+            onFocusOutside={(event) => {
+              if (isSheetMediaViewerTarget(event.target)) event.preventDefault();
+              if (isSheetFloatingMenuTarget(event.target)) event.preventDefault();
             }}
           >
             <div

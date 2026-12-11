@@ -2,13 +2,22 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { homeFeedChromeTransitionClass } from '@/components/home/HomeFeedChromeContext';
 import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
+import { cn } from '@/lib/cn';
+
+type PostcardRowMuteLayout = {
+  actionTop: number;
+  actionRight: number;
+  transitionClass: string;
+};
 
 type Props = {
   videoPath: string;
   posterPath?: string | null;
   durationMs?: number | null;
   isActive: boolean;
+  postcardRowMute?: PostcardRowMuteLayout;
 };
 
 function SpeakerUnmutedIcon() {
@@ -49,7 +58,13 @@ function SpeakerMutedIcon() {
   );
 }
 
-export function HomeFeedVideoBackground({ videoPath, posterPath, durationMs, isActive }: Props) {
+export function HomeFeedVideoBackground({
+  videoPath,
+  posterPath,
+  durationMs,
+  isActive,
+  postcardRowMute,
+}: Props) {
   const videoUrl = useRequestAttachmentUrl(videoPath);
   const posterUrl = useRequestAttachmentUrl(posterPath);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -106,7 +121,16 @@ export function HomeFeedVideoBackground({ videoPath, posterPath, durationMs, isA
           event.stopPropagation();
           setMuted((value) => !value);
         }}
-        className="absolute right-16 top-5 z-[4] flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white active:opacity-90"
+        className={cn(
+          'absolute z-[4] flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white active:opacity-90',
+          postcardRowMute?.transitionClass ?? homeFeedChromeTransitionClass,
+          !postcardRowMute && 'right-16 top-5',
+        )}
+        style={
+          postcardRowMute
+            ? { top: postcardRowMute.actionTop, right: postcardRowMute.actionRight }
+            : undefined
+        }
       >
         {muted ? <SpeakerMutedIcon /> : <SpeakerUnmutedIcon />}
       </button>

@@ -8,8 +8,19 @@ import {
 } from '@/features/social/use-post-overflow-actions';
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
 
-export function FeedPostOverflowPanel(input: PostOverflowInput & { lightIcon?: boolean }) {
-  const { lightIcon, ...overflowInput } = input;
+export type FeedPostcardRowOverflowLayout = {
+  actionTop: number;
+  actionRight: number;
+  transitionClass: string;
+};
+
+export function FeedPostOverflowPanel(
+  input: PostOverflowInput & {
+    lightIcon?: boolean;
+    postcardRowOverflow?: FeedPostcardRowOverflowLayout;
+  },
+) {
+  const { lightIcon, postcardRowOverflow, ...overflowInput } = input;
   const overflow = usePostOverflowActions(overflowInput);
 
   return (
@@ -17,7 +28,16 @@ export function FeedPostOverflowPanel(input: PostOverflowInput & { lightIcon?: b
       <PostOverflowMenuButton
         menuActions={overflow.menuActions}
         lightIcon={lightIcon}
-        className="absolute right-0 top-0 p-4"
+        className={
+          postcardRowOverflow
+            ? `absolute ${postcardRowOverflow.transitionClass}`
+            : 'absolute right-0 top-0 p-4'
+        }
+        style={
+          postcardRowOverflow
+            ? { top: postcardRowOverflow.actionTop, right: postcardRowOverflow.actionRight }
+            : undefined
+        }
       />
       <PostOverflowModals
         reportOpen={overflow.reportOpen}

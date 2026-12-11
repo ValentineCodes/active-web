@@ -42,7 +42,7 @@ export function SheetMediaPortalProvider({ children }: { children: ReactNode }) 
       registerMediaViewer,
       unregisterMediaViewer,
     }),
-    [host, setHostNode, mediaViewerActive, registerMediaViewer, unregisterMediaViewer],
+    [host, mediaViewerActive, registerMediaViewer, setHostNode, unregisterMediaViewer],
   );
 
   return (

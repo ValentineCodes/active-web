@@ -18,6 +18,7 @@ import { useMyRequests } from '@/features/requests/requester-api';
 import { useMyResponses } from '@/features/requests/responses-api';
 import { queryKeys } from '@/lib/query/keys';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
+import type { HomeFeedSortMode } from '@/features/home/home-feed-filter';
 import {
   readForegroundPermission,
   readPositionIfPermitted,
@@ -28,7 +29,12 @@ import {
 
 const OPEN_REQUEST_STATUSES = new Set(['posted', 'searching']);
 
-export function useHomeBrowseFeed(searchQuery: string, screenFocused = true) {
+export function useHomeBrowseFeed(
+  searchQuery: string,
+  screenFocused = true,
+  options?: { sortMode?: HomeFeedSortMode },
+) {
+  const sortMode = options?.sortMode ?? 'latest';
   const hasSession = useHasSession();
   const queryClient = useQueryClient();
   const activeSearch = searchQuery.trim();
@@ -42,7 +48,8 @@ export function useHomeBrowseFeed(searchQuery: string, screenFocused = true) {
   );
   const [sortingNearest, setSortingNearest] = useState(false);
 
-  const openBrowseEnabled = position === null && activeSearch.length === 0;
+  const openBrowseEnabled = sortMode === 'latest' && activeSearch.length === 0;
+  const nearbyBrowseEnabled = sortMode === 'nearest' && position !== null && activeSearch.length === 0;
   const open = useBrowseOpenRequestsInfinite({ enabled: openBrowseEnabled });
   const nearby = useBrowseNearbyRequestsInfinite(position);
   const search = useSearchRequestsInfinite(activeSearch, position);
@@ -119,7 +126,7 @@ export function useHomeBrowseFeed(searchQuery: string, screenFocused = true) {
   }, [myRequests.data]);
 
   const activeQuery =
-    activeSearch.length > 0 ? search : position ? nearby : openBrowseEnabled ? open : null;
+    activeSearch.length > 0 ? search : nearbyBrowseEnabled ? nearby : openBrowseEnabled ? open : null;
 
   const projectRows = useMemo(() => {
     if (!projectsBrowseEnabled) return [];
@@ -129,22 +136,51 @@ export function useHomeBrowseFeed(searchQuery: string, screenFocused = true) {
   const rows = useMemo((): HomeBrowseFeedRow[] => {
     if (!activeQuery) return [];
     const requests = activeQuery.data?.pages.flat() ?? [];
+    const requestRows: HomeBrowseFeedRow[] = requests.map((request) => ({
+      kind: 'request',
+      request,
+    }));
+    const projectFeedRows: HomeBrowseFeedRow[] = projectRows.map((project) => ({
+      kind: 'project',
+      project,
+    }));
+
+    if (sortMode === 'nearest' && activeSearch.length === 0) {
+      const projectsByRecency = [...projectFeedRows].sort((a, b) => {
+        if (a.kind !== 'project' || b.kind !== 'project') return 0;
+        return (
+          new Date(b.project.posted_at ?? 0).getTime() -
+          new Date(a.project.posted_at ?? 0).getTime()
+        );
+      });
+      return [...requestRows, ...projectsByRecency];
+    }
+
     const merged: { at: number; row: HomeBrowseFeedRow }[] = [];
-    for (const request of requests) {
+    for (const row of requestRows) {
+      if (row.kind !== 'request') continue;
       merged.push({
-        at: request.posted_at ? new Date(request.posted_at).getTime() : 0,
-        row: { kind: 'request', request },
+        at: row.request.posted_at ? new Date(row.request.posted_at).getTime() : 0,
+        row,
       });
     }
-    for (const project of projectRows) {
+    for (const row of projectFeedRows) {
+      if (row.kind !== 'project') continue;
       merged.push({
-        at: project.posted_at ? new Date(project.posted_at).getTime() : 0,
-        row: { kind: 'project', project },
+        at: row.project.posted_at ? new Date(row.project.posted_at).getTime() : 0,
+        row,
       });
     }
     merged.sort((a, b) => b.at - a.at);
     return merged.map((entry) => entry.row);
-  }, [activeQuery, projectRows]);
+  }, [activeQuery, activeSearch.length, projectRows, sortMode]);
+
+  const browseNeedsLocation =
+    activeSearch.length === 0 &&
+    sortMode === 'nearest' &&
+    position === null &&
+    !locating &&
+    !sortingNearest;
 
   const searchNeedsLocation =
     activeSearch.length > 0 && position === null && !locating && !sortingNearest;
@@ -154,8 +190,9 @@ export function useHomeBrowseFeed(searchQuery: string, screenFocused = true) {
     sortingNearest ||
     (activeSearch.length > 0
       ? showQuerySkeleton(search)
-      : position
-        ? showQuerySkeleton(nearby) || (projectsBrowseEnabled && showQuerySkeleton(openProjects))
+      : nearbyBrowseEnabled
+        ? showQuerySkeleton(nearby) ||
+          (projectsBrowseEnabled && showQuerySkeleton(openProjects))
         : openBrowseEnabled &&
           (showQuerySkeleton(open) || (projectsBrowseEnabled && showQuerySkeleton(openProjects))));
 
@@ -187,8 +224,10 @@ export function useHomeBrowseFeed(searchQuery: string, screenFocused = true) {
     fetchNextPage,
     hasNextPage: activeQuery?.hasNextPage ?? false,
     isFetchingNextPage: activeQuery?.isFetchingNextPage ?? false,
+    browseNeedsLocation,
     searchNeedsLocation,
     sortByNearest,
+    sortMode,
     ownOpenRequestIds,
     myResponses: myResponses.data,
     foregroundPermission,

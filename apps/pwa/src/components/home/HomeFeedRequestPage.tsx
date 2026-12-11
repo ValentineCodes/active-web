@@ -16,9 +16,11 @@ import {
   formatMoney,
   formatWhenHome,
 } from '@/lib/format';
+import { useHomeFeedPostcardRowLayout } from '@/components/home/HomeFeedChromeContext';
 import { HomeFeedVideoBackground } from '@/components/home/HomeFeedVideoBackground';
 import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useTheme } from '@/theme/ThemeProvider';
+import { cn } from '@/lib/cn';
 
 const PHOTO_BOTTOM_SCRIM =
   'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.82) 100%)';
@@ -105,6 +107,17 @@ export function HomeFeedRequestPage({
   const locationTextClass = lightCopy ? 'text-sm font-medium text-white' : 'text-sm font-medium text-ink';
 
   const openDisabled = !isOwnRequest && waiting;
+  const postcardRow = useHomeFeedPostcardRowLayout();
+  const postcardRowOverflow = {
+    actionTop: postcardRow.overflow.actionTop,
+    actionRight: postcardRow.overflow.actionRight,
+    transitionClass: postcardRow.transitionClass,
+  };
+  const postcardRowMute = {
+    actionTop: postcardRow.mute.actionTop,
+    actionRight: postcardRow.mute.actionRight,
+    transitionClass: postcardRow.transitionClass,
+  };
 
   const requesterProfileHeader = !isOwnRequest ? (
     <button
@@ -114,7 +127,16 @@ export function HomeFeedRequestPage({
         event.stopPropagation();
         onRequesterPress();
       }}
-      className="absolute left-0 right-12 top-0 z-[3] flex flex-row items-center gap-2.5 p-4 text-left active:opacity-90"
+      className={cn(
+        'absolute left-0 z-[3] flex flex-row items-center gap-2.5 text-left active:opacity-90',
+        postcardRow.transitionClass,
+      )}
+      style={{
+        top: postcardRow.profile.top,
+        height: postcardRow.profile.height,
+        paddingLeft: postcardRow.profile.paddingLeft,
+        paddingRight: postcardRow.profile.paddingRight,
+      }}
     >
       <Avatar size="sm" path={request.requester_avatar_path} name={request.requester_display_name} />
       <RequesterBlock
@@ -199,6 +221,7 @@ export function HomeFeedRequestPage({
             isOwn={isOwnRequest}
             onBlockedAuthor={onBlockedAuthor}
             lightIcon={lightCopy}
+            postcardRowOverflow={postcardRowOverflow}
           />
 
           <div
@@ -224,6 +247,7 @@ export function HomeFeedRequestPage({
             posterPath={request.video_poster_path}
             durationMs={request.video_duration_ms}
             isActive={isActive}
+            postcardRowMute={postcardRowMute}
           />
         ) : hasPhoto ? (
           <img src={imageUri!} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -257,6 +281,7 @@ export function HomeFeedRequestPage({
           isOwn={isOwnRequest}
           onBlockedAuthor={onBlockedAuthor}
           lightIcon={lightCopy}
+          postcardRowOverflow={postcardRowOverflow}
         />
 
         <div

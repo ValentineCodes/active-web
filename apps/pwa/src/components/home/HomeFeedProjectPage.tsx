@@ -11,9 +11,11 @@ import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-
 import { requestOutcomeDescription } from '@/features/requests/outcome';
 import { MARKET } from '@/config';
 import { formatAgo, formatCoarseLocationLabel, formatMoney, formatWhenHome } from '@/lib/format';
+import { useHomeFeedPostcardRowLayout } from '@/components/home/HomeFeedChromeContext';
 import { HomeFeedVideoBackground } from '@/components/home/HomeFeedVideoBackground';
 import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useTheme } from '@/theme/ThemeProvider';
+import { cn } from '@/lib/cn';
 
 const PHOTO_BOTTOM_SCRIM =
   'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.82) 100%)';
@@ -98,6 +100,18 @@ export function HomeFeedProjectPage({
     router.push(`/project/${project.project_id}`);
   };
 
+  const postcardRow = useHomeFeedPostcardRowLayout();
+  const postcardRowOverflow = {
+    actionTop: postcardRow.overflow.actionTop,
+    actionRight: postcardRow.overflow.actionRight,
+    transitionClass: postcardRow.transitionClass,
+  };
+  const postcardRowMute = {
+    actionTop: postcardRow.mute.actionTop,
+    actionRight: postcardRow.mute.actionRight,
+    transitionClass: postcardRow.transitionClass,
+  };
+
   const showCreatorProfile = !project.viewer_is_creator;
   const creatorProfileHeader = showCreatorProfile ? (
     <button
@@ -107,7 +121,16 @@ export function HomeFeedProjectPage({
         event.stopPropagation();
         onCreatorPress();
       }}
-      className="absolute left-0 right-12 top-0 z-[3] flex flex-row items-center gap-2.5 p-4 text-left active:opacity-90"
+      className={cn(
+        'absolute left-0 z-[3] flex flex-row items-center gap-2.5 text-left active:opacity-90',
+        postcardRow.transitionClass,
+      )}
+      style={{
+        top: postcardRow.profile.top,
+        height: postcardRow.profile.height,
+        paddingLeft: postcardRow.profile.paddingLeft,
+        paddingRight: postcardRow.profile.paddingRight,
+      }}
     >
       <Avatar size="sm" path={project.creator_avatar_path} name={project.creator_display_name} />
       <CreatorBlock
@@ -179,6 +202,7 @@ export function HomeFeedProjectPage({
             isOwn={project.viewer_is_creator}
             onBlockedAuthor={onBlockedAuthor}
             lightIcon={lightCopy}
+            postcardRowOverflow={postcardRowOverflow}
           />
           <div
             className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
@@ -203,6 +227,7 @@ export function HomeFeedProjectPage({
             posterPath={project.video_poster_path}
             durationMs={project.video_duration_ms}
             isActive={isActive}
+            postcardRowMute={postcardRowMute}
           />
         ) : hasPhoto ? (
           <img src={imageUri!} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -235,6 +260,7 @@ export function HomeFeedProjectPage({
           isOwn={project.viewer_is_creator}
           onBlockedAuthor={onBlockedAuthor}
           lightIcon={lightCopy}
+          postcardRowOverflow={postcardRowOverflow}
         />
 
         <div

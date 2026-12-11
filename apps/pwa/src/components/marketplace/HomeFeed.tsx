@@ -15,18 +15,25 @@ import { proximityLabelForRequest } from '@/features/requests/proximity-label';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { ionIcons } from '@/components/ui/ion-icons';
+import {
+  applyHomeFeedRowFilters,
+  type HomeFeedFilterState,
+} from '@/features/home/home-feed-filter';
 import { useHomeBrowseFeed, type HomeBrowseFeedRow } from '@/features/requests/use-home-browse-feed';
 import type { PublicRequest } from '@/features/requests/browse-api';
+import { useHomeFeedChrome } from '@/components/home/HomeFeedChromeContext';
+import { nextHomeHeaderCollapsed } from '@/features/home/home-feed-scroll-chrome';
 import { useHomeFeedTabBarInset } from '@/components/ui/tab-bar-insets';
 import { useElementScrollRestoration } from '@/lib/navigation/use-element-scroll-restoration';
 import { useColors } from '@/theme/ThemeProvider';
 
 type Props = {
   searchQuery: string;
+  filter: HomeFeedFilterState;
 };
 
-export function HomeFeed({ searchQuery }: Props) {
-  const feed = useHomeBrowseFeed(searchQuery, true);
+export function HomeFeed({ searchQuery, filter }: Props) {
+  const feed = useHomeBrowseFeed(searchQuery, true, { sortMode: filter.sort });
   const tabBarInset = useHomeFeedTabBarInset();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -35,6 +42,8 @@ export function HomeFeed({ searchQuery }: Props) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [hiddenAuthorIds, setHiddenAuthorIds] = useState<Set<string>>(() => new Set());
   const [activeIndex, setActiveIndex] = useState(0);
+  const { setHeaderCollapsed } = useHomeFeedChrome();
+  const lastScrollTopRef = useRef(0);
 
   const onBlockedAuthor = useCallback((authorUserId: string) => {
     setHiddenAuthorIds((previous) => {
@@ -45,10 +54,13 @@ export function HomeFeed({ searchQuery }: Props) {
     });
   }, []);
 
-  const visibleRows = feed.rows.filter((item) => {
-    if (item.kind === 'request') return !hiddenAuthorIds.has(item.request.requester_id);
-    return !hiddenAuthorIds.has(item.project.creator_id);
-  });
+  const visibleRows = applyHomeFeedRowFilters(
+    feed.rows.filter((item) => {
+      if (item.kind === 'request') return !hiddenAuthorIds.has(item.request.requester_id);
+      return !hiddenAuthorIds.has(item.project.creator_id);
+    }),
+    filter,
+  );
 
   const openRequesterProfile = useCallback((request: PublicRequest) => {
     setProfilePreview(personProfileFromPublicRequest(request));
@@ -79,13 +91,19 @@ export function HomeFeed({ searchQuery }: Props) {
   const onScroll = useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
       onPersistScroll(event);
+      const scrollTop = event.currentTarget.scrollTop;
+      setHeaderCollapsed((current) =>
+        nextHomeHeaderCollapsed(scrollTop, lastScrollTopRef.current, current),
+      );
+      lastScrollTopRef.current = scrollTop;
+
       if (pageHeight < 1) return;
-      const index = Math.round(event.currentTarget.scrollTop / pageHeight);
+      const index = Math.round(scrollTop / pageHeight);
       setActiveIndex(index);
       if (!feed.hasNextPage || feed.isFetchingNextPage) return;
       if (index >= visibleRows.length - 2) feed.fetchNextPage();
     },
-    [feed, onPersistScroll, pageHeight, visibleRows.length],
+    [feed, onPersistScroll, pageHeight, setHeaderCollapsed, visibleRows.length],
   );
 
   return (
@@ -96,13 +114,17 @@ export function HomeFeed({ searchQuery }: Props) {
         </div>
       ) : null}
 
-      {feed.searchNeedsLocation ? (
+      {feed.searchNeedsLocation || feed.browseNeedsLocation ? (
         <div className="flex flex-1 flex-col justify-center px-5 pb-8">
           <EmptyState
             layout="list"
             icon="location-outline"
-            title="Location needed to search"
-            message="Allow location to search open requests near you."
+            title={feed.searchNeedsLocation ? 'Location needed to search' : 'Location needed for nearest'}
+            message={
+              feed.searchNeedsLocation
+                ? 'Allow location to search open requests near you.'
+                : 'Allow location to sort the home feed by nearest open requests.'
+            }
             action={{ label: 'Enable location', onPress: () => void feed.sortByNearest() }}
           />
         </div>

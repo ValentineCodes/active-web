@@ -72,9 +72,20 @@ export function formatGreeting(displayName: string | null): string {
   return first ? `${period}, ${first}` : period;
 }
 
-export function formatGreetingPeriod(): string {
-  const hour = new Date().getHours();
-  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+export type GreetingPeriod = 'morning' | 'afternoon' | 'evening';
+
+export function greetingPeriodKey(date = new Date()): GreetingPeriod {
+  const hour = date.getHours();
+  if (hour < 12) return 'morning';
+  if (hour < 17) return 'afternoon';
+  return 'evening';
+}
+
+export function formatGreetingPeriod(date = new Date()): string {
+  const period = greetingPeriodKey(date);
+  if (period === 'morning') return 'Good morning';
+  if (period === 'afternoon') return 'Good afternoon';
+  return 'Good evening';
 }
 
 export function formatGreetingFirstName(displayName: string | null): string | null {

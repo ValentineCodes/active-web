@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { OverflowMenuItems } from '@/components/social/OverflowMenuItems';
 import { IonIcon } from '@/components/ui/IonIcon';
@@ -13,6 +13,7 @@ type Props = {
   menuActions: OverflowMenuAction[];
   accessibilityLabel?: string;
   className?: string;
+  style?: CSSProperties;
   lightIcon?: boolean;
 };
 
@@ -20,6 +21,7 @@ export function PostOverflowMenuButton({
   menuActions,
   accessibilityLabel = 'Post options',
   className,
+  style,
   lightIcon,
 }: Props) {
   const colors = useColors();
@@ -41,6 +43,7 @@ export function PostOverflowMenuButton({
     <div
       ref={menuRef}
       className={cn('relative z-[4] pointer-events-auto', className)}
+      style={style}
       onClick={(event) => event.stopPropagation()}
     >
       <button

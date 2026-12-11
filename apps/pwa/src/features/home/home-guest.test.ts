@@ -29,7 +29,7 @@ describe('guest home', () => {
     expect(shouldPersistDiscoveryCoordinates(true)).toBe(true);
   });
 
-  it('renders time-of-day greeting only for guests', () => {
+  it('formats time-of-day greetings', () => {
     vi.setSystemTime(new Date('2026-03-15T08:30:00'));
     expect(formatGreetingPeriod()).toBe('Good morning');
 
