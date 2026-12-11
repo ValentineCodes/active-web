@@ -12,8 +12,10 @@ import {
 import { createPortal } from 'react-dom';
 import { Drawer } from 'vaul';
 
+import { Checkbox } from '@/components/ui/Checkbox';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { SkeletonBlock } from '@/components/ui/Skeleton';
+import { SheetFloatingMenuBranch } from '@/components/ui/SheetFloatingMenuBranch';
 import { VaulSheet } from '@/components/ui/VaulSheet';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { zIndex } from '@/design-system/layout';
@@ -30,8 +32,8 @@ const SORT_OPTIONS: { value: HomeFeedSortMode; label: string }[] = [
   { value: 'nearest', label: 'Nearest' },
 ];
 
-const APPLY_FOOTER_HINT =
-  'To ensure you always see relevant videos. We will automatically adjust your filters if your current selection returns no results. This helps you discover new content without manual adjustments.';
+/** Portaled services menu search row — keeps scroll panel max-height in sync. */
+const SERVICE_MENU_SEARCH_BAR_HEIGHT = 48;
 
 type OpenMenu = 'sort' | 'services' | null;
 
@@ -65,18 +67,31 @@ export function HomeFeedFilterSheet({ open, filter, onClose, onApply }: Props) {
   const catalogue = useTagCatalogue();
   const [draft, setDraft] = useState<HomeFeedFilterState>(filter);
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
+  const [serviceSearchQuery, setServiceSearchQuery] = useState('');
+  const servicesSearchInputId = useId();
 
   useEffect(() => {
     if (!open) return;
     setDraft(filter);
     setOpenMenu(null);
+    setServiceSearchQuery('');
   }, [filter, open]);
+
+  useEffect(() => {
+    if (openMenu !== 'services') setServiceSearchQuery('');
+  }, [openMenu]);
 
   const serviceTags = useMemo(() => {
     const tags = [...(catalogue.data ?? [])];
     tags.sort((a, b) => a.name.localeCompare(b.name));
     return tags;
   }, [catalogue.data]);
+
+  const filteredServiceTags = useMemo(() => {
+    const query = serviceSearchQuery.trim().toLowerCase();
+    if (!query) return serviceTags;
+    return serviceTags.filter((tag) => tag.name.toLowerCase().includes(query));
+  }, [serviceSearchQuery, serviceTags]);
 
   const patch = (partial: Partial<HomeFeedFilterState>) => setDraft((prev) => ({ ...prev, ...partial }));
 
@@ -158,6 +173,14 @@ export function HomeFeedFilterSheet({ open, filter, onClose, onApply }: Props) {
         onOpenChange={(next) => setOpenMenu(next ? 'services' : null)}
         sheetOpen={open}
         menuScrollable
+        menuHeader={
+          <ServicesMenuSearch
+            inputId={servicesSearchInputId}
+            value={serviceSearchQuery}
+            onChange={setServiceSearchQuery}
+          />
+        }
+        menuHeaderHeight={SERVICE_MENU_SEARCH_BAR_HEIGHT}
       >
         {catalogue.isLoading ? (
           <div className="flex flex-col gap-2 p-3">
@@ -172,28 +195,30 @@ export function HomeFeedFilterSheet({ open, filter, onClose, onApply }: Props) {
               <FilterMenuOption
                 label="All"
                 selected={draft.selectedServices.length === 0}
-                leading={<ServiceCheckbox readOnly checked={draft.selectedServices.length === 0} />}
+                leading={<Checkbox readOnly checked={draft.selectedServices.length === 0} aria-hidden />}
                 onSelect={() => patch({ selectedServices: [] })}
               />
             </li>
-            {serviceTags.map((tag) => {
+            {filteredServiceTags.map((tag) => {
               const checked = draft.selectedServices.some((item) => item.id === tag.id);
               return (
                 <li key={tag.id}>
                   <FilterMenuOption
                     label={tag.name}
                     selected={checked}
-                    leading={<ServiceCheckbox readOnly checked={checked} />}
+                    leading={<Checkbox readOnly checked={checked} aria-hidden />}
                     onSelect={() => toggleService(tag)}
                   />
                 </li>
               );
             })}
+            {filteredServiceTags.length === 0 && serviceSearchQuery.trim() ? (
+              <li className="px-4 py-3 text-sm text-muted">No matching services.</li>
+            ) : null}
           </ul>
         )}
       </HomeFeedFilterSelect>
 
-      <p className="mt-6 text-xs leading-relaxed text-muted">{APPLY_FOOTER_HINT}</p>
       <button
         type="button"
         className="mt-4 block w-full py-1 text-center text-base font-semibold text-active active:opacity-80"
@@ -214,6 +239,8 @@ function HomeFeedFilterSelect({
   children,
   menuScrollable = false,
   menuFitContent = false,
+  menuHeader,
+  menuHeaderHeight = 0,
 }: {
   label: string;
   valueLabel: string;
@@ -225,6 +252,9 @@ function HomeFeedFilterSelect({
   menuScrollable?: boolean;
   /** Dropdown panel sizes to options (narrow), aligned to trigger end. */
   menuFitContent?: boolean;
+  /** Sticky row above a scrollable menu (e.g. services search). */
+  menuHeader?: ReactNode;
+  menuHeaderHeight?: number;
 }) {
   const colors = useColors();
   const menuId = useId();
@@ -289,17 +319,29 @@ function HomeFeedFilterSelect({
     return () => document.removeEventListener('pointerdown', onPointerDown, true);
   }, [open, onOpenChange]);
 
+  const scrollPanelMaxHeight =
+    menuLayout && menuScrollable
+      ? Math.max(120, menuLayout.maxHeight - menuHeaderHeight)
+      : undefined;
+
   const menuBody =
-    menuScrollable && menuLayout ? (
-      <FilterMenuScrollPanel maxHeight={menuLayout.maxHeight}>{children}</FilterMenuScrollPanel>
+    menuScrollable && scrollPanelMaxHeight != null ? (
+      <FilterMenuScrollPanel maxHeight={scrollPanelMaxHeight}>{children}</FilterMenuScrollPanel>
     ) : (
       children
     );
 
+  const menuContent = (
+    <>
+      {menuHeader}
+      {menuBody}
+    </>
+  );
+
   const menuPortal =
     open && menuLayout && typeof document !== 'undefined'
       ? createPortal(
-          <div
+          <SheetFloatingMenuBranch
             ref={menuRef}
             id={menuId}
             data-sheet-floating-menu
@@ -323,8 +365,8 @@ function HomeFeedFilterSelect({
             className="pointer-events-auto overflow-hidden rounded-2xl border border-white/10 bg-elevated shadow-raised"
             onPointerDown={(event) => event.stopPropagation()}
           >
-            {menuBody}
-          </div>,
+            {menuContent}
+          </SheetFloatingMenuBranch>,
           document.body,
         )
       : null;
@@ -430,26 +472,54 @@ function ShowTypeCheckbox({
 }) {
   return (
     <label className="flex cursor-pointer flex-row items-center gap-2.5">
-      <input
-        type="checkbox"
-        className="h-5 w-5 shrink-0 accent-active"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-      />
+      <Checkbox checked={checked} onCheckedChange={onChange} />
       <span className="text-sm font-medium text-ink">{label}</span>
     </label>
   );
 }
 
-function ServiceCheckbox({ checked, readOnly }: { checked: boolean; readOnly?: boolean }) {
+function ServicesMenuSearch({
+  inputId,
+  value,
+  onChange,
+}: {
+  inputId: string;
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const colors = useColors();
+
   return (
-    <input
-      type="checkbox"
-      readOnly={readOnly}
-      tabIndex={-1}
-      className="pointer-events-none h-5 w-5 shrink-0 accent-active"
-      checked={checked}
-      aria-hidden
-    />
+    <div
+      className="flex flex-row items-center gap-2 border-b border-white/10 px-3"
+      style={{ height: SERVICE_MENU_SEARCH_BAR_HEIGHT }}
+      data-vaul-no-drag=""
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      <IonIcon icon={ionIcons['search-outline']} size={18} color={colors.muted} className="shrink-0" />
+      <input
+        id={inputId}
+        type="search"
+        enterKeyHint="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Search services"
+        autoComplete="off"
+        autoCorrect="off"
+        className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+        onKeyDown={(event) => event.stopPropagation()}
+      />
+      {value.length > 0 ? (
+        <button
+          type="button"
+          aria-label="Clear search"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full active:opacity-70"
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => onChange('')}
+        >
+          <IonIcon icon={ionIcons.close} size={18} color={colors.muted} />
+        </button>
+      ) : null}
+    </div>
   );
 }

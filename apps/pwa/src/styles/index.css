@@ -51,6 +51,40 @@
   box-shadow: 0 var(--shadow-raised-y) var(--shadow-raised-blur) rgb(var(--shadow-tint) / var(--shadow-raised-opacity));
 }
 
+@keyframes checkbox-check-pop {
+  0% {
+    transform: scale(0.2);
+  }
+  46% {
+    transform: scale(1.38);
+  }
+  70% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes checkbox-check-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@utility animate-checkbox-check {
+  animation: checkbox-check-pop 0.22s cubic-bezier(0.22, 1.6, 0.36, 1) both;
+}
+
+@utility animate-checkbox-check-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: checkbox-check-draw 0.26s ease-out forwards;
+}
+
 @layer components {
   .tab-bar-glass {
     border-radius: 9999px;

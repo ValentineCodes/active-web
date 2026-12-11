@@ -2,6 +2,7 @@
 
 import { useRouter } from '@/lib/navigation';
 
+import { Checkbox } from '@/components/ui/Checkbox';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
 import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
@@ -134,13 +135,7 @@ function SettingsToggleRow({
           <span className="block text-sm font-semibold text-ink">{label}</span>
           <span className="block text-sm leading-5 text-muted">{description}</span>
         </span>
-        <input
-          type="checkbox"
-          className="h-5 w-5 shrink-0 accent-active"
-          checked={checked}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.checked)}
-        />
+        <Checkbox checked={checked} disabled={disabled} onCheckedChange={onChange} />
       </label>
     </>
   );

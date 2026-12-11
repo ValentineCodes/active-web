@@ -67,26 +67,34 @@ export function HomeFeedHeader({
       )}
       style={{ transform: `translateY(${mainHeaderTranslatePx}px)` }}
     >
-      <div className="pointer-events-auto flex w-10 shrink-0 justify-start">
+      <div className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center">
         {guest ? (
-          <Link href="/sign-in" aria-label="Sign in" className="active:opacity-90">
+          <Link
+            href="/sign-in"
+            aria-label="Sign in"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full active:opacity-90"
+          >
             <Avatar size="sm" path={null} name={null} />
           </Link>
         ) : loading ? (
           <SkeletonBlock className="h-10 w-10 rounded-full" />
         ) : (
-          <Link href="/profile" aria-label="Open your profile" className="active:opacity-90">
+          <Link
+            href="/profile"
+            aria-label="Open your profile"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full active:opacity-90"
+          >
             <Avatar size="sm" path={avatarPath} name={displayName} />
           </Link>
         )}
       </div>
 
-      <div className="pointer-events-auto flex min-w-0 flex-1 justify-center">
+      <div className="pointer-events-auto flex h-10 min-w-0 flex-1 items-center justify-center">
         {guest || loading ? null : walletAvailable != null && walletCurrency ? (
           <Link
             href="/wallet"
             aria-label={`Wallet balance ${formatMoney(walletAvailable, walletCurrency)}`}
-            className="truncate text-base font-bold text-active active:opacity-90"
+            className="truncate text-base font-bold leading-none text-active active:opacity-90"
           >
             {formatMoney(walletAvailable, walletCurrency)}
           </Link>
@@ -94,7 +102,7 @@ export function HomeFeedHeader({
         {!guest && loading ? <SkeletonBlock className="h-7 w-20 rounded-md" /> : null}
       </div>
 
-      <div className="pointer-events-auto flex w-10 shrink-0 justify-end">
+      <div className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center">
         <HomeFeedFilterIconButton active={filterActive} onPress={onFilterPress} />
       </div>
     </header>

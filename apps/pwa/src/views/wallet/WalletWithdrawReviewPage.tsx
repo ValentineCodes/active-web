@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { Button } from '@/components/ui/Button';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { Card } from '@/components/ui/Card';
 import { TextField } from '@/components/ui/TextField';
 import { InlineError } from '@/components/ui/StateView';
@@ -167,7 +168,7 @@ export function WalletWithdrawReviewPage() {
             onChange={(e) => setNin(e.target.value.replace(/\D/g, '').slice(0, 11))}
           />
           <label className="mt-2 flex items-center gap-2 text-sm text-muted">
-            <input type="checkbox" checked={ninConsent} onChange={(e) => setNinConsent(e.target.checked)} />
+            <Checkbox checked={ninConsent} onCheckedChange={setNinConsent} />
             I consent to identity verification for withdrawals.
           </label>
         </Card>

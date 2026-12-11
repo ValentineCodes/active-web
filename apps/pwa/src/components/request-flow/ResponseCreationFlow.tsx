@@ -8,6 +8,7 @@ import { LiveProfilePhotoCapture } from '@/components/profile/LiveProfilePhotoCa
 import { ProfilePhotoCaptureContent } from '@/components/profile/ProfilePhotoCaptureContent';
 import { KeyboardStickyFooter } from '@/components/layout/KeyboardStickyFooter';
 import { Button } from '@/components/ui/Button';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { IconButton } from '@/components/ui/IconButton';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
@@ -465,11 +466,9 @@ export function ResponseCreationFlow({
                     <span className="flex-1 text-base font-semibold text-ink">
                       Propose different milestones
                     </span>
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={proposeMilestones}
-                      onChange={(e) => handleProposeMilestonesChange(e.target.checked)}
-                      className="h-5 w-5 accent-[var(--color-active)]"
+                      onCheckedChange={handleProposeMilestonesChange}
                     />
                   </label>
 

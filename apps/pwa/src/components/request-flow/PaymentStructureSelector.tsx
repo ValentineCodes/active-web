@@ -1,5 +1,6 @@
 'use client';
 
+import { Checkbox } from '@/components/ui/Checkbox';
 import type { PaymentStructure } from '@/features/requests/milestones';
 
 export function PaymentStructureSelector({
@@ -15,11 +16,9 @@ export function PaymentStructureSelector({
     <div className="flex flex-col gap-2">
       <label className="flex flex-row items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
         <span className="flex-1 text-base font-semibold text-ink">Set up milestones</span>
-        <input
-          type="checkbox"
+        <Checkbox
           checked={milestonesEnabled}
-          onChange={(event) => onChange(event.target.checked ? 'milestone' : 'single')}
-          className="h-5 w-5 shrink-0 accent-[var(--color-active)]"
+          onCheckedChange={(checked) => onChange(checked ? 'milestone' : 'single')}
         />
       </label>
       <p className="text-sm leading-5 text-muted">
