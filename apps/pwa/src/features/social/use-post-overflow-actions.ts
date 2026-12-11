@@ -43,6 +43,7 @@ export function usePostOverflowActions(input: PostOverflowInput) {
     input.entity === 'request' ? 'request' : 'project';
 
   const authorLabel = input.authorDisplayName?.trim() || 'this user';
+  const authorFirstName = input.authorDisplayName?.trim().split(/\s+/)[0] || 'this user';
 
   const share = useCallback(() => {
     void (async () => {
@@ -125,7 +126,7 @@ export function usePostOverflowActions(input: PostOverflowInput) {
         onPress: openReport,
       });
       actions.push({
-        label: `Block ${authorLabel}`,
+        label: `Block ${authorFirstName}`,
         icon: overflowMenuIcons.block,
         onPress: openBlockConfirm,
         destructive: true,
@@ -137,14 +138,14 @@ export function usePostOverflowActions(input: PostOverflowInput) {
         onPress: openReport,
       });
       actions.push({
-        label: `Block ${authorLabel}`,
+        label: `Block ${authorFirstName}`,
         icon: overflowMenuIcons.block,
         onPress: openBlockConfirm,
         destructive: true,
       });
     }
     return actions;
-  }, [authorLabel, hasSession, input.isOwn, openBlockConfirm, openReport, share]);
+  }, [authorFirstName, hasSession, input.isOwn, openBlockConfirm, openReport, share]);
 
   return {
     share,

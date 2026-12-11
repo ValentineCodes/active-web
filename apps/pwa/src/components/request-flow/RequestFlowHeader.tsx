@@ -73,6 +73,7 @@ export function RequestFlowHeader({
                   {menuOpen ? (
                     <div className="absolute right-0 top-full z-50 mt-1">
                       <OverflowMenuItems
+                        comfortable
                         actions={menuActions!}
                         onAction={(action) => {
                           setMenuOpen(false);

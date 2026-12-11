@@ -1,6 +1,12 @@
-import { Alert, Pressable, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Dimensions, Modal, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import {
+  OverflowMenuItems,
+  type OverflowMenuItem,
+} from '@/components/ui/OverflowMenuItems';
+import { overflowIconForMenuLabel } from '@/features/social/overflow-menu-icons';
 import { useColors } from '@/theme';
 
 type MenuAction = { label: string; onPress: () => void; destructive?: boolean };
@@ -17,42 +23,73 @@ export function PostOverflowMenuButton({
   lightIcon,
 }: Props) {
   const colors = useColors();
+  const buttonRef = useRef<View>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<{ top: number; right: number } | null>(null);
+
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    setMenuAnchor(null);
+  }, []);
+
+  const overflowItems: OverflowMenuItem[] = menuActions.map((action) => ({
+    label: action.label,
+    icon: overflowIconForMenuLabel(action.label),
+    destructive: action.destructive,
+    onPress: action.onPress,
+  }));
+
+  const onMenuAction = useCallback(
+    (action: OverflowMenuItem) => {
+      closeMenu();
+      action.onPress();
+    },
+    [closeMenu],
+  );
 
   if (!menuActions.length) return null;
 
   const openMenu = () => {
-    Alert.alert(
-      'Options',
-      undefined,
-      [
-        ...menuActions.map((action) => ({
-          text: action.label,
-          style: (action.destructive ? 'destructive' : 'default') as 'default' | 'destructive',
-          onPress: action.onPress,
-        })),
-        { text: 'Cancel', style: 'cancel' },
-      ],
-      { cancelable: true },
-    );
+    buttonRef.current?.measureInWindow((x, y, width, height) => {
+      const windowWidth = Dimensions.get('window').width;
+      setMenuAnchor({ top: y + height + 4, right: windowWidth - x - width });
+      setMenuOpen(true);
+    });
   };
 
   return (
-    <View style={{ zIndex: 4 }} className="pointer-events-auto">
-      <Pressable
-        onPress={(event) => {
-          event.stopPropagation?.();
-          openMenu();
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        className="h-10 w-10 items-center justify-center rounded-full active:opacity-70"
-      >
-        <Ionicons
-          name="ellipsis-horizontal"
-          size={22}
-          color={lightIcon ? '#ffffff' : colors.ink}
-        />
-      </Pressable>
-    </View>
+    <>
+      <View ref={buttonRef} style={{ zIndex: 4 }} className="pointer-events-auto">
+        <Pressable
+          onPress={(event) => {
+            event.stopPropagation?.();
+            openMenu();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          className="h-10 w-10 items-center justify-center rounded-full active:opacity-70"
+        >
+          <Ionicons
+            name="ellipsis-horizontal"
+            size={22}
+            color={lightIcon ? '#ffffff' : colors.ink}
+          />
+        </Pressable>
+      </View>
+
+      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={closeMenu}>
+        <Pressable className="flex-1 bg-black/20" onPress={closeMenu}>
+          {menuAnchor ? (
+            <View
+              className="absolute items-end"
+              style={{ top: menuAnchor.top, right: menuAnchor.right }}
+              pointerEvents="box-none"
+            >
+              <OverflowMenuItems comfortable actions={overflowItems} onAction={onMenuAction} />
+            </View>
+          ) : null}
+        </Pressable>
+      </Modal>
+    </>
   );
 }

@@ -61,6 +61,7 @@ export function PostOverflowMenuButton({
       {menuOpen ? (
         <div className="absolute right-0 top-full mt-1">
           <OverflowMenuItems
+            comfortable
             actions={menuActions}
             onAction={(action) => {
               setMenuOpen(false);

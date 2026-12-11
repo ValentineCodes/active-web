@@ -33,6 +33,7 @@ export function usePostOverflowActions(input: PostOverflowInput) {
     input.entity === 'request' ? 'request' : 'project';
 
   const authorLabel = input.authorDisplayName?.trim() || 'this user';
+  const authorFirstName = input.authorDisplayName?.trim().split(/\s+/)[0] || 'this user';
 
   const requireAuth = useCallback(() => {
     router.push('/(auth)/phone');
@@ -111,13 +112,13 @@ export function usePostOverflowActions(input: PostOverflowInput) {
     if (!input.isOwn) {
       actions.push({ label: 'Report post', onPress: openReport });
       actions.push({
-        label: `Block ${authorLabel}`,
+        label: `Block ${authorFirstName}`,
         onPress: confirmBlock,
         destructive: true,
       });
     }
     return actions;
-  }, [authorLabel, confirmBlock, input.isOwn, openReport, share]);
+  }, [authorFirstName, confirmBlock, input.isOwn, openReport, share]);
 
   return {
     menuActions,
