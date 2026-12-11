@@ -46,8 +46,14 @@ async function pickSingleImage(options?: { capture?: string }): Promise<RequestP
   });
 }
 
-export async function uploadRequestPhoto(userId: string, asset: RequestPhotoAsset): Promise<string> {
-  const paths = await uploadRequestPhotos(userId, [asset]);
+export type RequestPhotoUploadProgress = (percent: number | null) => void;
+
+export async function uploadRequestPhoto(
+  userId: string,
+  asset: RequestPhotoAsset,
+  onProgress?: RequestPhotoUploadProgress,
+): Promise<string> {
+  const paths = await uploadRequestPhotos(userId, [asset], onProgress);
   const path = paths[0];
   if (!path) throw new Error('Could not upload the photo.');
   return path;
@@ -87,6 +93,7 @@ function assertRequestPhotoAsset(asset: { mimeType?: string | null }) {
 export async function uploadRequestPhotos(
   userId: string,
   assets: RequestPhotoAsset[],
+  onProgress?: RequestPhotoUploadProgress,
 ): Promise<string[]> {
   const draftKey = `${Date.now()}`;
   const paths: string[] = [];
@@ -99,7 +106,12 @@ export async function uploadRequestPhotos(
     const extension = extensionForMime(contentType);
     const path = `${userId}/drafts/${draftKey}/${index}.${extension}`;
     const bytes = asset.file ? new Uint8Array(await asset.file.arrayBuffer()) : await readUriBytes(asset.uri);
-    await uploadPrivateObject(REQUEST_MEDIA_BUCKET, path, bytes, contentType);
+    onProgress?.(null);
+    await uploadPrivateObject(REQUEST_MEDIA_BUCKET, path, bytes, contentType, (fraction, lengthComputable) => {
+      if (!onProgress) return;
+      onProgress(lengthComputable ? Math.round(fraction * 100) : null);
+    });
+    onProgress?.(100);
     paths.push(path);
     if (!asset.file) URL.revokeObjectURL(asset.uri);
   }

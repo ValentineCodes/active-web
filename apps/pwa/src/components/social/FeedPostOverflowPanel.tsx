@@ -17,7 +17,7 @@ export function FeedPostOverflowPanel(input: PostOverflowInput & { lightIcon?: b
       <PostOverflowMenuButton
         menuActions={overflow.menuActions}
         lightIcon={lightIcon}
-        className="absolute right-0 top-0 p-2"
+        className="absolute right-0 top-0 p-4"
       />
       <PostOverflowModals
         reportOpen={overflow.reportOpen}

@@ -129,3 +129,11 @@ export const CONVERSATION_ATTACHMENTS = {
     'application/octet-stream',
   ] as const,
 } as const;
+
+/** Optional single ≤10s video on request/project posts (request-media bucket). */
+export const REQUEST_POST_VIDEO = {
+  maxDurationMs: 10_000,
+  maxBytes: CONVERSATION_ATTACHMENTS.maxBytes.video,
+  mimeTypes: CONVERSATION_ATTACHMENTS.mimeTypes.video,
+  extensions: CONVERSATION_ATTACHMENTS.extensions.video,
+} as const;

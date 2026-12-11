@@ -2417,6 +2417,9 @@ export type Database = {
           status: Database["public"]["Enums"]["project_status"]
           title: string
           updated_at: string
+          video_duration_ms: number | null
+          video_path: string | null
+          video_poster_path: string | null
         }
         Insert: {
           attachment_path?: string | null
@@ -2442,6 +2445,9 @@ export type Database = {
           status?: Database["public"]["Enums"]["project_status"]
           title: string
           updated_at?: string
+          video_duration_ms?: number | null
+          video_path?: string | null
+          video_poster_path?: string | null
         }
         Update: {
           attachment_path?: string | null
@@ -2467,6 +2473,9 @@ export type Database = {
           status?: Database["public"]["Enums"]["project_status"]
           title?: string
           updated_at?: string
+          video_duration_ms?: number | null
+          video_path?: string | null
+          video_poster_path?: string | null
         }
         Relationships: [
           {
@@ -3210,6 +3219,9 @@ export type Database = {
           submitted_at: string | null
           title: string
           updated_at: string
+          video_duration_ms: number | null
+          video_path: string | null
+          video_poster_path: string | null
         }
         Insert: {
           accepted_at?: string | null
@@ -3251,6 +3263,9 @@ export type Database = {
           submitted_at?: string | null
           title: string
           updated_at?: string
+          video_duration_ms?: number | null
+          video_path?: string | null
+          video_poster_path?: string | null
         }
         Update: {
           accepted_at?: string | null
@@ -3292,6 +3307,9 @@ export type Database = {
           submitted_at?: string | null
           title?: string
           updated_at?: string
+          video_duration_ms?: number | null
+          video_path?: string | null
+          video_poster_path?: string | null
         }
         Relationships: [
           {
@@ -4175,6 +4193,9 @@ export type Database = {
           tag_slugs: string[] | null
           title: string | null
           updated_at: string | null
+          video_duration_ms: number | null
+          video_path: string | null
+          video_poster_path: string | null
         }
         Relationships: [
           {
@@ -4916,6 +4937,15 @@ export type Database = {
         Returns: undefined
       }
       assert_onboarded: { Args: never; Returns: string }
+      assert_post_video_input: {
+        Args: {
+          p_user_id: string
+          p_video_duration_ms: number
+          p_video_path: string
+          p_video_poster_path: string
+        }
+        Returns: undefined
+      }
       assert_premium_project_creation_entitlement: {
         Args: { p_user_id: string }
         Returns: undefined
@@ -4926,6 +4956,10 @@ export type Database = {
       }
       assert_project_assignments_allowed: {
         Args: { p_project_id: string }
+        Returns: undefined
+      }
+      assert_request_media_draft_path: {
+        Args: { p_path: string; p_user_id: string }
         Returns: undefined
       }
       assert_responder_available_for_selection: {
@@ -5030,6 +5064,9 @@ export type Database = {
           requester_rating_count: number
           scheduled_for: string
           title: string
+          video_duration_ms: number
+          video_path: string
+          video_poster_path: string
         }[]
       }
       browse_open_projects: {
@@ -5049,6 +5086,9 @@ export type Database = {
           posted_at: string
           project_id: string
           title: string
+          video_duration_ms: number
+          video_path: string
+          video_poster_path: string
           viewer_is_creator: boolean
         }[]
       }
@@ -5073,6 +5113,9 @@ export type Database = {
           requester_rating_count: number
           scheduled_for: string
           title: string
+          video_duration_ms: number
+          video_path: string
+          video_poster_path: string
         }[]
       }
       browse_project: {
@@ -5139,6 +5182,9 @@ export type Database = {
           scheduled_for: string
           tag_slugs: string[]
           title: string
+          video_duration_ms: number
+          video_path: string
+          video_poster_path: string
         }[]
       }
       bucket_distance_m: { Args: { p_distance_m: number }; Returns: number }
@@ -5156,18 +5202,8 @@ export type Database = {
         Args: { p_proposal_id: string }
         Returns: undefined
       }
-      cancel_request:
-        | { Args: { p_request_id: string }; Returns: undefined }
-        | {
-            Args: { p_reason?: string; p_request_id: string }
-            Returns: undefined
-          }
-      cancel_service:
-        | { Args: { p_request_id: string }; Returns: undefined }
-        | {
-            Args: { p_reason?: string; p_request_id: string }
-            Returns: undefined
-          }
+      cancel_request: { Args: { p_request_id: string }; Returns: undefined }
+      cancel_service: { Args: { p_request_id: string }; Returns: undefined }
       cast_project_vote_ballot: {
         Args: { p_proposal_id: string; p_vote: boolean }
         Returns: undefined
@@ -5360,6 +5396,9 @@ export type Database = {
           p_min_funding_target_major?: number
           p_tag_ids?: string[]
           p_title: string
+          p_video_duration_ms?: number
+          p_video_path?: string
+          p_video_poster_path?: string
         }
         Returns: string
       }
@@ -5410,6 +5449,9 @@ export type Database = {
               p_source_request_id?: string
               p_tag_ids?: string[]
               p_title: string
+              p_video_duration_ms?: number
+              p_video_path?: string
+              p_video_poster_path?: string
             }
             Returns: string
           }
@@ -5694,6 +5736,9 @@ export type Database = {
           status: Database["public"]["Enums"]["project_status"]
           tag_slugs: string[]
           title: string
+          video_duration_ms: number
+          video_path: string
+          video_poster_path: string
           viewer_is_contributor: boolean
           viewer_is_creator: boolean
           viewer_may_contribute: boolean
@@ -6370,6 +6415,9 @@ export type Database = {
           response_status: Database["public"]["Enums"]["response_status"]
           scheduled_for: string
           title: string
+          video_duration_ms: number
+          video_path: string
+          video_poster_path: string
         }[]
       }
       new_message_notification_body: {
@@ -6792,6 +6840,10 @@ export type Database = {
         Returns: boolean
       }
       request_lifetime_interval: { Args: never; Returns: string }
+      request_listing_media_paths_match: {
+        Args: { p_name: string }
+        Returns: boolean
+      }
       request_media_visible_to_party: {
         Args: { p_name: string; p_user_id: string }
         Returns: boolean
@@ -6995,6 +7047,9 @@ export type Database = {
           requester_rating_count: number
           scheduled_for: string
           title: string
+          video_duration_ms: number
+          video_path: string
+          video_poster_path: string
         }[]
       }
       search_tags: {
@@ -7164,6 +7219,9 @@ export type Database = {
           p_project_id: string
           p_tag_ids?: string[]
           p_title: string
+          p_video_duration_ms?: number
+          p_video_path?: string
+          p_video_poster_path?: string
         }
         Returns: undefined
       }
@@ -7179,6 +7237,9 @@ export type Database = {
           p_scheduled_for?: string
           p_tag_ids?: string[]
           p_title: string
+          p_video_duration_ms?: number
+          p_video_path?: string
+          p_video_poster_path?: string
         }
         Returns: undefined
       }

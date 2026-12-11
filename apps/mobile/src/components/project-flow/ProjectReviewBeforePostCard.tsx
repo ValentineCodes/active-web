@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { Ionicons } from '@expo/vector-icons';
 
 import { TagPill } from '@/components/request-flow/TagPill';
@@ -18,9 +19,27 @@ type ProjectReviewBeforePostCardProps = {
   locationLabel: string;
   tagNames: string[];
   previewUri?: string | null;
+  videoPreviewUri?: string | null;
   onRemovePhoto?: () => void;
   removePhotoDisabled?: boolean;
 };
+
+function ReviewVideoPreview({ uri }: { uri: string }) {
+  const player = useVideoPlayer(uri, (instance) => {
+    instance.loop = true;
+    instance.muted = true;
+    instance.play();
+  });
+
+  return (
+    <VideoView
+      player={player}
+      nativeControls
+      contentFit="cover"
+      style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: '#000' }}
+    />
+  );
+}
 
 export function ProjectReviewBeforePostCard({
   title,
@@ -33,6 +52,7 @@ export function ProjectReviewBeforePostCard({
   locationLabel,
   tagNames,
   previewUri,
+  videoPreviewUri,
   onRemovePhoto,
   removePhotoDisabled,
 }: ProjectReviewBeforePostCardProps) {
@@ -64,6 +84,7 @@ export function ProjectReviewBeforePostCard({
           ) : null}
         </View>
       ) : null}
+      {videoPreviewUri ? <ReviewVideoPreview uri={videoPreviewUri} /> : null}
       <Text className="text-xl font-bold text-ink" numberOfLines={1}>
         {title}
       </Text>

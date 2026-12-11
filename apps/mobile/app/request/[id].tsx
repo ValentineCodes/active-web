@@ -24,7 +24,7 @@ import {
 } from '@/components/request-flow/ExtendResponseDeadlineSheet';
 import { InsufficientWalletSheet } from '@/components/request-flow/InsufficientWalletSheet';
 import { ReportIssueModal } from '@/components/ReportIssueModal';
-import { RequestAttachmentSection } from '@/components/request-flow/RequestAttachmentSection';
+import { RequestPostMediaSection } from '@/components/request-flow/RequestPostMediaSection';
 import { RequestCallout } from '@/components/request-flow/RequestCallout';
 import { RequestCompletionCard } from '@/components/request-flow/RequestCompletionCard';
 import { RequestFlowHeader } from '@/components/request-flow/RequestFlowHeader';
@@ -600,7 +600,10 @@ export default function RequestDetailScreen() {
 
         <RequestTitleSection title={data.title} description={data.description} />
 
-        <RequestAttachmentSection attachmentPath={data.attachment_path} />
+        <RequestPostMediaSection
+          attachmentPath={data.attachment_path}
+          videoPath={data.video_path}
+        />
 
         {amount ? (
           <RequestOfferWhenCard

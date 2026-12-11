@@ -21,6 +21,9 @@ export type PublicRequest = Nullable<
   | 'requester_completion_percent'
   | 'requester_identity_verified'
   | 'attachment_path'
+  | 'video_path'
+  | 'video_poster_path'
+  | 'video_duration_ms'
   | 'posted_at'
 >;
 
@@ -36,6 +39,9 @@ export type BrowseRequestDetail = Nullable<
   | 'requester_completion_percent'
   | 'requester_identity_verified'
   | 'attachment_path'
+  | 'video_path'
+  | 'video_poster_path'
+  | 'video_duration_ms'
 >;
 
 function roundCoordinate(value: number) {
@@ -63,6 +69,9 @@ export function publicRequestToBrowseDetail(row: PublicRequest): BrowseRequestDe
     requester_completion_percent: row.requester_completion_percent,
     requester_identity_verified: row.requester_identity_verified,
     attachment_path: row.attachment_path,
+    video_path: row.video_path,
+    video_poster_path: row.video_poster_path,
+    video_duration_ms: row.video_duration_ms,
     tag_slugs: [],
     respond_allowed: true,
   };

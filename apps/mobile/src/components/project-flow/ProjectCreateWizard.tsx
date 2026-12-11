@@ -54,6 +54,11 @@ import {
   takeRequestPhoto,
   uploadRequestPhoto,
 } from '@/features/requests/request-media';
+import {
+  pickRequestPostVideo,
+  uploadRequestPostVideo,
+  type RequestPostVideoAsset,
+} from '@/features/requests/request-post-video';
 import type { RequestTag } from '@/features/requests/tags';
 import {
   resolveRequestTagsFromApiLabels,
@@ -342,6 +347,8 @@ export function ProjectCreateWizard({
   const [attachmentUri, setAttachmentUri] = useState<string | null>(null);
   const [attachmentMimeType, setAttachmentMimeType] = useState<string | null>(null);
   const [attachmentUploading, setAttachmentUploading] = useState(false);
+  const [videoAsset, setVideoAsset] = useState<RequestPostVideoAsset | null>(null);
+  const [videoUploading, setVideoUploading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({
     title: null as string | null,
     description: null as string | null,
@@ -458,6 +465,16 @@ export function ProjectCreateWizard({
     setAttachmentMimeType(null);
   };
 
+  const pickVideo = async (source: 'camera' | 'library') => {
+    try {
+      const asset = await pickRequestPostVideo(source);
+      if (!asset) return;
+      setVideoAsset(asset);
+    } catch (e) {
+      showAppToast(e instanceof Error ? e.message : 'Could not add a video.', 'warning');
+    }
+  };
+
   const pickAttachment = async (source: 'camera' | 'library') => {
     try {
       const result =
@@ -481,6 +498,16 @@ export function ProjectCreateWizard({
       });
     } finally {
       setAttachmentUploading(false);
+    }
+  };
+
+  const uploadVideoIfNeeded = async () => {
+    if (!videoAsset) return null;
+    setVideoUploading(true);
+    try {
+      return await uploadRequestPostVideo(userId, videoAsset);
+    } finally {
+      setVideoUploading(false);
     }
   };
 
@@ -540,6 +567,7 @@ export function ProjectCreateWizard({
 
     try {
       const uploadedPath = await uploadAttachmentIfNeeded();
+      const uploadedVideo = await uploadVideoIfNeeded();
       const attachmentPath =
         uploadedPath ??
         (attachmentUri
@@ -556,6 +584,9 @@ export function ProjectCreateWizard({
         fundingVisibility: visibility,
         tags,
         attachmentPath,
+        videoPath: uploadedVideo?.videoPath ?? (isEdit && !videoAsset ? undefined : null),
+        videoPosterPath: uploadedVideo?.posterPath ?? undefined,
+        videoDurationMs: uploadedVideo?.durationMs ?? undefined,
         latitude: _postPosition.latitude,
         longitude: _postPosition.longitude,
         locationLabel,
@@ -697,6 +728,7 @@ export function ProjectCreateWizard({
     update.isPending ||
     startTrial.isPending ||
     attachmentUploading ||
+    videoUploading ||
     locationModalLoading;
   const visibilityLabel = visibility === 'invite_only' ? 'Private' : 'Public';
   const deadlineLabel = expirySummaryLabel(
@@ -964,6 +996,25 @@ export function ProjectCreateWizard({
                 </View>
               </View>
 
+              <View className="gap-3">
+                <Text className="text-xl font-bold leading-7 text-ink">Add a short video?</Text>
+                <Text className="text-base text-muted">Optional. Up to 10 seconds of context.</Text>
+                <View className="flex-row gap-3">
+                  <PhotoSourceButton
+                    icon="videocam-outline"
+                    label="Record video"
+                    disabled={posting}
+                    onPress={() => void pickVideo('camera')}
+                  />
+                  <PhotoSourceButton
+                    icon="play-circle-outline"
+                    label="Choose video"
+                    disabled={posting}
+                    onPress={() => void pickVideo('library')}
+                  />
+                </View>
+              </View>
+
               {parsedBudget !== null && parsedMinTarget !== null && parsedMinContribution !== null ? (
                 <ProjectReviewBeforePostCard
                   title={trimmedTitle}
@@ -976,6 +1027,7 @@ export function ProjectCreateWizard({
                   locationLabel={reviewLocation}
                   tagNames={tags.map((t) => t.name)}
                   previewUri={attachmentUri ?? savedAttachmentUrl.data ?? null}
+                  videoPreviewUri={videoAsset?.uri ?? null}
                   onRemovePhoto={clearAttachment}
                   removePhotoDisabled={posting}
                 />

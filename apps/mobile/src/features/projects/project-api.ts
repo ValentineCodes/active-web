@@ -54,6 +54,9 @@ export function useCreateProject() {
       fundingVisibility: FundingVisibility;
       tags: RequestTag[];
       attachmentPath?: string | null;
+      videoPath?: string | null;
+      videoPosterPath?: string | null;
+      videoDurationMs?: number | null;
       latitude: number;
       longitude: number;
       locationLabel: string;
@@ -87,6 +90,9 @@ export function useCreateProject() {
         p_funding_visibility: input.fundingVisibility,
         p_tag_ids: tagIds,
         p_attachment_path: input.attachmentPath || undefined,
+        p_video_path: input.videoPath || undefined,
+        p_video_poster_path: input.videoPosterPath || undefined,
+        p_video_duration_ms: input.videoDurationMs ?? undefined,
         p_latitude: input.latitude,
         p_longitude: input.longitude,
         p_location_label: input.locationLabel.trim(),
@@ -128,6 +134,9 @@ export function useUpdateProject(projectId: string) {
       fundingVisibility: FundingVisibility;
       tags: RequestTag[];
       attachmentPath?: string | null;
+      videoPath?: string | null;
+      videoPosterPath?: string | null;
+      videoDurationMs?: number | null;
       latitude: number;
       longitude: number;
       locationLabel: string;
@@ -163,6 +172,13 @@ export function useUpdateProject(projectId: string) {
         p_tag_ids: tagIds,
         ...(input.attachmentPath !== undefined
           ? { p_attachment_path: input.attachmentPath ?? '' }
+          : {}),
+        ...(input.videoPath !== undefined ? { p_video_path: input.videoPath ?? '' } : {}),
+        ...(input.videoPosterPath !== undefined
+          ? { p_video_poster_path: input.videoPosterPath ?? undefined }
+          : {}),
+        ...(input.videoDurationMs !== undefined
+          ? { p_video_duration_ms: input.videoDurationMs ?? undefined }
           : {}),
         p_latitude: input.latitude,
         p_longitude: input.longitude,

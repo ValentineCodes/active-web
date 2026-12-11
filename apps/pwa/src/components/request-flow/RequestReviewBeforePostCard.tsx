@@ -1,6 +1,7 @@
 'use client';
 
 import { WizardPhotoPreview } from '@/components/create-flow/wizard-chrome';
+import { RequestPostVideoPreview } from '@/components/request-flow/RequestPostVideoPreview';
 import { RequestTagsLine } from '@/components/request-flow/RequestTagsLine';
 
 export function RequestReviewBeforePostCard({
@@ -11,8 +12,12 @@ export function RequestReviewBeforePostCard({
   locationLabel,
   tagSlugs,
   previewUri,
+  videoPreviewUri,
+  videoPosterPreviewUri,
   onRemovePhoto,
+  onRemoveVideo,
   removePhotoDisabled,
+  removeVideoDisabled,
   reviewHeading = 'Review before posting',
 }: {
   title: string;
@@ -22,8 +27,12 @@ export function RequestReviewBeforePostCard({
   locationLabel: string;
   tagSlugs: string[];
   previewUri?: string | null;
+  videoPreviewUri?: string | null;
+  videoPosterPreviewUri?: string | null;
   onRemovePhoto?: () => void;
+  onRemoveVideo?: () => void;
   removePhotoDisabled?: boolean;
+  removeVideoDisabled?: boolean;
   reviewHeading?: string;
 }) {
   return (
@@ -35,6 +44,14 @@ export function RequestReviewBeforePostCard({
           alt="Selected request photo"
           onRemove={onRemovePhoto}
           removeDisabled={removePhotoDisabled}
+        />
+      ) : null}
+      {videoPreviewUri ? (
+        <RequestPostVideoPreview
+          uri={videoPreviewUri}
+          posterUri={videoPosterPreviewUri}
+          onRemove={onRemoveVideo}
+          removeDisabled={removeVideoDisabled}
         />
       ) : null}
       <p className="truncate text-xl font-bold text-ink">{title}</p>

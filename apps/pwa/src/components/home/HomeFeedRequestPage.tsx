@@ -16,6 +16,7 @@ import {
   formatMoney,
   formatWhenHome,
 } from '@/lib/format';
+import { HomeFeedVideoBackground } from '@/components/home/HomeFeedVideoBackground';
 import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -44,6 +45,7 @@ type Props = {
   browsePosition: Position | null;
   onRequesterPress: () => void;
   tabBarInset: number;
+  isActive?: boolean;
   onBlockedAuthor?: (authorUserId: string) => void;
 };
 
@@ -67,19 +69,22 @@ export function HomeFeedRequestPage({
   browsePosition,
   onRequesterPress,
   tabBarInset,
+  isActive = false,
   onBlockedAuthor,
 }: Props) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { resolved, colors } = useTheme();
+  const videoPath = request.video_path;
   const attachment = useRequestAttachmentUrl(request.attachment_path);
   const imageUri = attachment.data ?? null;
   const hasAttachmentPath = Boolean(request.attachment_path);
+  const hasVideo = Boolean(videoPath);
   const hasPhoto = Boolean(imageUri);
   const photoLoading = hasAttachmentPath && !hasPhoto && attachment.isPending;
-  const showAtmosphere = !hasPhoto && !photoLoading;
+  const showAtmosphere = !hasVideo && !hasPhoto && !photoLoading;
   const darkAtmosphere = showAtmosphere && resolved === 'dark';
-  const lightCopy = hasPhoto || darkAtmosphere;
+  const lightCopy = hasVideo || hasPhoto || darkAtmosphere;
 
   const title = request.title ?? 'Request';
   const description = requestOutcomeDescription(request.description);
@@ -213,13 +218,20 @@ export function HomeFeedRequestPage({
       className="relative w-full shrink-0 snap-start snap-always overflow-hidden bg-canvas"
     >
       <div className="relative h-full min-h-0 overflow-hidden bg-canvas">
-        {hasPhoto ? (
+        {hasVideo && videoPath ? (
+          <HomeFeedVideoBackground
+            videoPath={videoPath}
+            posterPath={request.video_poster_path}
+            durationMs={request.video_duration_ms}
+            isActive={isActive}
+          />
+        ) : hasPhoto ? (
           <img src={imageUri!} alt="" className="absolute inset-0 h-full w-full object-cover" />
         ) : photoLoading ? (
           <SkeletonBlock className="absolute inset-0 rounded-none" />
         ) : null}
 
-        {hasPhoto ? (
+        {hasVideo || hasPhoto ? (
           <div
             className="pointer-events-none absolute bottom-0 left-0 right-0 h-1/2"
             style={{ background: PHOTO_BOTTOM_SCRIM }}

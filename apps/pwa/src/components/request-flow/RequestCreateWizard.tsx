@@ -1,8 +1,15 @@
 'use client';
 
 import { addHours, format, set, startOfTomorrow } from 'date-fns';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import {
+  isLocalAttachmentUri,
+  StepFieldError,
+  StepTextArea,
+  WizardHeader,
+  WizardProgress,
+} from '@/components/create-flow/wizard-chrome';
 import { KeyboardStickyFooter } from '@/components/layout/KeyboardStickyFooter';
 import { RequestLocationModal } from '@/components/RequestLocationModal';
 import { MilestonePlanEditor } from '@/components/request-flow/MilestonePlanEditor';
@@ -15,7 +22,7 @@ import { Screen } from '@/components/ui/Screen';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons, type IonIconName } from '@/components/ui/ion-icons';
 import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
-import { InlineError } from '@/components/ui/StateView';
+import { InlineError, LoadingState } from '@/components/ui/StateView';
 import { CREATE_TITLE_LIMITS, DESCRIPTION_LIMITS, MARKET, REQUEST_REQUIRES_FUNDING } from '@/config/index';
 import {
   savedLocationPosition,
@@ -30,6 +37,21 @@ import {
   takeRequestPhoto,
   uploadRequestPhoto,
 } from '@/features/requests/request-media';
+import { LiveRequestPostVideoCapture } from '@/components/request-flow/LiveRequestPostVideoCapture';
+import { RequestPostMediaActions } from '@/components/request-flow/RequestPostMediaActions';
+import { RequestPostSubmitOverlay } from '@/components/request-flow/RequestPostSubmitOverlay';
+import {
+  POST_SUBMIT_OVERLAY_IDLE,
+  postingPhaseLabel,
+  type PostSubmitOverlayModel,
+} from '@/features/requests/post-submit-overlay';
+import {
+  canUseLivePostVideoRecorder,
+  chooseRequestPostVideoFromLibrary,
+  recordRequestPostVideo,
+  uploadRequestPostVideo,
+  type RequestPostVideoAsset,
+} from '@/features/requests/request-post-video';
 import {
   defaultMilestoneDraftItems,
   milestoneDraftsAllocatedMajor,
@@ -38,8 +60,14 @@ import {
   type PaymentStructure,
 } from '@/features/requests/milestones';
 import { resolveRequestExpiresAtIso } from '@/features/requests/request-expiry';
-import { useCreateRequest } from '@/features/requests/requester-api';
-import { MAX_REQUEST_TAGS, type RequestTag } from '@/features/requests/tags';
+import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
+import { useCreateRequest, useMyRequest, useUpdateRequest } from '@/features/requests/requester-api';
+import {
+  MAX_REQUEST_TAGS,
+  resolveRequestTagsFromApiLabels,
+  useTagCatalogue,
+  type RequestTag,
+} from '@/features/requests/tags';
 import { useMyWallet } from '@/features/wallet/api';
 import {
   positionErrorMessage,
@@ -83,34 +111,6 @@ function toTimeInputValue(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function PhotoSourceButton({
-  icon,
-  label,
-  onClick,
-  disabled,
-}: {
-  icon: IonIconName;
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  const colors = useColors();
-
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="flex flex-1 flex-col items-center gap-3 rounded-2xl bg-surface px-4 py-6 active:opacity-90 disabled:opacity-50"
-    >
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-active/15">
-        <IonIcon icon={ionIcons[icon]} size={24} color={colors.active} />
-      </span>
-      <span className="text-base font-semibold text-ink">{label}</span>
-    </button>
-  );
-}
 
 function LaterScheduleEditor({
   laterAt,
@@ -177,86 +177,6 @@ function LaterScheduleEditor({
   );
 }
 
-function isLocalAttachmentUri(uri: string) {
-  return uri.startsWith('blob:') || uri.startsWith('data:');
-}
-
-function WizardProgress({ step, stepCount }: { step: number; stepCount: number }) {
-  const progress = ((step + 1) / stepCount) * 100;
-  return (
-    <div className="mx-5 h-1 overflow-hidden rounded-full bg-surface">
-      <div className="h-full rounded-full bg-active transition-[width] duration-200" style={{ width: `${progress}%` }} />
-    </div>
-  );
-}
-
-function WizardHeader({
-  step,
-  stepCount,
-  onClose,
-  onBack,
-}: {
-  step: number;
-  stepCount: number;
-  onClose: () => void;
-  onBack?: () => void;
-}) {
-  return (
-    <header className="flex shrink-0 flex-row items-center gap-2 px-4 py-3">
-      {onBack ? (
-        <IconButton icon="chevron-back" variant="surface" accessibilityLabel="Go back" onClick={onBack} />
-      ) : (
-        <IconButton icon="close" variant="surface" accessibilityLabel="Close" onClick={onClose} />
-      )}
-      <h1 className="min-w-0 flex-1 truncate text-xl font-bold text-ink">New request</h1>
-      <span className="min-w-10 text-right text-sm font-medium text-subtle">
-        {step + 1} / {stepCount}
-      </span>
-    </header>
-  );
-}
-
-function StepTextArea({
-  value,
-  onChange,
-  placeholder,
-  maxLength,
-  minHeight,
-  textClassName,
-  inputRef,
-  autoFocus,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-  maxLength: number;
-  minHeight: number;
-  textClassName: string;
-  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
-  autoFocus?: boolean;
-}) {
-  return (
-    <textarea
-      ref={inputRef}
-      autoFocus={autoFocus}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      maxLength={maxLength}
-      rows={4}
-      className={cn(
-        'w-full resize-none rounded-2xl bg-surface px-4 py-4 text-ink outline-none placeholder:text-subtle',
-        textClassName,
-      )}
-      style={{ minHeight }}
-    />
-  );
-}
-
-function StepFieldError({ message }: { message: string }) {
-  return <p className="text-sm text-danger">{message}</p>;
-}
-
 function titleValidationMessage(title: string): string | null {
   const trimmed = title.trim();
   if (trimmed.length > CREATE_TITLE_LIMITS.max) {
@@ -314,12 +234,19 @@ function WhenPill({
 export function RequestCreateWizard({
   onClose,
   onSuccess,
+  editRequestId,
 }: {
   onClose: () => void;
   onSuccess: (href: string) => void;
+  editRequestId?: string;
 }) {
+  const isEdit = Boolean(editRequestId);
   const userId = useUserId();
   const create = useCreateRequest();
+  const update = useUpdateRequest(editRequestId ?? '');
+  const existing = useMyRequest(editRequestId ?? '');
+  const tagsQuery = useTagCatalogue();
+  const seededEditRef = useRef(false);
   const wallet = useMyWallet();
   const savedLocations = useMySavedLocations();
   const touchSavedLocation = useTouchSavedLocation();
@@ -348,10 +275,15 @@ export function RequestCreateWizard({
   const [attachmentUri, setAttachmentUri] = useState<string | null>(null);
   const [attachmentMimeType, setAttachmentMimeType] = useState<string | null>(null);
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
-  const [attachmentUploading, setAttachmentUploading] = useState(false);
+  const [videoAsset, setVideoAsset] = useState<RequestPostVideoAsset | null>(null);
+  const [postSubmitOverlay, setPostSubmitOverlay] =
+    useState<PostSubmitOverlayModel>(POST_SUBMIT_OVERLAY_IDLE);
+  const [storedVideoCleared, setStoredVideoCleared] = useState(false);
+  const [storedAttachmentCleared, setStoredAttachmentCleared] = useState(false);
+  const [videoRecorderOpen, setVideoRecorderOpen] = useState(false);
+  const [videoLoading, setVideoLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
-  const [locationModalLoading, setLocationModalLoading] = useState(false);
   const [locationModalError, setLocationModalError] = useState<string | null>(null);
   const [foregroundPermission, setForegroundPermission] = useState<ForegroundPermission>('undetermined');
   const [saveLocationForFuture, setSaveLocationForFuture] = useState(true);
@@ -359,6 +291,52 @@ export function RequestCreateWizard({
   const titleInputRef = useRef<HTMLTextAreaElement>(null);
   const descriptionInputRef = useRef<HTMLTextAreaElement>(null);
   const amountInputRef = useRef<HTMLInputElement>(null);
+
+  const savedAttachmentUrl = useRequestAttachmentUrl(
+    isEdit && !attachmentUri && !storedAttachmentCleared ? existing.data?.attachment_path : null,
+  );
+  const savedVideoUrl = useRequestAttachmentUrl(
+    isEdit && !videoAsset && !storedVideoCleared ? existing.data?.video_path : null,
+  );
+  const savedVideoPosterUrl = useRequestAttachmentUrl(
+    isEdit && !videoAsset && !storedVideoCleared ? existing.data?.video_poster_path : null,
+  );
+
+  const abortWizardAndClose = useCallback(() => {
+    setPostSubmitOverlay(POST_SUBMIT_OVERLAY_IDLE);
+    setVideoRecorderOpen(false);
+    setLocationModalOpen(false);
+    setLocationModalError(null);
+    onClose();
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!isEdit || !existing.data || seededEditRef.current || !tagsQuery.data) return;
+    const row = existing.data;
+    seededEditRef.current = true;
+    setTitle(row.title ?? '');
+    setDescription(row.description ?? '');
+    if (row.offered_amount != null) {
+      setAmount(String(row.offered_amount));
+    }
+    if (row.latitude != null && row.longitude != null) {
+      setPosition({ latitude: row.latitude, longitude: row.longitude });
+    }
+    if (row.location_label) {
+      setAreaLabel(row.location_label);
+    }
+    if (row.scheduled_for) {
+      const scheduled = new Date(row.scheduled_for);
+      if (!Number.isNaN(scheduled.getTime()) && scheduled.getTime() > Date.now()) {
+        setWhenMode('later');
+        setLaterAt(scheduled);
+      }
+    }
+    const tags = resolveRequestTagsFromApiLabels(row.tag_slugs ?? [], tagsQuery.data);
+    if (tags.length > 0) {
+      setSelectedTags(tags);
+    }
+  }, [existing.data, isEdit, tagsQuery.data]);
 
   const trimmedTitle = title.trim();
   const trimmedDescription = description.trim();
@@ -498,12 +476,61 @@ export function RequestCreateWizard({
     setAttachmentUri(null);
     setAttachmentMimeType(null);
     setAttachmentFile(null);
+    if (isEdit && existing.data?.attachment_path) setStoredAttachmentCleared(true);
+  };
+
+  const clearVideo = () => {
+    if (videoAsset?.uri && isLocalAttachmentUri(videoAsset.uri)) URL.revokeObjectURL(videoAsset.uri);
+    if (videoAsset?.posterUri && isLocalAttachmentUri(videoAsset.posterUri)) {
+      URL.revokeObjectURL(videoAsset.posterUri);
+    }
+    setVideoAsset(null);
+    if (isEdit && existing.data?.video_path) setStoredVideoCleared(true);
+  };
+
+  const replaceVideoAsset = (asset: RequestPostVideoAsset) => {
+    clearAttachment();
+    if (isEdit && existing.data?.attachment_path) setStoredAttachmentCleared(true);
+    setVideoAsset((prev) => {
+      if (prev?.uri && isLocalAttachmentUri(prev.uri)) URL.revokeObjectURL(prev.uri);
+      if (prev?.posterUri && isLocalAttachmentUri(prev.posterUri)) {
+        URL.revokeObjectURL(prev.posterUri);
+      }
+      return asset;
+    });
+    setStoredVideoCleared(false);
+  };
+
+  const hasPostVideo =
+    Boolean(videoAsset) || (isEdit && Boolean(existing.data?.video_path) && !storedVideoCleared);
+  const hasPostPhoto =
+    !hasPostVideo &&
+    (Boolean(attachmentUri) ||
+      (isEdit && Boolean(existing.data?.attachment_path) && !storedAttachmentCleared));
+
+  const chooseVideo = async (source: 'camera' | 'library') => {
+    if (source === 'camera' && canUseLivePostVideoRecorder()) {
+      setVideoRecorderOpen(true);
+      return;
+    }
+    setVideoLoading(true);
+    try {
+      const asset =
+        source === 'camera' ? await recordRequestPostVideo() : await chooseRequestPostVideoFromLibrary();
+      if (!asset) return;
+      replaceVideoAsset(asset);
+    } catch (e) {
+      toast.warning(e instanceof Error ? e.message : 'Could not add a video.');
+    } finally {
+      setVideoLoading(false);
+    }
   };
 
   const choosePhoto = async (source: 'camera' | 'library') => {
     try {
       const asset = source === 'camera' ? await takeRequestPhoto() : await chooseRequestPhotoFromLibrary();
       if (!asset) return;
+      clearVideo();
       if (attachmentUri && isLocalAttachmentUri(attachmentUri)) URL.revokeObjectURL(attachmentUri);
       setAttachmentUri(asset.uri);
       setAttachmentMimeType(asset.mimeType ?? null);
@@ -513,19 +540,46 @@ export function RequestCreateWizard({
     }
   };
 
-  const uploadAttachmentIfNeeded = async (): Promise<string | null> => {
-    if (!attachmentUri || !isLocalAttachmentUri(attachmentUri)) return null;
+  const uploadVideoIfNeeded = async () => {
+    if (!videoAsset || !isLocalAttachmentUri(videoAsset.uri)) return null;
     if (!userId) throw new Error('Sign in to create a request.');
-    setAttachmentUploading(true);
-    try {
-      return await uploadRequestPhoto(userId, {
+    setPostSubmitOverlay({
+      open: true,
+      phase: 'video',
+      progressPercent: null,
+      label: 'Uploading video…',
+    });
+    return await uploadRequestPostVideo(userId, videoAsset, (percent) => {
+      setPostSubmitOverlay((prev) =>
+        prev.open && prev.phase === 'video' ? { ...prev, progressPercent: percent } : prev,
+      );
+    });
+  };
+
+  const uploadAttachmentIfNeeded = async (): Promise<string | null | undefined> => {
+    if (!attachmentUri || !isLocalAttachmentUri(attachmentUri)) {
+      return isEdit ? undefined : null;
+    }
+    if (!userId) throw new Error('Sign in to create a request.');
+    setPostSubmitOverlay({
+      open: true,
+      phase: 'photo',
+      progressPercent: null,
+      label: 'Uploading photo…',
+    });
+    return await uploadRequestPhoto(
+      userId,
+      {
         uri: attachmentUri,
         mimeType: attachmentMimeType,
         file: attachmentFile ?? undefined,
-      });
-    } finally {
-      setAttachmentUploading(false);
-    }
+      },
+      (percent) => {
+        setPostSubmitOverlay((prev) =>
+          prev.open && prev.phase === 'photo' ? { ...prev, progressPercent: percent } : prev,
+        );
+      },
+    );
   };
 
   const postWithLocation = async (postPosition: Position, locationLabel: string): Promise<boolean> => {
@@ -549,12 +603,69 @@ export function RequestCreateWizard({
 
     if (milestonePayload === null) return false;
 
+    const scheduledFor: Date | null =
+      whenMode === 'now' ? null : isFutureSchedule(laterAt) ? laterAt : null;
+
     try {
+      const uploadedPath = await uploadAttachmentIfNeeded();
+      const uploadedVideo = await uploadVideoIfNeeded();
+      setPostSubmitOverlay({
+        open: true,
+        phase: 'posting',
+        progressPercent: null,
+        label: postingPhaseLabel('request', isEdit),
+      });
+
+      if (isEdit && editRequestId) {
+        const postingVideo = Boolean(uploadedVideo ?? videoAsset);
+        const postingPhoto = Boolean(
+          uploadedPath ?? (attachmentUri && isLocalAttachmentUri(attachmentUri)),
+        );
+
+        let attachmentForRpc: string | null | undefined =
+          uploadedPath ??
+          (existing.data?.attachment_path && !storedAttachmentCleared && !postingVideo
+            ? undefined
+            : storedAttachmentCleared
+              ? ''
+              : undefined);
+        if (postingVideo) {
+          attachmentForRpc = '';
+        }
+
+        const videoForRpc = uploadedVideo
+          ? {
+              videoPath: uploadedVideo.videoPath,
+              videoPosterPath: uploadedVideo.posterPath,
+              videoDurationMs: uploadedVideo.durationMs,
+            }
+          : storedVideoCleared
+            ? { videoPath: '' as const }
+            : postingPhoto
+              ? { videoPath: '' as const }
+              : {};
+
+        await update.mutateAsync({
+          title: trimmedTitle,
+          description: trimmedDescription,
+          position: postPosition,
+          locationLabel,
+          scheduledFor,
+          offeredAmount: parsedAmount!,
+          ...(attachmentForRpc !== undefined ? { attachmentPath: attachmentForRpc } : {}),
+          ...videoForRpc,
+          tags: selectedTags,
+        });
+        toast.success('Request updated.');
+        onSuccess(`/request/${editRequestId}`);
+        return true;
+      }
+
       const expiresAtIso = await resolveRequestExpiresAtIso({
         mode: expiryMode,
         futureAt: expiryFutureAt,
       });
-      const attachmentPath = await uploadAttachmentIfNeeded();
+      const attachmentPath = uploadedPath ?? null;
       const requestId = await create.mutateAsync({
         title: trimmedTitle,
         description: trimmedDescription,
@@ -563,7 +674,10 @@ export function RequestCreateWizard({
         expiresAt: new Date(expiresAtIso),
         scheduledFor: null,
         offeredAmount: parsedAmount!,
-        attachmentPath,
+        attachmentPath: uploadedVideo ? null : attachmentPath,
+        videoPath: attachmentPath ? null : (uploadedVideo?.videoPath ?? null),
+        videoPosterPath: attachmentPath ? null : (uploadedVideo?.posterPath ?? null),
+        videoDurationMs: attachmentPath ? null : (uploadedVideo?.durationMs ?? null),
         tags: selectedTags,
         paymentStructure,
         milestones: paymentStructure === 'milestone' ? milestonePayload : undefined,
@@ -576,27 +690,23 @@ export function RequestCreateWizard({
       setError(message);
       setLocationModalError(message);
       return false;
+    } finally {
+      setPostSubmitOverlay(POST_SUBMIT_OVERLAY_IDLE);
     }
   };
 
   const finishPostWithPlace = async (postPosition: Position, locationLabel: string): Promise<boolean> => {
     setPosition(postPosition);
     setAreaLabel(locationLabel);
-    try {
-      const posted = await postWithLocation(postPosition, locationLabel);
-      if (posted) {
-        setLocationModalOpen(false);
-        setLocationModalError(null);
-      }
-      return posted;
-    } finally {
-      setLocationModalLoading(false);
+    const posted = await postWithLocation(postPosition, locationLabel);
+    if (posted) {
+      setLocationModalOpen(false);
+      setLocationModalError(null);
     }
+    return posted;
   };
 
   const selectSavedPlaceForPost = (place: SavedLocation) => {
-    if (locationModalLoading) return;
-    setLocationModalLoading(true);
     setLocationModalError(null);
     void touchSavedLocation
       .mutateAsync(place.saved_location_id)
@@ -605,14 +715,10 @@ export function RequestCreateWizard({
       )
       .catch((err: unknown) => {
         setLocationModalError(err instanceof Error ? err.message : 'Could not use this saved place.');
-        setLocationModalLoading(false);
       });
   };
 
   const shareLocationForPost = () => {
-    if (locationModalLoading) return;
-
-    setLocationModalLoading(true);
     setLocationModalError(null);
 
     // Keep geolocation call in the same turn as the button tap so the browser shows the permission prompt.
@@ -652,8 +758,6 @@ export function RequestCreateWizard({
         }
       } catch {
         setLocationModalError('Could not get your location. Try again.');
-      } finally {
-        setLocationModalLoading(false);
       }
     })();
   };
@@ -710,17 +814,30 @@ export function RequestCreateWizard({
     })();
   };
 
-  const posting =
-    create.isPending || wallet.isPending || locationModalLoading || attachmentUploading;
-  const saveDisabled = !formCoreValid || posting;
+  const submitInFlight = postSubmitOverlay.open;
+
+  if (isEdit && existing.isPending) {
+    return (
+      <Screen className="h-full min-h-[100dvh]">
+        <LoadingState />
+      </Screen>
+    );
+  }
+
+  if (isEdit && existing.isError) {
+    return (
+      <Screen className="h-full min-h-[100dvh]">
+        <InlineError error={existing.error} onRetry={() => void existing.refetch()} />
+      </Screen>
+    );
+  }
 
   const wizardFooter = (
     <div className="px-6 pb-8">
       {isLastStep ? (
         <ActiveBarButton
-          label="Post request"
-          loading={posting}
-          disabled={saveDisabled}
+          label={isEdit ? 'Save changes' : 'Post request'}
+          disabled={!formCoreValid}
           onClick={handlePostPress}
         />
       ) : (
@@ -734,9 +851,10 @@ export function RequestCreateWizard({
       <Screen className="h-full min-h-[100dvh]">
       <KeyboardStickyFooter className="min-h-0 flex-1" footer={wizardFooter}>
         <WizardHeader
+          title={isEdit ? 'Edit request' : 'New request'}
           step={step}
           stepCount={STEP_COUNT}
-          onClose={onClose}
+          onClose={abortWizardAndClose}
           onBack={step > 0 ? goBack : undefined}
         />
         <WizardProgress step={step} stepCount={STEP_COUNT} />
@@ -886,24 +1004,18 @@ export function RequestCreateWizard({
         {step === 5 ? (
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-3">
-              <h2 className="text-3xl font-bold leading-9 text-ink">Add a photo?</h2>
+              <h2 className="text-3xl font-bold leading-9 text-ink">Add a photo or video?</h2>
               <p className="text-base text-muted">
-                Optional. This will help people better understand your request
+                Optional. One photo or short video (10 seconds max)
               </p>
-              <div className="flex flex-row gap-3">
-                <PhotoSourceButton
-                  icon="camera-outline"
-                  label="Take photo"
-                  disabled={posting}
-                  onClick={() => void choosePhoto('camera')}
-                />
-                <PhotoSourceButton
-                  icon="images-outline"
-                  label="Choose gallery"
-                  disabled={posting}
-                  onClick={() => void choosePhoto('library')}
-                />
-              </div>
+              <RequestPostMediaActions
+                disabled={submitInFlight}
+                loading={videoLoading}
+                onTakePhoto={() => void choosePhoto('camera')}
+                onRecordVideo={() => void chooseVideo('camera')}
+                onChoosePhoto={() => void choosePhoto('library')}
+                onChooseVideo={() => void chooseVideo('library')}
+              />
             </div>
 
             <RequestReviewBeforePostCard
@@ -913,9 +1025,26 @@ export function RequestCreateWizard({
               whenLabel={reviewWhen}
               locationLabel={reviewLocation}
               tagSlugs={selectedTags.map((tag) => tag.name)}
-              previewUri={attachmentUri}
+              reviewHeading={isEdit ? 'Review before saving' : undefined}
+              previewUri={
+                hasPostPhoto && !hasPostVideo
+                  ? (attachmentUri ?? savedAttachmentUrl.data ?? null)
+                  : null
+              }
+              videoPreviewUri={
+                hasPostVideo && !hasPostPhoto
+                  ? (videoAsset?.uri ?? savedVideoUrl.data ?? null)
+                  : null
+              }
+              videoPosterPreviewUri={
+                hasPostVideo && !hasPostPhoto
+                  ? (videoAsset?.posterUri ?? savedVideoPosterUrl.data ?? null)
+                  : null
+              }
               onRemovePhoto={clearAttachment}
-              removePhotoDisabled={posting}
+              onRemoveVideo={clearVideo}
+              removePhotoDisabled={submitInFlight}
+              removeVideoDisabled={submitInFlight}
             />
 
             {REQUEST_REQUIRES_FUNDING && funding ? (
@@ -931,14 +1060,30 @@ export function RequestCreateWizard({
       </KeyboardStickyFooter>
       </Screen>
 
+      <RequestPostSubmitOverlay
+        open={postSubmitOverlay.open}
+        phase={postSubmitOverlay.phase}
+        progressPercent={postSubmitOverlay.progressPercent}
+        label={postSubmitOverlay.label}
+      />
+
+      {videoRecorderOpen ? (
+        <LiveRequestPostVideoCapture
+          onClose={() => setVideoRecorderOpen(false)}
+          onCaptured={(asset) => {
+            replaceVideoAsset(asset);
+            setVideoRecorderOpen(false);
+          }}
+        />
+      ) : null}
+
       <RequestLocationModal
         open={locationModalOpen}
         onClose={() => {
-          if (locationModalLoading) return;
           setLocationModalOpen(false);
           setLocationModalError(null);
         }}
-        loading={locationModalLoading}
+        loading={false}
         errorMessage={locationModalError}
         locationPermissionDenied={foregroundPermission === 'denied'}
         savedPlaces={savedLocations.data ?? []}

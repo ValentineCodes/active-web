@@ -34,6 +34,7 @@ export function HomeFeed({ searchQuery }: Props) {
   const [profilePreview, setProfilePreview] = useState<PersonProfilePreview | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [hiddenAuthorIds, setHiddenAuthorIds] = useState<Set<string>>(() => new Set());
+  const [activeIndex, setActiveIndex] = useState(0);
 
   const onBlockedAuthor = useCallback((authorUserId: string) => {
     setHiddenAuthorIds((previous) => {
@@ -78,8 +79,10 @@ export function HomeFeed({ searchQuery }: Props) {
   const onScroll = useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
       onPersistScroll(event);
-      if (pageHeight < 1 || !feed.hasNextPage || feed.isFetchingNextPage) return;
+      if (pageHeight < 1) return;
       const index = Math.round(event.currentTarget.scrollTop / pageHeight);
+      setActiveIndex(index);
+      if (!feed.hasNextPage || feed.isFetchingNextPage) return;
       if (index >= visibleRows.length - 2) feed.fetchNextPage();
     },
     [feed, onPersistScroll, pageHeight, visibleRows.length],
@@ -115,13 +118,14 @@ export function HomeFeed({ searchQuery }: Props) {
           className="h-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain bg-canvas [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           onScroll={onScroll}
         >
-          {visibleRows.map((item) => (
+          {visibleRows.map((item, index) => (
             <HomeFeedRowPage
               key={rowKey(item)}
               item={item}
               feed={feed}
               pageHeight={pageHeight}
               tabBarInset={tabBarInset}
+              isActive={index === activeIndex}
               onRequesterPress={openRequesterProfile}
               onCreatorPress={openCreatorProfile}
               onBlockedAuthor={onBlockedAuthor}
@@ -148,6 +152,7 @@ function HomeFeedRowPage({
   feed,
   pageHeight,
   tabBarInset,
+  isActive,
   onRequesterPress,
   onCreatorPress,
   onBlockedAuthor,
@@ -156,6 +161,7 @@ function HomeFeedRowPage({
   feed: ReturnType<typeof useHomeBrowseFeed>;
   pageHeight: number;
   tabBarInset: number;
+  isActive: boolean;
   onRequesterPress: (request: PublicRequest) => void;
   onCreatorPress: (project: PublicProject) => void;
   onBlockedAuthor: (authorUserId: string) => void;
@@ -166,6 +172,7 @@ function HomeFeedRowPage({
         project={item.project}
         pageHeight={pageHeight}
         tabBarInset={tabBarInset}
+        isActive={isActive}
         onCreatorPress={() => onCreatorPress(item.project)}
         onBlockedAuthor={onBlockedAuthor}
       />
@@ -193,6 +200,7 @@ function HomeFeedRowPage({
       browsePosition={feed.position}
       onRequesterPress={() => onRequesterPress(request)}
       tabBarInset={tabBarInset}
+      isActive={isActive}
       onBlockedAuthor={onBlockedAuthor}
     />
   );

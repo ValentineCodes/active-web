@@ -26,6 +26,9 @@ export type PublicRequest = Nullable<
   | 'requester_completion_percent'
   | 'requester_identity_verified'
   | 'attachment_path'
+  | 'video_path'
+  | 'video_poster_path'
+  | 'video_duration_ms'
   | 'posted_at'
 >;
 
@@ -41,6 +44,9 @@ export type BrowseRequestDetail = Nullable<
   | 'requester_completion_percent'
   | 'requester_identity_verified'
   | 'attachment_path'
+  | 'video_path'
+  | 'video_poster_path'
+  | 'video_duration_ms'
 >;
 
 function roundCoordinate(value: number) {
@@ -68,6 +74,9 @@ export function publicRequestToBrowseDetail(row: PublicRequest): BrowseRequestDe
     requester_completion_percent: row.requester_completion_percent,
     requester_identity_verified: row.requester_identity_verified,
     attachment_path: row.attachment_path,
+    video_path: row.video_path,
+    video_poster_path: row.video_poster_path,
+    video_duration_ms: row.video_duration_ms,
     tag_slugs: [],
     respond_allowed: true,
   };
@@ -95,7 +104,7 @@ export function useBrowseRequestPreview(requestId: string) {
   });
 }
 
-async function fetchBrowseRequestAtReference(requestId: string) {
+export async function fetchBrowseRequestAtReference(requestId: string) {
   const { latitude, longitude } = MARKET.guestBrowseReference;
   const { data, error } = await supabase.rpc('browse_request', {
     p_request_id: requestId,
@@ -294,6 +303,20 @@ export function useSearchRequestsInfinite(query: string, position: Position | nu
       return data ?? [];
     },
     getNextPageParam: (lastPage, _pages, pageParam) => nextBrowseOffset(lastPage, pageParam),
+  });
+}
+
+/** Fallback when device location is unavailable — still loads public request detail for viewing. */
+export function useBrowseRequestAtReference(
+  requestId: string,
+  options?: { enabled?: boolean },
+) {
+  const id = requestId.trim();
+  return useQuery({
+    queryKey: queryKeys.browseRequestReference(id),
+    enabled: (options?.enabled ?? true) && id.length > 0,
+    staleTime: 15_000,
+    queryFn: () => fetchBrowseRequestAtReference(id),
   });
 }
 

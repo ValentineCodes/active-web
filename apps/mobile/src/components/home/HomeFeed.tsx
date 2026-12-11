@@ -51,6 +51,7 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
   const listRef = useRef<FlatList<HomeBrowseFeedRow>>(null);
   const [feedProfile, setFeedProfile] = useState<FeedPersonProfile | null>(null);
   const [hiddenAuthorIds, setHiddenAuthorIds] = useState<Set<string>>(() => new Set());
+  const [activeIndex, setActiveIndex] = useState(0);
 
   const onBlockedAuthor = useCallback((authorUserId: string) => {
     setHiddenAuthorIds((previous) => {
@@ -103,8 +104,9 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
   }, []);
 
   const renderItem = useCallback(
-    ({ item }: { item: HomeBrowseFeedRow }) => {
+    ({ item, index }: { item: HomeBrowseFeedRow; index: number }) => {
       if (pageHeight < 1) return null;
+      const isActive = index === activeIndex;
 
       if (item.kind === 'project') {
         return (
@@ -112,6 +114,7 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
             project={item.project}
             pageHeight={pageHeight}
             tabBarInset={tabBarInset}
+            isActive={isActive}
             onCreatorPress={() => openCreatorProfile(item.project)}
             onBlockedAuthor={onBlockedAuthor}
           />
@@ -135,6 +138,7 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
           proximityLabel={proximityLabelForRequest(request, isOwnRequest)}
           isOwnRequest={isOwnRequest}
           waiting={Boolean(waiting)}
+          isActive={isActive}
           onOpen={() => openRequest(request, feed.position)}
           onRequesterPress={() => openRequesterProfile(request)}
           onBlockedAuthor={onBlockedAuthor}
@@ -142,6 +146,7 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
       );
     },
     [
+      activeIndex,
       feed.myResponses,
       feed.ownOpenRequestIds,
       feed.position,
@@ -173,8 +178,10 @@ export function HomeFeed({ searchQuery }: HomeFeedProps) {
 
   const onMomentumScrollEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      if (pageHeight < 1 || !feed.hasNextPage || feed.isFetchingNextPage) return;
+      if (pageHeight < 1) return;
       const index = Math.round(event.nativeEvent.contentOffset.y / pageHeight);
+      setActiveIndex(index);
+      if (!feed.hasNextPage || feed.isFetchingNextPage) return;
       if (index >= visibleRows.length - 2) {
         feed.fetchNextPage();
       }

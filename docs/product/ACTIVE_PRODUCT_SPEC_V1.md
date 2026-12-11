@@ -85,6 +85,7 @@ High-level flow (server-enforced via SECURITY DEFINER RPCs):
 | Offer       | Required positive amount                              | **IMPLEMENTED** — `REQUEST_REQUIRES_FUNDING = true` in config                                                                                                       |
 | Tags        | Optional, **max 3**, predefined catalogue only        | **IMPLEMENTED** — `MAX_REQUEST_TAGS = 3`, `search_tags`, `tags` table; no custom tags                                                                               |
 | Image       | Optional                                              | **IMPLEMENTED** — `request-media` storage, `p_attachment_path` on create                                                                                            |
+| Video       | Optional, **≤10s** per post (independent of photo)    | **IMPLEMENTED** — `video_path`, `video_poster_path`, `video_duration_ms` on requests/projects; `REQUEST_POST_VIDEO` client limits; home feed autoplay (active card)   |
 | Location    | Required to **publish**; not at app launch/onboarding | **IMPLEMENTED** — location collected in create flow before RPC; `create_request` calls `assert_coordinates`. Onboarding does not require location (**IMPLEMENTED**) |
 
 Tags must remain **predefined and searchable**. **Do not** add custom tags or ML inference.

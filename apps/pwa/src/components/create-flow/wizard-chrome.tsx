@@ -1,7 +1,8 @@
 'use client';
 
-import { useLayoutEffect, type RefObject } from 'react';
+import { useLayoutEffect, useState, type RefObject } from 'react';
 
+import { MediaViewer } from '@/components/media/MediaViewer';
 import { IconButton } from '@/components/ui/IconButton';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons, type IonIconName } from '@/components/ui/ion-icons';
@@ -34,7 +35,9 @@ export function WizardHeader({
   onBack?: () => void;
 }) {
   return (
-    <header className="flex shrink-0 flex-row items-center gap-2 px-4 py-3">
+    <header
+      className="relative z-[140] flex shrink-0 flex-row items-center gap-2 bg-canvas px-4 py-3"
+    >
       {onBack ? (
         <IconButton icon="chevron-back" variant="surface" accessibilityLabel="Go back" onClick={onBack} />
       ) : (
@@ -184,6 +187,29 @@ export function useWizardStepFocus(
   }, [focusStep, ref, startDelayMs, step]);
 }
 
+export function WizardMediaRemoveButton({
+  accessibilityLabel,
+  onClick,
+  disabled,
+}: {
+  accessibilityLabel: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <button
+      type="button"
+      aria-label={accessibilityLabel}
+      disabled={disabled}
+      onClick={onClick}
+      className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-canvas/95 shadow-sm ring-1 ring-hairline active:opacity-90 disabled:opacity-50 dark:bg-elevated/95"
+    >
+      <IonIcon icon={ionIcons.close} size={22} color={colors.ink} />
+    </button>
+  );
+}
+
 export function WizardPhotoPreview({
   uri,
   alt,
@@ -195,23 +221,45 @@ export function WizardPhotoPreview({
   onRemove?: () => void;
   removeDisabled?: boolean;
 }) {
-  const colors = useColors();
-  if (!isLocalAttachmentUri(uri)) return null;
+  const [viewerOpen, setViewerOpen] = useState(false);
+
   return (
-    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-surface">
-      <img src={uri} alt={alt} className="absolute inset-0 h-full w-full object-cover" />
-      {onRemove ? (
+    <>
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-surface">
+        <img
+          src={uri}
+          alt={alt}
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        />
         <button
           type="button"
-          aria-label="Remove photo"
-          disabled={removeDisabled}
-          onClick={onRemove}
-          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-canvas/95 shadow-sm active:opacity-90 disabled:opacity-50"
-        >
-          <IonIcon icon={ionIcons['close-circle-outline']} size={28} color={colors.ink} />
-        </button>
+          aria-label={`View ${alt}`}
+          className="absolute inset-0 z-[2] active:opacity-95"
+          onClick={() => setViewerOpen(true)}
+        />
+        {onRemove ? (
+          <WizardMediaRemoveButton
+            accessibilityLabel="Remove photo"
+            disabled={removeDisabled}
+            onClick={onRemove}
+          />
+        ) : null}
+      </div>
+      {viewerOpen ? (
+        <MediaViewer
+          items={[
+            {
+              path: '',
+              kind: 'photo',
+              uri,
+              accessibilityLabel: alt,
+            },
+          ]}
+          initialIndex={0}
+          onClose={() => setViewerOpen(false)}
+        />
       ) : null}
-    </div>
+    </>
   );
 }
 

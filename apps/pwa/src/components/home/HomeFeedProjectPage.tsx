@@ -11,6 +11,7 @@ import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-
 import { requestOutcomeDescription } from '@/features/requests/outcome';
 import { MARKET } from '@/config';
 import { formatAgo, formatCoarseLocationLabel, formatMoney, formatWhenHome } from '@/lib/format';
+import { HomeFeedVideoBackground } from '@/components/home/HomeFeedVideoBackground';
 import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -34,6 +35,7 @@ type Props = {
   project: PublicProject;
   pageHeight: number;
   tabBarInset: number;
+  isActive?: boolean;
   onCreatorPress: () => void;
   onBlockedAuthor?: (authorUserId: string) => void;
 };
@@ -47,19 +49,22 @@ export function HomeFeedProjectPage({
   project,
   pageHeight,
   tabBarInset,
+  isActive = false,
   onCreatorPress,
   onBlockedAuthor,
 }: Props) {
   const router = useRouter();
   const { resolved, colors } = useTheme();
+  const videoPath = project.video_path;
   const attachment = useRequestAttachmentUrl(project.attachment_path);
   const imageUri = attachment.data ?? null;
   const hasAttachmentPath = Boolean(project.attachment_path);
+  const hasVideo = Boolean(videoPath);
   const hasPhoto = Boolean(imageUri);
   const photoLoading = hasAttachmentPath && !hasPhoto && attachment.isPending;
-  const showAtmosphere = !hasPhoto && !photoLoading;
+  const showAtmosphere = !hasVideo && !hasPhoto && !photoLoading;
   const darkAtmosphere = showAtmosphere && resolved === 'dark';
-  const lightCopy = hasPhoto || darkAtmosphere;
+  const lightCopy = hasVideo || hasPhoto || darkAtmosphere;
 
   const title = project.title ?? 'Project';
   const description = requestOutcomeDescription(project.description);
@@ -151,6 +156,12 @@ export function HomeFeedProjectPage({
             }}
             aria-hidden
           />
+          <div
+            className="pointer-events-none absolute left-5 z-[2] flex flex-row items-center gap-2"
+            style={{ top: '29%' }}
+          >
+            <OpenProjectLabel dark={darkAtmosphere} />
+          </div>
           <button
             type="button"
             aria-label={`View project: ${title}`}
@@ -186,13 +197,20 @@ export function HomeFeedProjectPage({
       className="relative w-full shrink-0 snap-start snap-always overflow-hidden bg-canvas"
     >
       <div className="relative h-full min-h-0 overflow-hidden bg-canvas">
-        {hasPhoto ? (
+        {hasVideo && videoPath ? (
+          <HomeFeedVideoBackground
+            videoPath={videoPath}
+            posterPath={project.video_poster_path}
+            durationMs={project.video_duration_ms}
+            isActive={isActive}
+          />
+        ) : hasPhoto ? (
           <img src={imageUri!} alt="" className="absolute inset-0 h-full w-full object-cover" />
         ) : photoLoading ? (
           <SkeletonBlock className="absolute inset-0 rounded-none" />
         ) : null}
 
-        {hasPhoto ? (
+        {hasVideo || hasPhoto ? (
           <div
             className="pointer-events-none absolute bottom-0 left-0 right-0 h-1/2"
             style={{ background: PHOTO_BOTTOM_SCRIM }}
@@ -313,6 +331,27 @@ function glowColor(hex: string, alpha: number) {
     .toString(16)
     .padStart(2, '0');
   return `${hex}${a}`;
+}
+
+function OpenProjectLabel({ dark }: { dark: boolean }) {
+  return (
+    <div className="pointer-events-none flex flex-row items-center gap-2">
+      <span
+        className="h-1.5 w-1.5 rounded-full"
+        style={{ backgroundColor: dark ? DARK_GLOW_GREEN : LIGHT_GLOW_GREEN }}
+      />
+      <span
+        className="font-bold uppercase"
+        style={{
+          fontSize: 12,
+          letterSpacing: 2,
+          color: dark ? 'rgba(255,255,255,0.35)' : 'rgba(17,24,18,0.4)',
+        }}
+      >
+        Open project
+      </span>
+    </div>
+  );
 }
 
 function TextProjectGlow({ dark }: { dark: boolean }) {

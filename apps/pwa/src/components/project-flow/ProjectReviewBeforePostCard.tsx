@@ -1,6 +1,7 @@
 'use client';
 
 import { WizardPhotoPreview } from '@/components/create-flow/wizard-chrome';
+import { RequestPostVideoPreview } from '@/components/request-flow/RequestPostVideoPreview';
 import { TagPill } from '@/components/request-flow/TagPill';
 import { formatMoney } from '@/lib/format';
 import { MARKET } from '@/config';
@@ -16,8 +17,12 @@ export function ProjectReviewBeforePostCard({
   locationLabel,
   tagNames,
   previewUri,
+  videoPreviewUri,
+  videoPosterPreviewUri,
   onRemovePhoto,
+  onRemoveVideo,
   removePhotoDisabled,
+  removeVideoDisabled,
 }: {
   title: string;
   description: string;
@@ -29,8 +34,12 @@ export function ProjectReviewBeforePostCard({
   locationLabel: string;
   tagNames: string[];
   previewUri?: string | null;
+  videoPreviewUri?: string | null;
+  videoPosterPreviewUri?: string | null;
   onRemovePhoto?: () => void;
+  onRemoveVideo?: () => void;
   removePhotoDisabled?: boolean;
+  removeVideoDisabled?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-hairline bg-elevated p-4">
@@ -41,6 +50,14 @@ export function ProjectReviewBeforePostCard({
           alt="Selected project photo"
           onRemove={onRemovePhoto}
           removeDisabled={removePhotoDisabled}
+        />
+      ) : null}
+      {videoPreviewUri ? (
+        <RequestPostVideoPreview
+          uri={videoPreviewUri}
+          posterUri={videoPosterPreviewUri}
+          onRemove={onRemoveVideo}
+          removeDisabled={removeVideoDisabled}
         />
       ) : null}
       <p className="truncate text-xl font-bold text-ink">{title}</p>

@@ -52,6 +52,7 @@ export const queryKeys = {
   projectActivity: (projectId: string) => ['project-activity', projectId] as const,
   browseRequest: (requestId: string, latitude: number | null, longitude: number | null) =>
     ['browse-request', requestId, latitude, longitude] as const,
+  browseRequestReference: (requestId: string) => ['browse-request-reference', requestId] as const,
   browseRequestPreview: (requestId: string) => ['browse-request-preview', requestId] as const,
   myResponses: ['my-responses'] as const,
   engagement: (requestId: string) => ['engagement', requestId] as const,

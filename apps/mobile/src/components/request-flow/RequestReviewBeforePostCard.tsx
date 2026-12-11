@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { RequestTagsLine } from '@/components/request-flow/RequestTagsLine';
 
@@ -11,8 +12,26 @@ type RequestReviewBeforePostCardProps = {
   locationLabel: string;
   tagSlugs: string[];
   previewUri?: string | null;
+  videoPreviewUri?: string | null;
   reviewHeading?: string;
 };
+
+function ReviewVideoPreview({ uri }: { uri: string }) {
+  const player = useVideoPlayer(uri, (instance) => {
+    instance.loop = true;
+    instance.muted = true;
+    instance.play();
+  });
+
+  return (
+    <VideoView
+      player={player}
+      nativeControls
+      contentFit="cover"
+      style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: '#000' }}
+    />
+  );
+}
 
 export function RequestReviewBeforePostCard({
   title,
@@ -22,6 +41,7 @@ export function RequestReviewBeforePostCard({
   locationLabel,
   tagSlugs,
   previewUri,
+  videoPreviewUri,
   reviewHeading = 'Review before posting',
 }: RequestReviewBeforePostCardProps) {
   return (
@@ -38,6 +58,7 @@ export function RequestReviewBeforePostCard({
           style={{ aspectRatio: 4 / 3 }}
         />
       ) : null}
+      {videoPreviewUri ? <ReviewVideoPreview uri={videoPreviewUri} /> : null}
       <Text className="text-xl font-bold text-ink" numberOfLines={1}>
         {title}
       </Text>

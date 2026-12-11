@@ -49,7 +49,10 @@ export function RequestLocationModal({
 }) {
   const colors = useColors();
   const hasSavedPlaces = savedPlaces.length > 0;
-  const permissionBlocked = locationPermissionDenied || errorMessage?.includes('Settings');
+  const showLocationSettingsHint =
+    locationPermissionDenied ||
+    Boolean(errorMessage?.includes('Settings')) ||
+    Boolean(errorMessage?.toLowerCase().includes('browser settings'));
 
   return (
     <VaulSheet
@@ -111,24 +114,27 @@ export function RequestLocationModal({
           </button>
         ) : null}
 
+        {showLocationSettingsHint && !loading ? (
+          <div className="flex flex-row items-start gap-2.5 rounded-xl bg-surface px-3 py-2.5">
+            <IonIcon icon={ionIcons['settings-outline']} size={18} color={colors.muted} className="mt-0.5 shrink-0" />
+            <p className="flex-1 text-sm leading-5 text-muted">
+              Turn on location in browser settings, then tap Share location again.
+            </p>
+          </div>
+        ) : null}
+
         {errorMessage && !loading ? (
           <p className="text-sm leading-5 text-warning">{errorMessage}</p>
         ) : null}
 
         <div className="flex flex-col gap-3">
           <Button
-            label={
-              loading
-                ? 'Getting location…'
-                : permissionBlocked
-                  ? 'Turn on location in browser settings'
-                  : 'Share location'
-            }
+            label={loading ? 'Getting location…' : 'Share location'}
             variant="active"
             size="lg"
             loading={loading}
-            icon={permissionBlocked ? 'settings-outline' : 'navigate-outline'}
-            onClick={permissionBlocked ? onClose : onShareLocation}
+            icon="navigate-outline"
+            onClick={onShareLocation}
           />
           <Button label="Not now" variant="ghost" onClick={onClose} disabled={loading} />
         </div>

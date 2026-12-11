@@ -21,7 +21,7 @@ Scope: marketplace flows in `apps/pwa` only, using existing Supabase contracts. 
 | 7 | Requester accept / decline | **Partial** | `accept_response`, `decline_response`, pre-handshake chat. No extend-deadline UI; accept may fail without wallet top-up UI. |
 | 8 | Assignment / engagement | **Partial** | `/engagement/:id` via `get_engagement`; helper **Start** (`start_request`) wired. Exact location + phone post-accept. |
 | 9 | Conversations | **Partial** | Inbox, `/conversation/:id`, realtime hooks, text send. Attachments upload; limited inline preview. |
-| 10 | Media attachments | **Partial** | Request photos, chat image/video/file (browser pickers). No attachment gallery viewer. |
+| 10 | Media attachments | **Partial** | Request/project optional photo + **≤10s post video** (`REQUEST_POST_VIDEO`, `request-media`); TikTok-style muted loop on home feed for active card. Chat image/video/file. |
 | 11 | Notification inbox | **Complete** | Prior phase (`/notifications`). |
 | 12 | Completion & confirmation | **Partial** | `mark_service_complete`, `complete_request`. No completion-proof media UI. |
 | 13 | Reports / disputes | **Partial** | `report_service_problem` from engagement. No full dispute timeline / contest UI. |
@@ -35,6 +35,7 @@ Scope: marketplace flows in `apps/pwa` only, using existing Supabase contracts. 
 - **Profile / tags:** `list_tag_catalogue`, `confirm_avatar_capture`, profiles table
 - **Notifications:** inbox queries from prior phase
 - **Storage:** `avatars`, `request-media`, `conversation-media`
+- **Post video:** `REQUEST_POST_VIDEO` in `apps/pwa/src/config/index.ts` — max 10s / 8MB; RPC validates `video_duration_ms` ≤ 10000; browse RPCs expose `video_path` for feed playback.
 
 ## Tests run
 

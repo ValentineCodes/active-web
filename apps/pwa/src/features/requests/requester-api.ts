@@ -55,7 +55,7 @@ type Engagement = Nullable<
 >;
 
 const REQUEST_COLUMNS =
-  'request_id, title, description, scheduled_for, offered_amount, agreed_provider_amount, currency, payment_status, location_label, latitude, longitude, status, selected_user_id, source_request_id, attachment_path, tag_slugs, pending_response_count, first_response_at, is_editable, is_rated, my_rating_stars, my_rating_comment, created_at, updated_at, expires_at, accepted_at, started_at, completed_at, cancelled_at';
+  'request_id, title, description, scheduled_for, offered_amount, agreed_provider_amount, currency, payment_status, location_label, latitude, longitude, status, selected_user_id, source_request_id, attachment_path, video_path, video_poster_path, video_duration_ms, tag_slugs, pending_response_count, first_response_at, is_editable, is_rated, my_rating_stars, my_rating_comment, created_at, updated_at, expires_at, accepted_at, started_at, completed_at, cancelled_at';
 
 type MyRequest = Guaranteed<
   Database['public']['Views']['my_requests']['Row'],
@@ -275,6 +275,9 @@ export function useCreateRequest() {
       offeredAmount: number;
       sourceRequestId?: string;
       attachmentPath?: string | null;
+      videoPath?: string | null;
+      videoPosterPath?: string | null;
+      videoDurationMs?: number | null;
       tags?: RequestTag[];
       paymentStructure?: Database['public']['Enums']['payment_structure'];
       milestones?: Array<{ title: string; description: string; amount: number }>;
@@ -305,6 +308,9 @@ export function useCreateRequest() {
         p_offered_amount: input.offeredAmount,
         p_source_request_id: input.sourceRequestId,
         p_attachment_path: input.attachmentPath || undefined,
+        p_video_path: input.videoPath || undefined,
+        p_video_poster_path: input.videoPosterPath || undefined,
+        p_video_duration_ms: input.videoDurationMs ?? undefined,
         p_tag_ids: tagIds,
         ...(paymentStructure === 'milestone'
           ? { p_payment_structure: paymentStructure, p_milestones: milestones }
@@ -342,6 +348,9 @@ export function useUpdateRequest(requestId: string) {
       scheduledFor: Date | null;
       offeredAmount: number;
       attachmentPath?: string | null;
+      videoPath?: string | null;
+      videoPosterPath?: string | null;
+      videoDurationMs?: number | null;
       tags?: RequestTag[];
     }) => {
       const trimmedDescription = input.description.trim();
@@ -365,6 +374,13 @@ export function useUpdateRequest(requestId: string) {
         p_offered_amount: input.offeredAmount,
         ...(input.attachmentPath !== undefined
           ? { p_attachment_path: input.attachmentPath ?? '' }
+          : {}),
+        ...(input.videoPath !== undefined ? { p_video_path: input.videoPath ?? '' } : {}),
+        ...(input.videoPosterPath !== undefined
+          ? { p_video_poster_path: input.videoPosterPath ?? undefined }
+          : {}),
+        ...(input.videoDurationMs !== undefined
+          ? { p_video_duration_ms: input.videoDurationMs ?? undefined }
           : {}),
         p_tag_ids: tagIds,
       });
@@ -428,10 +444,9 @@ export function useCancelRequest(requestId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input?: { reason?: string | null }) => {
+    mutationFn: async () => {
       const { error } = await supabase.rpc('cancel_request', {
         p_request_id: requestId,
-        p_reason: input?.reason ?? undefined,
       });
       if (error) throw error;
     },

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image as RNImage, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -15,6 +16,7 @@ import {
   formatProximityHome,
   formatWhenHome,
 } from '@/lib/format';
+import { HomeFeedVideoBackground } from '@/components/home/HomeFeedVideoBackground';
 import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useColors, useTheme } from '@/theme';
 
@@ -27,6 +29,7 @@ type HomeFeedRequestPageProps = {
   waiting: boolean;
   onOpen: () => void;
   onRequesterPress: () => void;
+  isActive?: boolean;
   onBlockedAuthor?: (authorUserId: string) => void;
 };
 
@@ -94,18 +97,22 @@ export function HomeFeedRequestPage({
   waiting,
   onOpen,
   onRequesterPress,
+  isActive = false,
   onBlockedAuthor,
 }: HomeFeedRequestPageProps) {
   const colors = useColors();
   const { colors: themeColors, resolved } = useTheme();
+  const [videoMuted, setVideoMuted] = useState(true);
+  const videoPath = request.video_path;
   const attachment = useRequestAttachmentUrl(request.attachment_path);
   const imageUri = attachment.data ?? null;
   const hasAttachmentPath = Boolean(request.attachment_path);
+  const hasVideo = Boolean(videoPath);
   const hasPhoto = Boolean(imageUri);
   const photoLoading = hasAttachmentPath && !hasPhoto && attachment.isPending;
-  const showAtmosphere = !hasPhoto && !photoLoading;
+  const showAtmosphere = !hasVideo && !hasPhoto && !photoLoading;
   const darkAtmosphere = showAtmosphere && resolved === 'dark';
-  const lightCopy = hasPhoto || darkAtmosphere;
+  const lightCopy = hasVideo || hasPhoto || darkAtmosphere;
 
   const title = request.title ?? 'Request';
   const description = requestOutcomeDescription(request.description);
@@ -169,7 +176,15 @@ export function HomeFeedRequestPage({
             : themeColors.canvas,
         }}
       >
-        {hasPhoto ? (
+        {hasVideo && videoPath ? (
+          <HomeFeedVideoBackground
+            videoPath={videoPath}
+            posterPath={request.video_poster_path}
+            isActive={isActive}
+            muted={videoMuted}
+            onToggleMute={() => setVideoMuted((value) => !value)}
+          />
+        ) : hasPhoto ? (
           <Image
             source={{ uri: imageUri! }}
             contentFit="cover"
@@ -235,7 +250,7 @@ export function HomeFeedRequestPage({
           </>
         )}
 
-        {hasPhoto ? (
+        {hasVideo || hasPhoto ? (
           <LinearGradient
             pointerEvents="none"
             colors={[...PHOTO_BOTTOM_SCRIM]}

@@ -6,6 +6,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import {
   useBrowseRequest,
+  useBrowseRequestAtReference,
   useBrowseRequestGuestDetail,
   useBrowseRequestPreview,
   type BrowseRequestDetail,
@@ -37,8 +38,17 @@ type MyResponse = Nullable<
   | 'requester_completion_percent'
   | 'requester_identity_verified'
   | 'attachment_path'
+  | 'video_path'
+  | 'video_poster_path'
+  | 'video_duration_ms'
   | 'decline_reason'
   | 'message'
+  | 'posted_at'
+  | 'proposed_delivery_at'
+  | 'proposed_delivery_timezone'
+  | 'proposed_delivery_duration_seconds'
+  | 'proposed_delivery_duration_value'
+  | 'proposed_delivery_duration_unit'
 >;
 
 export type RespondableRequest = {
@@ -59,6 +69,9 @@ export type RespondableRequest = {
   requester_completion_percent: number | null;
   requester_identity_verified: boolean | null;
   attachment_path: string | null;
+  video_path: string | null;
+  video_poster_path: string | null;
+  video_duration_ms: number | null;
   tag_slugs: string[];
   posted_at: string;
   respond_allowed: boolean;
@@ -102,6 +115,9 @@ function fromBrowseRequest(row: BrowseRequestDetail): RespondableRequest {
     requester_completion_percent: row.requester_completion_percent,
     requester_identity_verified: row.requester_identity_verified ?? false,
     attachment_path: row.attachment_path,
+    video_path: row.video_path,
+    video_poster_path: row.video_poster_path,
+    video_duration_ms: row.video_duration_ms,
     tag_slugs: normalizeRequestTagSlugs(row.tag_slugs),
     posted_at: row.posted_at,
     respond_allowed: row.respond_allowed,
@@ -127,8 +143,11 @@ function fromMyResponse(row: MyResponse): RespondableRequest {
     requester_completion_percent: row.requester_completion_percent,
     requester_identity_verified: row.requester_identity_verified ?? false,
     attachment_path: row.attachment_path,
+    video_path: row.video_path,
+    video_poster_path: row.video_poster_path,
+    video_duration_ms: row.video_duration_ms,
     tag_slugs: [],
-    posted_at: row.posted_at,
+    posted_at: row.posted_at ?? row.created_at,
     respond_allowed:
       row.response_status === 'pending'
         ? true
@@ -169,7 +188,12 @@ export function useRequestForResponse(requestId: string, position: Position | nu
   );
   const participationRow = pendingRow ?? declinedRow ?? acceptedRow ?? null;
   const browseEnabled = (!session || mine.isSuccess) && !participationRow;
-  const browse = useBrowseRequest(requestId, position, { enabled: browseEnabled && !isGuest });
+  const browse = useBrowseRequest(requestId, position, {
+    enabled: browseEnabled && !isGuest && position !== null,
+  });
+  const browseAtReference = useBrowseRequestAtReference(requestId, {
+    enabled: browseEnabled && !isGuest && position === null,
+  });
   const preview = useBrowseRequestPreview(requestId);
   const guestDetail = useBrowseRequestGuestDetail(requestId, { enabled: isGuest && !participationRow });
 
@@ -179,9 +203,11 @@ export function useRequestForResponse(requestId: string, position: Position | nu
     ? fromMyResponse(participationRow)
     : browse.data
       ? fromBrowseRequest(browse.data)
-      : guestDetail.data
-        ? fromBrowseRequest(guestDetail.data)
-        : previewRequest;
+      : browseAtReference.data
+        ? fromBrowseRequest(browseAtReference.data)
+        : guestDetail.data
+          ? fromBrowseRequest(guestDetail.data)
+          : previewRequest;
 
   const existing: ExistingResponse | null = pendingRow
     ? {
@@ -222,9 +248,12 @@ export function useRequestForResponse(requestId: string, position: Position | nu
       : isGuest
         ? !request && guestDetail.isFetching
         : (mine.isPending && !mine.data && !preview.data) ||
-          (browseEnabled && position !== null && browse.isPending && !browse.data && !preview.data),
-    isError: isGuest ? guestDetail.isError : browse.isError || mine.isError,
-    error: isGuest ? guestDetail.error : browse.error ?? mine.error,
+          (browseEnabled &&
+            !request &&
+            ((position !== null && browse.isPending) ||
+              (position === null && browseAtReference.isPending))),
+    isError: isGuest ? guestDetail.isError : browse.isError || browseAtReference.isError || mine.isError,
+    error: isGuest ? guestDetail.error : browse.error ?? browseAtReference.error ?? mine.error,
     refetch: async () => {
       if (isGuest) {
         await guestDetail.refetch();
@@ -233,6 +262,8 @@ export function useRequestForResponse(requestId: string, position: Position | nu
       await mine.refetch();
       if (browseEnabled && position !== null) {
         await browse.refetch();
+      } else if (browseEnabled && position === null) {
+        await browseAtReference.refetch();
       }
     },
   };

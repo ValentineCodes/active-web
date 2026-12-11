@@ -1,11 +1,10 @@
 'use client';
 
 import { set } from 'date-fns';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   isLocalAttachmentUri,
-  PhotoSourceButton,
   StepFieldError,
   StepTextArea,
   useWizardStepFocus,
@@ -48,6 +47,21 @@ import {
   takeRequestPhoto,
   uploadRequestPhoto,
 } from '@/features/requests/request-media';
+import { LiveRequestPostVideoCapture } from '@/components/request-flow/LiveRequestPostVideoCapture';
+import { RequestPostMediaActions } from '@/components/request-flow/RequestPostMediaActions';
+import { RequestPostSubmitOverlay } from '@/components/request-flow/RequestPostSubmitOverlay';
+import {
+  POST_SUBMIT_OVERLAY_IDLE,
+  postingPhaseLabel,
+  type PostSubmitOverlayModel,
+} from '@/features/requests/post-submit-overlay';
+import {
+  canUseLivePostVideoRecorder,
+  chooseRequestPostVideoFromLibrary,
+  recordRequestPostVideo,
+  uploadRequestPostVideo,
+  type RequestPostVideoAsset,
+} from '@/features/requests/request-post-video';
 import type { RequestTag } from '@/features/requests/tags';
 import {
   resolveRequestTagsFromApiLabels,
@@ -157,7 +171,13 @@ export function ProjectCreateWizard({
   const [attachmentUri, setAttachmentUri] = useState<string | null>(null);
   const [attachmentMimeType, setAttachmentMimeType] = useState<string | null>(null);
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
-  const [attachmentUploading, setAttachmentUploading] = useState(false);
+  const [videoAsset, setVideoAsset] = useState<RequestPostVideoAsset | null>(null);
+  const [postSubmitOverlay, setPostSubmitOverlay] =
+    useState<PostSubmitOverlayModel>(POST_SUBMIT_OVERLAY_IDLE);
+  const [storedVideoCleared, setStoredVideoCleared] = useState(false);
+  const [storedAttachmentCleared, setStoredAttachmentCleared] = useState(false);
+  const [videoRecorderOpen, setVideoRecorderOpen] = useState(false);
+  const [videoLoading, setVideoLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({
     title: null as string | null,
     description: null as string | null,
@@ -167,7 +187,6 @@ export function ProjectCreateWizard({
   const [position, setPosition] = useState<Position | null>(null);
   const [areaLabel, setAreaLabel] = useState('');
   const [locationModalOpen, setLocationModalOpen] = useState(false);
-  const [locationModalLoading, setLocationModalLoading] = useState(false);
   const [locationModalError, setLocationModalError] = useState<string | null>(null);
   const [foregroundPermission, setForegroundPermission] = useState<ForegroundPermission>('undetermined');
   const [saveLocationForFuture, setSaveLocationForFuture] = useState(true);
@@ -175,6 +194,20 @@ export function ProjectCreateWizard({
   const savedAttachmentUrl = useRequestAttachmentUrl(
     isEdit && !attachmentUri ? existing.data?.attachment_path : null,
   );
+  const savedVideoUrl = useRequestAttachmentUrl(
+    isEdit && !videoAsset && !storedVideoCleared ? existing.data?.video_path : null,
+  );
+  const savedVideoPosterUrl = useRequestAttachmentUrl(
+    isEdit && !videoAsset && !storedVideoCleared ? existing.data?.video_poster_path : null,
+  );
+
+  const abortWizardAndClose = useCallback(() => {
+    setPostSubmitOverlay(POST_SUBMIT_OVERLAY_IDLE);
+    setVideoRecorderOpen(false);
+    setLocationModalOpen(false);
+    setLocationModalError(null);
+    onClose();
+  }, [onClose]);
 
   const titleInputRef = useRef<HTMLTextAreaElement>(null);
   const budgetInputRef = useRef<HTMLInputElement>(null);
@@ -265,12 +298,62 @@ export function ProjectCreateWizard({
     setAttachmentUri(null);
     setAttachmentMimeType(null);
     setAttachmentFile(null);
+    if (isEdit && existing.data?.attachment_path) setStoredAttachmentCleared(true);
+  };
+
+  const clearVideo = () => {
+    if (videoAsset?.uri && isLocalAttachmentUri(videoAsset.uri)) URL.revokeObjectURL(videoAsset.uri);
+    if (videoAsset?.posterUri && isLocalAttachmentUri(videoAsset.posterUri)) {
+      URL.revokeObjectURL(videoAsset.posterUri);
+    }
+    setVideoAsset(null);
+    if (isEdit && existing.data?.video_path) setStoredVideoCleared(true);
+  };
+
+  const replaceVideoAsset = (asset: RequestPostVideoAsset) => {
+    clearAttachment();
+    if (isEdit && existing.data?.attachment_path) setStoredAttachmentCleared(true);
+    setVideoAsset((prev) => {
+      if (prev?.uri && isLocalAttachmentUri(prev.uri)) URL.revokeObjectURL(prev.uri);
+      if (prev?.posterUri && isLocalAttachmentUri(prev.posterUri)) {
+        URL.revokeObjectURL(prev.posterUri);
+      }
+      return asset;
+    });
+    setStoredVideoCleared(false);
+  };
+
+  const hasPostVideo =
+    Boolean(videoAsset) || (isEdit && Boolean(existing.data?.video_path) && !storedVideoCleared);
+  const hasPostPhoto =
+    !hasPostVideo &&
+    (Boolean(attachmentUri) ||
+      (isEdit && Boolean(existing.data?.attachment_path) && !storedAttachmentCleared));
+
+  const chooseVideo = async (source: 'camera' | 'library') => {
+    if (source === 'camera' && canUseLivePostVideoRecorder()) {
+      setVideoRecorderOpen(true);
+      return;
+    }
+    setVideoLoading(true);
+    try {
+      const asset =
+        source === 'camera' ? await recordRequestPostVideo() : await chooseRequestPostVideoFromLibrary();
+      if (!asset) return;
+      replaceVideoAsset(asset);
+    } catch (e) {
+      toast.warning(e instanceof Error ? e.message : 'Could not add a video.');
+    } finally {
+      setVideoLoading(false);
+    }
   };
 
   const choosePhoto = async (source: 'camera' | 'library') => {
     try {
       const asset = source === 'camera' ? await takeRequestPhoto() : await chooseRequestPhotoFromLibrary();
       if (!asset) return;
+      clearVideo();
+      setStoredVideoCleared(true);
       if (attachmentUri && isLocalAttachmentUri(attachmentUri)) URL.revokeObjectURL(attachmentUri);
       setAttachmentUri(asset.uri);
       setAttachmentMimeType(asset.mimeType ?? null);
@@ -280,19 +363,44 @@ export function ProjectCreateWizard({
     }
   };
 
+  const uploadVideoIfNeeded = async () => {
+    if (!videoAsset || !isLocalAttachmentUri(videoAsset.uri)) return null;
+    if (!userId) throw new Error('Sign in to create a project.');
+    setPostSubmitOverlay({
+      open: true,
+      phase: 'video',
+      progressPercent: null,
+      label: 'Uploading video…',
+    });
+    return await uploadRequestPostVideo(userId, videoAsset, (percent) => {
+      setPostSubmitOverlay((prev) =>
+        prev.open && prev.phase === 'video' ? { ...prev, progressPercent: percent } : prev,
+      );
+    });
+  };
+
   const uploadAttachmentIfNeeded = async (): Promise<string | null> => {
     if (!attachmentUri || !isLocalAttachmentUri(attachmentUri)) return null;
     if (!userId) throw new Error('Sign in to create a project.');
-    setAttachmentUploading(true);
-    try {
-      return await uploadRequestPhoto(userId, {
+    setPostSubmitOverlay({
+      open: true,
+      phase: 'photo',
+      progressPercent: null,
+      label: 'Uploading photo…',
+    });
+    return await uploadRequestPhoto(
+      userId,
+      {
         uri: attachmentUri,
         mimeType: attachmentMimeType,
         file: attachmentFile ?? undefined,
-      });
-    } finally {
-      setAttachmentUploading(false);
-    }
+      },
+      (percent) => {
+        setPostSubmitOverlay((prev) =>
+          prev.open && prev.phase === 'photo' ? { ...prev, progressPercent: percent } : prev,
+        );
+      },
+    );
   };
 
   const ensurePremium = async () => {
@@ -329,11 +437,24 @@ export function ProjectCreateWizard({
 
     try {
       const uploadedPath = await uploadAttachmentIfNeeded();
-      const attachmentPath =
+      const uploadedVideo = await uploadVideoIfNeeded();
+      const postingVideo = Boolean(uploadedVideo ?? videoAsset);
+      const postingPhoto = Boolean(uploadedPath ?? (attachmentUri && isLocalAttachmentUri(attachmentUri)));
+      let attachmentPath: string | null | undefined =
         uploadedPath ??
-        (attachmentUri && !isLocalAttachmentUri(attachmentUri)
-          ? existing.data?.attachment_path ?? null
-          : null);
+        (isEdit &&
+        existing.data?.attachment_path &&
+        !storedAttachmentCleared &&
+        !postingVideo
+          ? existing.data.attachment_path
+          : postingPhoto
+            ? null
+            : isEdit && storedAttachmentCleared
+              ? ''
+              : null);
+      if (postingVideo) {
+        attachmentPath = isEdit ? '' : null;
+      }
       const payload = {
         title: trimmedTitle,
         description,
@@ -345,10 +466,37 @@ export function ProjectCreateWizard({
         fundingVisibility: visibility,
         tags,
         attachmentPath,
+        ...(uploadedVideo
+          ? {
+              videoPath: uploadedVideo.videoPath,
+              videoPosterPath: uploadedVideo.posterPath,
+              videoDurationMs: uploadedVideo.durationMs,
+            }
+          : storedVideoCleared
+            ? { videoPath: '' as const }
+            : postingPhoto
+              ? {
+                  videoPath: isEdit ? ('' as const) : null,
+                  videoPosterPath: null,
+                  videoDurationMs: null,
+                }
+              : isEdit
+                ? {}
+                : {
+                    videoPath: null,
+                    videoPosterPath: null,
+                    videoDurationMs: null,
+                  }),
         latitude: _postPosition.latitude,
         longitude: _postPosition.longitude,
         locationLabel,
       };
+      setPostSubmitOverlay({
+        open: true,
+        phase: 'posting',
+        progressPercent: null,
+        label: postingPhaseLabel('project', isEdit),
+      });
       if (isEdit && editProjectId) {
         await update.mutateAsync(payload);
         toast.success('Project updated');
@@ -367,25 +515,21 @@ export function ProjectCreateWizard({
       setError(message);
       setLocationModalError(message);
       return false;
+    } finally {
+      setPostSubmitOverlay(POST_SUBMIT_OVERLAY_IDLE);
     }
   };
 
   const finishCreateWithPlace = async (postPosition: Position, locationLabel: string): Promise<boolean> => {
-    try {
-      const created = await submitProject(postPosition, locationLabel);
-      if (created) {
-        setLocationModalOpen(false);
-        setLocationModalError(null);
-      }
-      return created;
-    } finally {
-      setLocationModalLoading(false);
+    const created = await submitProject(postPosition, locationLabel);
+    if (created) {
+      setLocationModalOpen(false);
+      setLocationModalError(null);
     }
+    return created;
   };
 
   const selectSavedPlaceForCreate = (place: SavedLocation) => {
-    if (locationModalLoading) return;
-    setLocationModalLoading(true);
     setLocationModalError(null);
     void touchSavedLocation
       .mutateAsync(place.saved_location_id)
@@ -394,13 +538,10 @@ export function ProjectCreateWizard({
       )
       .catch((err: unknown) => {
         setLocationModalError(err instanceof Error ? err.message : 'Could not use this saved place.');
-        setLocationModalLoading(false);
       });
   };
 
   const shareLocationForCreate = () => {
-    if (locationModalLoading) return;
-    setLocationModalLoading(true);
     setLocationModalError(null);
     const positionRequest = requestPosition({ fresh: true });
     void (async () => {
@@ -434,8 +575,6 @@ export function ProjectCreateWizard({
         }
       } catch {
         setLocationModalError('Could not get your location. Try again.');
-      } finally {
-        setLocationModalLoading(false);
       }
     })();
   };
@@ -462,12 +601,6 @@ export function ProjectCreateWizard({
     })();
   };
 
-  const posting =
-    create.isPending ||
-    update.isPending ||
-    startTrial.isPending ||
-    attachmentUploading ||
-    locationModalLoading;
   const visibilityLabel = visibility === 'invite_only' ? 'Private' : 'Public';
   const deadlineLabel = expirySummaryLabel(
     fundingMode === 'today' ? 'future' : fundingMode,
@@ -480,8 +613,7 @@ export function ProjectCreateWizard({
       {isLastStep ? (
         <ActiveBarButton
           label={isEdit ? 'Save changes' : 'Create project'}
-          loading={posting}
-          disabled={posting || !stepValid.every(Boolean)}
+          disabled={!stepValid.every(Boolean)}
           onClick={handleCreatePress}
         />
       ) : (
@@ -507,13 +639,14 @@ export function ProjectCreateWizard({
   }
 
   return (
+    <>
     <Screen className="h-full min-h-[100dvh]">
       <KeyboardStickyFooter className="min-h-0 flex-1" footer={wizardFooter}>
         <WizardHeader
           title={isEdit ? 'Edit project' : 'New project'}
           step={step}
           stepCount={STEP_COUNT}
-          onClose={onClose}
+          onClose={abortWizardAndClose}
           onBack={step > 0 ? goBack : undefined}
         />
         <WizardProgress step={step} stepCount={STEP_COUNT} />
@@ -690,22 +823,18 @@ export function ProjectCreateWizard({
           {step === 6 ? (
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-3">
-                <h2 className="text-3xl font-bold leading-9 text-ink">Add a photo?</h2>
-                <p className="text-base text-muted">Optional. Helps collaborators understand the project.</p>
-                <div className="flex flex-row gap-3">
-                  <PhotoSourceButton
-                    icon="camera-outline"
-                    label="Take photo"
-                    disabled={posting}
-                    onClick={() => void choosePhoto('camera')}
-                  />
-                  <PhotoSourceButton
-                    icon="images-outline"
-                    label="Choose gallery"
-                    disabled={posting}
-                    onClick={() => void choosePhoto('library')}
-                  />
-                </div>
+                <h2 className="text-3xl font-bold leading-9 text-ink">Add a photo or video?</h2>
+                <p className="text-base text-muted">
+                  Optional. One photo or short video (10 seconds max)
+                </p>
+                <RequestPostMediaActions
+                  disabled={postSubmitOverlay.open}
+                  loading={videoLoading}
+                  onTakePhoto={() => void choosePhoto('camera')}
+                  onRecordVideo={() => void chooseVideo('camera')}
+                  onChoosePhoto={() => void choosePhoto('library')}
+                  onChooseVideo={() => void chooseVideo('library')}
+                />
               </div>
 
               {parsedBudget !== null && parsedMinTarget !== null && parsedMinContribution !== null ? (
@@ -719,9 +848,25 @@ export function ProjectCreateWizard({
                   visibilityLabel={visibilityLabel}
                   locationLabel={reviewLocation}
                   tagNames={tags.map((t) => t.name)}
-                  previewUri={attachmentUri ?? savedAttachmentUrl.data ?? null}
+                  previewUri={
+                    hasPostPhoto && !hasPostVideo
+                      ? (attachmentUri ?? savedAttachmentUrl.data ?? null)
+                      : null
+                  }
+                  videoPreviewUri={
+                    hasPostVideo && !hasPostPhoto
+                      ? (videoAsset?.uri ?? savedVideoUrl.data ?? null)
+                      : null
+                  }
+                  videoPosterPreviewUri={
+                    hasPostVideo && !hasPostPhoto
+                      ? (videoAsset?.posterUri ?? savedVideoPosterUrl.data ?? null)
+                      : null
+                  }
                   onRemovePhoto={clearAttachment}
-                  removePhotoDisabled={posting}
+                  onRemoveVideo={clearVideo}
+                  removePhotoDisabled={postSubmitOverlay.open}
+                  removeVideoDisabled={postSubmitOverlay.open}
                 />
               ) : null}
 
@@ -732,27 +877,44 @@ export function ProjectCreateWizard({
           ) : null}
         </div>
       </KeyboardStickyFooter>
-
-      <RequestLocationModal
-        nested={false}
-        open={locationModalOpen}
-        title="Where is this project?"
-        body="Pick a saved place or share your current location. Others see a rough area until funding opens."
-        onClose={() => {
-          if (locationModalLoading) return;
-          setLocationModalOpen(false);
-          setLocationModalError(null);
-        }}
-        loading={locationModalLoading}
-        errorMessage={locationModalError}
-        locationPermissionDenied={foregroundPermission === 'denied'}
-        savedPlaces={savedLocations.data ?? []}
-        savedPlacesLoading={savedLocations.isPending}
-        saveForFuture={saveLocationForFuture}
-        onSaveForFutureChange={setSaveLocationForFuture}
-        onSelectSavedPlace={selectSavedPlaceForCreate}
-        onShareLocation={() => void shareLocationForCreate()}
-      />
     </Screen>
+
+    <RequestPostSubmitOverlay
+      open={postSubmitOverlay.open}
+      phase={postSubmitOverlay.phase}
+      progressPercent={postSubmitOverlay.progressPercent}
+      label={postSubmitOverlay.label}
+    />
+
+    {videoRecorderOpen ? (
+      <LiveRequestPostVideoCapture
+        onClose={() => setVideoRecorderOpen(false)}
+        onCaptured={(asset) => {
+          replaceVideoAsset(asset);
+          setVideoRecorderOpen(false);
+        }}
+      />
+    ) : null}
+
+    <RequestLocationModal
+      nested={false}
+      open={locationModalOpen}
+      title="Where is this project?"
+      body="Pick a saved place or share your current location. Others see a rough area until funding opens."
+      onClose={() => {
+        setLocationModalOpen(false);
+        setLocationModalError(null);
+      }}
+      loading={false}
+      errorMessage={locationModalError}
+      locationPermissionDenied={foregroundPermission === 'denied'}
+      savedPlaces={savedLocations.data ?? []}
+      savedPlacesLoading={savedLocations.isPending}
+      saveForFuture={saveLocationForFuture}
+      onSaveForFutureChange={setSaveLocationForFuture}
+      onSelectSavedPlace={selectSavedPlaceForCreate}
+      onShareLocation={() => void shareLocationForCreate()}
+    />
+    </>
   );
 }

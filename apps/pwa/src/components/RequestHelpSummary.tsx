@@ -1,6 +1,6 @@
 'use client';
 
-import { RequestAttachmentSection } from '@/components/request-flow/RequestAttachmentSection';
+import { RequestPostMediaSection } from '@/components/request-flow/RequestPostMediaSection';
 import { RequestMetaRow } from '@/components/request-flow/RequestMetaRow';
 import { RequestOfferWhenCard } from '@/components/request-flow/RequestOfferWhenCard';
 import { RequestPersonCard } from '@/components/request-flow/RequestPersonCard';
@@ -59,7 +59,11 @@ export function RequestHelpSummary({
 
       <RequestTitleSection title={request.title} description={request.description} />
 
-      <RequestAttachmentSection attachmentPath={request.attachment_path} />
+      <RequestPostMediaSection
+        attachmentPath={request.attachment_path}
+        videoPath={request.video_path}
+        videoPosterPath={request.video_poster_path}
+      />
 
       {amount ? (
         <RequestOfferWhenCard

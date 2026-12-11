@@ -40,6 +40,11 @@ import {
   takeRequestPhoto,
   uploadRequestPhoto,
 } from '@/features/requests/request-media';
+import {
+  pickRequestPostVideo,
+  uploadRequestPostVideo,
+  type RequestPostVideoAsset,
+} from '@/features/requests/request-post-video';
 import { RequestEditLockedState } from '@/components/request-flow/RequestEditLockedState';
 import { RequestReviewBeforePostCard } from '@/components/request-flow/RequestReviewBeforePostCard';
 import { RequestTagPickerAfterNavigation } from '@/components/request-flow/RequestTagPicker';
@@ -380,6 +385,8 @@ export function NewRequestForm({
   const [attachmentUri, setAttachmentUri] = useState<string | null>(null);
   const [attachmentMimeType, setAttachmentMimeType] = useState<string | null>(null);
   const [attachmentUploading, setAttachmentUploading] = useState(false);
+  const [videoAsset, setVideoAsset] = useState<RequestPostVideoAsset | null>(null);
+  const [videoUploading, setVideoUploading] = useState(false);
   const [selectedTags, setSelectedTags] = useState<RequestTag[]>([]);
   const [editFormSeeded, setEditFormSeeded] = useState(false);
   const setSelectedTagsSafe = (next: RequestTag[]) => {
@@ -589,6 +596,11 @@ export function NewRequestForm({
     postPosition: Position,
     locationLabel: string,
     attachmentPath: string | null,
+    uploadedVideo?: {
+      videoPath: string | null;
+      posterPath: string | null;
+      durationMs: number;
+    } | null,
   ) => {
     const attachmentForRpc: string | null | undefined =
       attachmentPath ?? (isEdit ? undefined : null);
@@ -650,6 +662,9 @@ export function NewRequestForm({
       scheduledFor,
       offeredAmount: parsedAmount!,
       attachmentPath: attachmentForRpc,
+      videoPath: uploadedVideo?.videoPath ?? (isEdit && !videoAsset ? undefined : null),
+      videoPosterPath: uploadedVideo?.posterPath ?? undefined,
+      videoDurationMs: uploadedVideo?.durationMs ?? undefined,
       tags: selectedTags.slice(0, MAX_REQUEST_TAGS).map((tag) => ({ slug: tag.slug })),
       ...(isEdit
         ? {}
@@ -694,6 +709,9 @@ export function NewRequestForm({
         expiresAt: payload.expiresAt,
         offeredAmount: payload.offeredAmount,
         attachmentPath: payload.attachmentPath,
+        videoPath: payload.videoPath,
+        videoPosterPath: payload.videoPosterPath,
+        videoDurationMs: payload.videoDurationMs,
         tags: payload.tags,
         paymentStructure: payload.paymentStructure,
         milestones: payload.milestones,
@@ -727,10 +745,22 @@ export function NewRequestForm({
     }
   };
 
+  const uploadVideoIfNeeded = async () => {
+    if (!videoAsset) return null;
+    if (!userId) throw new Error('Sign in to create a request.');
+    setVideoUploading(true);
+    try {
+      return await uploadRequestPostVideo(userId, videoAsset);
+    } finally {
+      setVideoUploading(false);
+    }
+  };
+
   const postWithLocation = async (postPosition: Position, locationLabel: string) => {
     try {
       const attachmentPath = await uploadAttachmentIfNeeded();
-      await submit(postPosition, locationLabel, attachmentPath);
+      const uploadedVideo = await uploadVideoIfNeeded();
+      await submit(postPosition, locationLabel, attachmentPath, uploadedVideo);
     } catch (error) {
       showAppToast(
         error instanceof Error ? error.message : 'Could not upload the photo. Try again.',
@@ -768,7 +798,8 @@ export function NewRequestForm({
 
     try {
       const attachmentPath = await uploadAttachmentIfNeeded();
-      await submit(position, locationLabel, attachmentPath);
+      const uploadedVideo = await uploadVideoIfNeeded();
+      await submit(position, locationLabel, attachmentPath, uploadedVideo);
     } catch (error) {
       showAppToast(
         error instanceof Error ? error.message : 'Could not upload the photo. Try again.',
@@ -907,6 +938,16 @@ export function NewRequestForm({
     }
   };
 
+  const pickVideo = async (source: 'camera' | 'library') => {
+    try {
+      const asset = await pickRequestPostVideo(source);
+      if (!asset) return;
+      setVideoAsset(asset);
+    } catch (error) {
+      showAppToast(error instanceof Error ? error.message : 'Could not add a video.', 'warning');
+    }
+  };
+
   const pickAttachment = async (source: 'camera' | 'library') => {
     try {
       const result =
@@ -933,6 +974,7 @@ export function NewRequestForm({
     update.isPending ||
     wallet.isPending ||
     locationModalLoading ||
+    videoUploading ||
     attachmentUploading;
 
   if (isEdit && editRequest.isPending) {
@@ -1248,6 +1290,27 @@ export function NewRequestForm({
                   </View>
                 </View>
 
+                <View className="gap-3">
+                  <Text className="text-xl font-bold leading-7 text-ink">Add a short video?</Text>
+                  <Text className="text-base text-muted">
+                    Optional. Up to 10 seconds of context for helpers.
+                  </Text>
+                  <View className="flex-row gap-3">
+                    <PhotoSourceButton
+                      icon="videocam-outline"
+                      label="Record video"
+                      disabled={posting}
+                      onPress={() => void pickVideo('camera')}
+                    />
+                    <PhotoSourceButton
+                      icon="play-circle-outline"
+                      label="Choose video"
+                      disabled={posting}
+                      onPress={() => void pickVideo('library')}
+                    />
+                  </View>
+                </View>
+
                 <RequestReviewBeforePostCard
                   title={trimmedTitle}
                   description={trimmedDescription}
@@ -1256,6 +1319,7 @@ export function NewRequestForm({
                   locationLabel={reviewLocation}
                   tagSlugs={selectedTags.map((tag) => tag.name)}
                   previewUri={reviewPreviewUri}
+                  videoPreviewUri={videoAsset?.uri ?? null}
                   reviewHeading={isEdit ? 'Review your changes' : 'Review before posting'}
                 />
 

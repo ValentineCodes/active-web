@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase/client';
 
+export type PrivateObjectUploadProgress = (fraction: number, lengthComputable: boolean) => void;
+
 export const AVATAR_BUCKET = 'avatars';
 export const CATALOGUE_BUCKET = 'catalogue';
 export const SIGNED_URL_TTL_SECONDS = 60 * 60;
@@ -37,6 +39,7 @@ export function extensionForMime(mime: string): string {
   if (mime === 'image/webp') return 'webp';
   if (mime === 'video/quicktime') return 'mov';
   if (mime === 'video/mp4') return 'mp4';
+  if (mime === 'video/webm') return 'webm';
   return 'jpg';
 }
 
@@ -68,6 +71,7 @@ export function contentTypeForAsset(
     return 'image/jpeg';
   }
   if (extension === 'mov' || extension === 'qt') return 'video/quicktime';
+  if (extension === 'webm') return 'video/webm';
   if (extension === '3gp') return 'video/3gpp';
   if (extension === '3g2') return 'video/3gpp2';
   return 'video/mp4';
@@ -78,16 +82,16 @@ export async function uploadPrivateObject(
   path: string,
   bytes: Uint8Array,
   contentType: string,
-  onProgress?: (fraction: number) => void,
+  onProgress?: PrivateObjectUploadProgress,
   options?: { upsert?: boolean },
 ) {
-  onProgress?.(0);
+  onProgress?.(0, true);
   const { error } = await supabase.storage.from(bucket).upload(path, bytes, {
     contentType,
     upsert: options?.upsert ?? true,
   });
   if (error) throw error;
-  onProgress?.(1);
+  onProgress?.(1, true);
 }
 
 export async function removePrivateObject(bucket: string, path: string) {

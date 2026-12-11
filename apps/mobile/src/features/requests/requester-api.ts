@@ -280,6 +280,9 @@ export function useCreateRequest() {
       offeredAmount: number;
       sourceRequestId?: string;
       attachmentPath?: string | null;
+      videoPath?: string | null;
+      videoPosterPath?: string | null;
+      videoDurationMs?: number | null;
       tags?: Pick<RequestTag, 'slug'>[];
       paymentStructure?: Database['public']['Enums']['payment_structure'];
       milestones?: Array<{ title: string; description: string; amount: number }>;
@@ -308,6 +311,9 @@ export function useCreateRequest() {
         p_offered_amount: input.offeredAmount,
         p_source_request_id: input.sourceRequestId,
         p_attachment_path: input.attachmentPath || undefined,
+        p_video_path: input.videoPath || undefined,
+        p_video_poster_path: input.videoPosterPath || undefined,
+        p_video_duration_ms: input.videoDurationMs ?? undefined,
         p_tag_ids: tagIds,
         ...(paymentStructure === 'milestone'
           ? { p_payment_structure: paymentStructure, p_milestones: milestones }
@@ -344,6 +350,9 @@ export function useUpdateRequest(requestId: string) {
       scheduledFor: Date | null;
       offeredAmount: number;
       attachmentPath?: string | null;
+      videoPath?: string | null;
+      videoPosterPath?: string | null;
+      videoDurationMs?: number | null;
       tags?: Pick<RequestTag, 'slug'>[];
     }) => {
       const trimmedDescription = input.description.trim();
@@ -364,6 +373,13 @@ export function useUpdateRequest(requestId: string) {
         p_offered_amount: input.offeredAmount,
         ...(input.attachmentPath !== undefined
           ? { p_attachment_path: input.attachmentPath ?? '' }
+          : {}),
+        ...(input.videoPath !== undefined ? { p_video_path: input.videoPath ?? '' } : {}),
+        ...(input.videoPosterPath !== undefined
+          ? { p_video_poster_path: input.videoPosterPath ?? undefined }
+          : {}),
+        ...(input.videoDurationMs !== undefined
+          ? { p_video_duration_ms: input.videoDurationMs ?? undefined }
           : {}),
         p_tag_ids: tagIds,
       });
@@ -427,10 +443,9 @@ export function useCancelRequest(requestId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input?: { reason?: string | null }) => {
+    mutationFn: async () => {
       const { error } = await supabase.rpc('cancel_request', {
         p_request_id: requestId,
-        p_reason: input?.reason ?? undefined,
       });
       if (error) throw error;
     },

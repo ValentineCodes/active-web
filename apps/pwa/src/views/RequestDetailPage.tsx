@@ -11,7 +11,7 @@ import { ChooseResponderSheet } from '@/components/request-flow/ChooseResponderS
 import { MilestonePlanCard } from '@/components/request-flow/MilestonePlanCard';
 import { ExtendResponseDeadlineSheet } from '@/components/request-flow/ExtendResponseDeadlineSheet';
 import { InsufficientWalletSheet } from '@/components/request-flow/InsufficientWalletSheet';
-import { RequestAttachmentSection } from '@/components/request-flow/RequestAttachmentSection';
+import { RequestPostMediaSection } from '@/components/request-flow/RequestPostMediaSection';
 import { RequestResponseCountChip } from '@/components/activity/RequestResponseCountChip';
 import { RequestCallout } from '@/components/request-flow/RequestCallout';
 import { RequestCompletionCard } from '@/components/request-flow/RequestCompletionCard';
@@ -511,7 +511,11 @@ export function RequestDetailPage() {
 
         <RequestTitleSection title={data.title} description={data.description} />
 
-        <RequestAttachmentSection attachmentPath={data.attachment_path} />
+        <RequestPostMediaSection
+          attachmentPath={data.attachment_path}
+          videoPath={data.video_path}
+          videoPosterPath={data.video_poster_path}
+        />
 
         {amount ? (
           <RequestOfferWhenCard

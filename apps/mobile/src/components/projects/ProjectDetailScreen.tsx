@@ -27,7 +27,7 @@ import {
 } from '@/features/projects/project-responses-api';
 import { showAppToast } from '@/lib/toast';
 import { ProjectFundingCard } from '@/components/project-flow/ProjectFundingCard';
-import { RequestAttachmentSection } from '@/components/request-flow/RequestAttachmentSection';
+import { RequestPostMediaSection } from '@/components/request-flow/RequestPostMediaSection';
 import { RequestFlowHeader } from '@/components/request-flow/RequestFlowHeader';
 import { RequestMetaRow } from '@/components/request-flow/RequestMetaRow';
 import { RequestTagsLine } from '@/components/request-flow/RequestTagsLine';
@@ -351,7 +351,10 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
 
         <RequestTitleSection title={detail.title} description={detail.description} />
 
-        <RequestAttachmentSection attachmentPath={detail.attachment_path} />
+        <RequestPostMediaSection
+          attachmentPath={detail.attachment_path}
+          videoPath={detail.video_path}
+        />
 
         {progress ? (
           <ProjectFundingCard

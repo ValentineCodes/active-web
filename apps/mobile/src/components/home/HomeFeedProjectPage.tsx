@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image as RNImage, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,6 +12,7 @@ import type { PublicProject } from '@/features/projects/project-browse-api';
 import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 import { requestOutcomeDescription } from '@/features/requests/outcome';
 import { formatAgo, formatCoarseLocationLabel, formatMoney, formatWhenHome } from '@/lib/format';
+import { HomeFeedVideoBackground } from '@/components/home/HomeFeedVideoBackground';
 import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useColors, useTheme } from '@/theme';
 
@@ -18,6 +20,7 @@ type HomeFeedProjectPageProps = {
   project: PublicProject;
   pageHeight: number;
   tabBarInset: number;
+  isActive?: boolean;
   onCreatorPress: () => void;
   onBlockedAuthor?: (authorUserId: string) => void;
 };
@@ -82,19 +85,23 @@ export function HomeFeedProjectPage({
   project,
   pageHeight,
   tabBarInset,
+  isActive = false,
   onCreatorPress,
   onBlockedAuthor,
 }: HomeFeedProjectPageProps) {
   const colors = useColors();
   const { colors: themeColors, resolved } = useTheme();
+  const [videoMuted, setVideoMuted] = useState(true);
+  const videoPath = project.video_path;
   const attachment = useRequestAttachmentUrl(project.attachment_path);
   const imageUri = attachment.data ?? null;
   const hasAttachmentPath = Boolean(project.attachment_path);
+  const hasVideo = Boolean(videoPath);
   const hasPhoto = Boolean(imageUri);
   const photoLoading = hasAttachmentPath && !hasPhoto && attachment.isPending;
-  const showAtmosphere = !hasPhoto && !photoLoading;
+  const showAtmosphere = !hasVideo && !hasPhoto && !photoLoading;
   const darkAtmosphere = showAtmosphere && resolved === 'dark';
-  const lightCopy = hasPhoto || darkAtmosphere;
+  const lightCopy = hasVideo || hasPhoto || darkAtmosphere;
 
   const title = project.title ?? 'Project';
   const description = requestOutcomeDescription(project.description);
@@ -146,7 +153,15 @@ export function HomeFeedProjectPage({
             : themeColors.canvas,
         }}
       >
-        {hasPhoto ? (
+        {hasVideo && videoPath ? (
+          <HomeFeedVideoBackground
+            videoPath={videoPath}
+            posterPath={project.video_poster_path}
+            isActive={isActive}
+            muted={videoMuted}
+            onToggleMute={() => setVideoMuted((value) => !value)}
+          />
+        ) : hasPhoto ? (
           <Image
             source={{ uri: imageUri! }}
             contentFit="cover"
@@ -187,7 +202,7 @@ export function HomeFeedProjectPage({
           </>
         )}
 
-        {hasPhoto ? (
+        {hasVideo || hasPhoto ? (
           <LinearGradient
             pointerEvents="none"
             colors={[...PHOTO_BOTTOM_SCRIM]}

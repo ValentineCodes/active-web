@@ -15,7 +15,7 @@ import { ProjectDetailTabs, type ProjectDetailTab } from '@/components/project-f
 import { ProjectFundingCard } from '@/components/project-flow/ProjectFundingCard';
 import { ProjectResponseTabPanel } from '@/components/project-flow/ProjectResponseTabPanel';
 import { ProjectWorkerWorkPanel } from '@/components/project-flow/ProjectWorkerWorkPanel';
-import { RequestAttachmentSection } from '@/components/request-flow/RequestAttachmentSection';
+import { RequestPostMediaSection } from '@/components/request-flow/RequestPostMediaSection';
 import { ResponseCreationFlow } from '@/components/request-flow/ResponseCreationFlow';
 import { RequestFlowHeader } from '@/components/request-flow/RequestFlowHeader';
 import { RequestMetaRow } from '@/components/request-flow/RequestMetaRow';
@@ -452,7 +452,11 @@ export function ProjectDetailPage() {
 
             <RequestTitleSection title={detail.title} description={detail.description} />
 
-            <RequestAttachmentSection attachmentPath={detail.attachment_path} />
+            <RequestPostMediaSection
+              attachmentPath={detail.attachment_path}
+              videoPath={detail.video_path}
+              videoPosterPath={detail.video_poster_path}
+            />
 
             {progress ? (
               <ProjectFundingCard

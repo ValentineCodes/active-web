@@ -14,6 +14,9 @@ export type PublicProject = Nullable<
   RpcRow<Functions['browse_open_projects']['Returns']>,
   | 'description'
   | 'attachment_path'
+  | 'video_path'
+  | 'video_poster_path'
+  | 'video_duration_ms'
   | 'creator_display_name'
   | 'creator_avatar_path'
   | 'location_label'

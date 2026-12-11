@@ -148,9 +148,16 @@ async function uploadBytesToStorage(
   assertConversationAttachmentFileSignature(bytes, mimeType);
 
   try {
-    await uploadPrivateObject(CONVERSATION_MEDIA_BUCKET, storagePath, bytes, mimeType, onProgress, {
-      upsert: options?.replaceExisting ?? false,
-    });
+    await uploadPrivateObject(
+      CONVERSATION_MEDIA_BUCKET,
+      storagePath,
+      bytes,
+      mimeType,
+      onProgress ? (fraction) => onProgress(fraction) : undefined,
+      {
+        upsert: options?.replaceExisting ?? false,
+      },
+    );
   } catch (error) {
     throw new Error(mapConversationAttachmentError(error));
   }
