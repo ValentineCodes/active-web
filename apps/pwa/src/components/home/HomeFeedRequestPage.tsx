@@ -197,7 +197,7 @@ export function HomeFeedRequestPage({
 
           <div
             className="pointer-events-none absolute left-5 z-[2] flex flex-row items-center gap-2"
-            style={{ top: '29%' }}
+            style={{ top: '32%' }}
           >
             <OpenRequestLabel dark={darkAtmosphere} />
           </div>

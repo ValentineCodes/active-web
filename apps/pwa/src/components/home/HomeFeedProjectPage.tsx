@@ -181,7 +181,7 @@ export function HomeFeedProjectPage({
           />
           <div
             className="pointer-events-none absolute left-5 z-[2] flex flex-row items-center gap-2"
-            style={{ top: '29%' }}
+            style={{ top: '32%' }}
           >
             <OpenProjectLabel dark={darkAtmosphere} />
           </div>
