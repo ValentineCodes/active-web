@@ -14,8 +14,6 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { signOut } from '@/features/auth/api';
 import { useMyReputation, useSetCrownPublic } from '@/features/profile/reputation-api';
 import { APP_REPORT_ISSUES } from '@/features/support/report-issue-options';
-import { useMyWallet } from '@/features/wallet/api';
-import { formatMoney } from '@/lib/format';
 import { toast } from 'sonner';
 import { useTheme, useColors } from '@/theme/ThemeProvider';
 
@@ -29,7 +27,6 @@ export function SettingsPage() {
   });
   const colors = useColors();
   const { preference, setPreference } = useTheme();
-  const wallet = useMyWallet();
   const reputation = useMyReputation();
   const setCrownPublic = useSetCrownPublic();
   const crownVisible = reputation.data?.crown_public ?? true;
@@ -38,13 +35,6 @@ export function SettingsPage() {
   return (
     <>
       <FlowScreen title="Settings" backTo="/profile" bodyClassName="flex flex-col gap-6 pb-8">
-        <SettingsGroup title="Account">
-          <SettingsRow label="Edit profile" to="/profile/edit" icon="create-outline" />
-          <SettingsRow label="Reviews" to="/profile/reviews" icon="star-outline" showDivider />
-          <SettingsRow label="Saved places" to="/profile/locations" icon="location-outline" showDivider />
-          <SettingsRow label="Bank accounts" to="/profile/bank-accounts" icon="receipt-outline" showDivider />
-        </SettingsGroup>
-
         <SettingsGroup title="Crown & conduct">
           <div className="flex flex-row items-center gap-3 px-4 py-3.5">
             <span
@@ -96,18 +86,6 @@ export function SettingsPage() {
             </div>
             <ThemePreferenceSegment value={preference} onChange={setPreference} />
           </div>
-        </SettingsGroup>
-
-        <SettingsGroup title="Wallet">
-          <SettingsRow
-            label="Wallet"
-            to="/wallet"
-            icon="wallet-outline"
-            detail={
-              wallet.data ? formatMoney(wallet.data.available, wallet.data.currency) : undefined
-            }
-          />
-          <SettingsRow label="Add money" to="/wallet/add" icon="add-circle-outline" showDivider />
         </SettingsGroup>
 
         <SettingsGroup title="Privacy">

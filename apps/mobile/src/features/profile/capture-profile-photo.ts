@@ -81,6 +81,56 @@ export async function uploadProfilePhotoBytes(
   if (error) throw error;
 }
 
+export async function pickProfilePhotoFromLibrary(): Promise<ProfilePhotoPickOutcome> {
+  if (pickInFlight) {
+    return pickInFlight;
+  }
+
+  pickInFlight = (async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      return { kind: 'permission_denied', canAskAgain: permission.canAskAgain };
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+
+    if (result.canceled) {
+      return { kind: 'cancelled' };
+    }
+
+    const [asset] = result.assets;
+    if (!asset?.uri) {
+      throw new Error('The photo could not be read.');
+    }
+
+    const bytes = await readUriBytes(asset.uri);
+    return { kind: 'picked', uri: asset.uri, bytes };
+  })();
+
+  try {
+    return await pickInFlight;
+  } finally {
+    pickInFlight = null;
+  }
+}
+
+export async function uploadProfilePhotoFromLibrary(
+  userId: string,
+  bytes: Uint8Array,
+  onProgress?: (fraction: number) => void,
+): Promise<void> {
+  const path = `${userId}/avatar.jpg`;
+  await uploadPrivateObject(AVATAR_BUCKET, path, bytes, 'image/jpeg', onProgress);
+
+  const { error } = await supabase.rpc('confirm_avatar_library', { p_storage_path: path });
+  if (error) throw error;
+}
+
 /**
  * Single in-flight capture for the app — avoids duplicate camera prompts when several
  * surfaces check eligibility at once.

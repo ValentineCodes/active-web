@@ -9,8 +9,8 @@ import { ProfileHubActivityList } from '@/components/profile/ProfileHubActivityL
 import { ProfileStickyTabs, type ProfileHubTab } from '@/components/profile/ProfileStickyTabs';
 import { IdentityVerifiedBadge } from '@/components/profile/IdentityVerifiedBadge';
 import { AvatarWithViewer } from '@/components/profile/AvatarWithViewer';
+import { ProfilePageHeaderActions } from '@/components/profile/ProfilePageHeaderActions';
 import { Header } from '@/components/ui/Header';
-import { IconButton } from '@/components/ui/IconButton';
 import { Screen } from '@/components/ui/Screen';
 import { EmptyState, LoadingState } from '@/components/ui/StateView';
 import { hasProviderCommitments, useAttendance } from '@/features/attendance/api';
@@ -73,22 +73,7 @@ export default function ProfileHubScreen() {
     return { data, completed, activeRequests, projectCount };
   }, [myRequests.data, myCreatedProjects.data, profile.data]);
 
-  const headerActions = (
-    <View className="shrink-0 flex-row items-center gap-4">
-      <IconButton
-        icon="create-outline"
-        variant="surface"
-        accessibilityLabel="Edit profile"
-        onPress={() => router.push('/profile/edit')}
-      />
-      <IconButton
-        icon="settings-outline"
-        variant="surface"
-        accessibilityLabel="Settings"
-        onPress={() => router.push('/settings' as Href)}
-      />
-    </View>
-  );
+  const headerActions = <ProfilePageHeaderActions />;
 
   if (showQuerySkeleton(profile)) {
     return (

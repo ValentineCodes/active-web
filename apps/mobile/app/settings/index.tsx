@@ -16,11 +16,9 @@ import { useMyIdentityStatus } from '@/features/identity/api';
 import { useProfile } from '@/features/profile/api';
 import { useMyEntitlements } from '@/features/projects/project-api';
 import { useMyReputation } from '@/features/profile/reputation-api';
-import { useMyWallet } from '@/features/wallet/api';
 import { APP_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { usePullToRefresh } from '@/lib/query/use-pull-to-refresh';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
-import { formatMoney } from '@/lib/format';
 import { showAppToast } from '@/lib/toast';
 import { useTheme } from '@/theme';
 
@@ -28,15 +26,14 @@ export default function SettingsScreen() {
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const profile = useProfile();
   const identityStatus = useMyIdentityStatus();
-  const wallet = useMyWallet();
   const entitlements = useMyEntitlements();
   const reputation = useMyReputation();
   const leave = useMutation({ mutationFn: signOut });
   const { preference, setPreference } = useTheme();
 
   const onPullRefresh = useCallback(
-    () => Promise.all([profile.refetch(), wallet.refetch(), identityStatus.refetch()]),
-    [identityStatus, profile, wallet],
+    () => Promise.all([profile.refetch(), identityStatus.refetch()]),
+    [identityStatus, profile],
   );
   const { refreshing, onRefresh } = usePullToRefresh(onPullRefresh);
 
@@ -56,25 +53,6 @@ export default function SettingsScreen() {
         contentContainerClassName="gap-6 px-5 pb-12 pt-2"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <SettingsGroup title="Account">
-          <SettingsRow label="Edit profile" onPress={() => router.push('/profile/edit')} />
-          <SettingsRow
-            label="Reviews"
-            onPress={() => router.push('/profile/reviews' as Href)}
-            showDivider
-          />
-          <SettingsRow
-            label="Saved places"
-            onPress={() => router.push('/profile/locations' as Href)}
-            showDivider
-          />
-          <SettingsRow
-            label="Bank accounts"
-            onPress={() => router.push('/profile/bank-accounts' as Href)}
-            showDivider
-          />
-        </SettingsGroup>
-
         <SettingsGroup title="Crown & conduct">
           <SettingsRow
             label="Crown & conduct"
@@ -135,23 +113,6 @@ export default function SettingsScreen() {
             <Text className="text-base text-muted">Appearance</Text>
             <ThemePreferenceSegment value={preference} onChange={(next) => void setPreference(next)} />
           </View>
-        </SettingsGroup>
-
-        <SettingsGroup title="Wallet">
-          <SettingsRow
-            label="Wallet"
-            description={
-              wallet.data
-                ? `Available ${formatMoney(wallet.data.available, wallet.data.currency)}`
-                : undefined
-            }
-            onPress={() => router.push('/wallet' as Href)}
-          />
-          <SettingsRow
-            label="Add money"
-            onPress={() => router.push('/wallet/add')}
-            showDivider
-          />
         </SettingsGroup>
 
         <SettingsGroup title="Privacy">

@@ -10,10 +10,13 @@ export function OverflowMenuItems({
   actions,
   onAction,
   className,
+  comfortable,
 }: {
   actions: OverflowMenuAction[];
   onAction: (action: OverflowMenuAction) => void;
   className?: string;
+  /** Roomier padding for profile and similar header menus. */
+  comfortable?: boolean;
 }) {
   const colors = useColors();
 
@@ -21,7 +24,8 @@ export function OverflowMenuItems({
     <div
       role="menu"
       className={cn(
-        'w-max max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-hairline bg-elevated py-0.5 shadow-raised',
+        'w-max max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-hairline bg-elevated shadow-raised',
+        comfortable ? 'py-2' : 'py-0.5',
         className,
       )}
     >
@@ -33,7 +37,8 @@ export function OverflowMenuItems({
             type="button"
             role="menuitem"
             className={cn(
-              'flex w-full items-center gap-2.5 py-2 pl-3 pr-3 text-left text-sm font-medium active:bg-surface',
+              'flex w-full items-center text-left text-sm font-medium active:bg-surface',
+              comfortable ? 'gap-3 py-3.5 pl-4 pr-4' : 'gap-2.5 py-2 pl-3 pr-3',
               action.destructive ? 'text-danger' : 'text-ink',
             )}
             onClick={() => onAction(action)}

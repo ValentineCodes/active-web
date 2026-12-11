@@ -68,13 +68,20 @@ export function resolveRequestTagsFromApiLabels(
 }
 
 function mapTagRows(
-  rows: { tag_id: string; name: string; slug: string; category?: string | null }[],
+  rows: {
+    tag_id?: string;
+    id?: string;
+    name: string;
+    slug: string;
+    category?: string | null;
+  }[],
 ): RequestTag[] {
   const tags: RequestTag[] = [];
   for (const row of rows) {
-    if (!row.tag_id || !row.slug || !row.name) continue;
+    const id = row.tag_id ?? row.id;
+    if (!id || !row.slug || !row.name) continue;
     tags.push({
-      id: row.tag_id,
+      id,
       name: row.name,
       slug: row.slug,
       category: row.category ?? 'General',
@@ -148,5 +155,43 @@ export function useSearchTags(query: string) {
     data,
     isPending: catalogue.isPending && catalogue.data === undefined,
     isError: catalogue.isError,
+  };
+}
+
+/** Profile edit services search — client catalogue when warm, server `search_tags` while loading. */
+export function useServiceTagSearch(query: string) {
+  const trimmed = query.trim();
+  const catalogue = useTagCatalogue();
+
+  const server = useQuery({
+    queryKey: [...queryKeys.requestTagsCatalogue, 'service-search', trimmed] as const,
+    queryFn: async (): Promise<RequestTag[]> => {
+      const { data, error } = await supabase.rpc('search_tags', {
+        p_query: trimmed,
+        p_limit: 200,
+      });
+      if (error) throw error;
+      return mapTagRows(data ?? []);
+    },
+    enabled: trimmed.length > 0 || !catalogue.data?.length,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const data = useMemo(() => {
+    if (catalogue.data && catalogue.data.length > 0) {
+      const limit = trimmed ? 50 : catalogue.data.length;
+      return filterRequestTags(catalogue.data, trimmed, limit);
+    }
+    return server.data ?? [];
+  }, [catalogue.data, server.data, trimmed]);
+
+  const isPending =
+    data.length === 0 &&
+    (catalogue.isPending || (server.isFetching && (trimmed.length > 0 || !catalogue.data?.length)));
+
+  return {
+    data,
+    isPending,
+    isError: catalogue.isError || server.isError,
   };
 }

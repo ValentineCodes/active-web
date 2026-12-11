@@ -3,19 +3,21 @@
 import { useEffect, useState } from 'react';
 
 import { FlowScreen } from '@/components/layout/FlowScreen';
-import { AvatarWithViewer } from '@/components/profile/AvatarWithViewer';
+import { Avatar } from '@/components/ui/Avatar';
 import { ProfileEditField } from '@/components/profile/ProfileEditField';
 import { ProfileTagInterestPicker } from '@/components/profile/ProfileTagInterestPicker';
 import { InlineError } from '@/components/ui/StateView';
 import { LoadingScreen } from '@/components/LoadingScreen';
-import { LiveProfilePhotoCapture } from '@/components/profile/LiveProfilePhotoCapture';
 import { useUserId } from '@/features/auth/use-user-id';
 import {
   useNotificationTagInterests,
   useUpdateNotificationTagInterests,
 } from '@/features/notifications/tag-interests';
-import { consumeProfileEditLivePhotoIntent } from '@/features/profile/profile-edit-intent';
-import { uploadLiveProfilePhoto } from '@/features/profile/capture-live-profile-photo';
+import {
+  chooseProfilePhotoFromLibrary,
+  squareCropFileToJpegBytes,
+  uploadProfilePhotoFromLibrary,
+} from '@/features/profile/pick-profile-photo';
 import { useMyProfile, useSaveProfile } from '@/features/profile/api';
 import { useSetUsername } from '@/features/profile/public-profile-api';
 import {
@@ -41,7 +43,8 @@ export function ProfileEditPage() {
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [selectedTags, setSelectedTags] = useState<RequestTag[]>([]);
   const [saveError, setSaveError] = useState<unknown>(null);
-  const [captureOpen, setCaptureOpen] = useState(false);
+  const [pickingPhoto, setPickingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [pendingPhotoBytes, setPendingPhotoBytes] = useState<Uint8Array | null>(null);
   const [pendingPhotoPreviewUrl, setPendingPhotoPreviewUrl] = useState<string | null>(null);
 
@@ -58,10 +61,6 @@ export function ProfileEditPage() {
   }, [tagInterests.data]);
 
   useEffect(() => {
-    if (consumeProfileEditLivePhotoIntent()) setCaptureOpen(true);
-  }, []);
-
-  useEffect(() => {
     return () => {
       if (pendingPhotoPreviewUrl) {
         URL.revokeObjectURL(pendingPhotoPreviewUrl);
@@ -76,15 +75,28 @@ export function ProfileEditPage() {
   const handleChanged = trimmedHandle.length > 0 && trimmedHandle !== initialUsername;
   const handleFormatError = handleChanged ? validateUsernameFormat(trimmedHandle) : null;
   const saving = save.isPending || updateTagInterests.isPending || setUsername.isPending;
-  const canSave = isNameValid && !saving && !handleFormatError;
+  const canSave = isNameValid && !saving && !handleFormatError && !pickingPhoto;
 
-  const applyPendingPhoto = (bytes: Uint8Array) => {
-    if (pendingPhotoPreviewUrl) {
-      URL.revokeObjectURL(pendingPhotoPreviewUrl);
-    }
-    const blob = new Blob([Uint8Array.from(bytes)], { type: 'image/jpeg' });
-    setPendingPhotoBytes(bytes);
-    setPendingPhotoPreviewUrl(URL.createObjectURL(blob));
+  const handlePickPhoto = () => {
+    if (pickingPhoto || saving) return;
+    setPhotoError(null);
+    setPickingPhoto(true);
+    void (async () => {
+      try {
+        const file = await chooseProfilePhotoFromLibrary();
+        if (!file) return;
+        const bytes = await squareCropFileToJpegBytes(file);
+        if (pendingPhotoPreviewUrl) {
+          URL.revokeObjectURL(pendingPhotoPreviewUrl);
+        }
+        setPendingPhotoBytes(bytes);
+        setPendingPhotoPreviewUrl(URL.createObjectURL(file));
+      } catch (error) {
+        setPhotoError(error instanceof Error ? error.message : 'Could not choose a photo.');
+      } finally {
+        setPickingPhoto(false);
+      }
+    })();
   };
 
   const handleSave = () => {
@@ -101,7 +113,7 @@ export function ProfileEditPage() {
     void (async () => {
       try {
         if (pendingPhotoBytes) {
-          await uploadLiveProfilePhoto(userId, pendingPhotoBytes);
+          await uploadProfilePhotoFromLibrary(userId, pendingPhotoBytes);
           await profile.refetch();
         }
         await save.mutateAsync({ display_name: trimmedName, bio: bio.trim() || null });
@@ -141,14 +153,20 @@ export function ProfileEditPage() {
   );
 
   return (
-    <>
-      <FlowScreen
-        title="Edit profile"
-        backTo="/profile"
-        right={saveHeader}
-        bodyClassName="flex flex-col gap-6 pb-10"
-      >
-        <div className="flex flex-col items-center gap-3">
+    <FlowScreen
+      title="Edit profile"
+      backTo="/profile"
+      right={saveHeader}
+      bodyClassName="flex flex-col gap-6 pb-10"
+    >
+      <div className="flex flex-col items-center gap-3">
+        <button
+          type="button"
+          disabled={pickingPhoto}
+          aria-label="Change profile photo"
+          onClick={handlePickPhoto}
+          className="rounded-full active:opacity-90 disabled:opacity-70"
+        >
           {pendingPhotoPreviewUrl ? (
             <img
               src={pendingPhotoPreviewUrl}
@@ -158,92 +176,78 @@ export function ProfileEditPage() {
               height={96}
             />
           ) : (
-            <AvatarWithViewer path={profile.data?.avatar_path} name={trimmedName || null} size="lg" />
+            <Avatar path={profile.data?.avatar_path} name={trimmedName || null} size="lg" />
           )}
-          <button type="button" className="text-base font-medium text-brand" onClick={() => setCaptureOpen(true)}>
-            {pendingPhotoPreviewUrl ? 'Retake profile photo' : 'Take profile photo'}
-          </button>
-          {pendingPhotoPreviewUrl ? (
-            <p className="max-w-xs text-center text-xs text-muted">
-              Photo uploads when you tap Save.
-            </p>
-          ) : (
-            <p className="max-w-xs text-center text-xs text-muted">Live camera only — not identity verification.</p>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-5">
-          <ProfileEditField
-            label="Full name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            autoComplete="name"
-            autoCapitalize="words"
-            maxLength={60}
-          />
-          <ProfileEditField
-            label="Username"
-            value={handle}
-            onChange={(event) => {
-              setUsernameError(null);
-              setHandle(sanitizeUsernameDraft(event.target.value));
-            }}
-            autoComplete="username"
-            autoCapitalize="none"
-            maxLength={30}
-            placeholder="your_handle"
-          />
-          {usernameError || handleFormatError ? (
-            <p className="-mt-2 px-1 text-sm text-warning">{usernameError ?? handleFormatError}</p>
-          ) : (
-            <p className="-mt-2 px-1 text-sm text-muted">
-              Lowercase letters, numbers, and underscores only.
-            </p>
-          )}
-          <ProfileEditField
-            label="About you"
-            multiline
-            value={bio}
-            onChange={(event) => setBio(event.target.value)}
-            maxLength={280}
-          />
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <p className="px-1 text-xs font-semibold uppercase tracking-wide text-subtle">Interests</p>
-          <div className="rounded-2xl border border-hairline bg-elevated p-4">
-            <ProfileTagInterestPicker
-              selected={selectedTags}
-              onChange={setSelectedTags}
-              disabled={saving}
-            />
-          </div>
-        </div>
-
-        {saveError ? <InlineError error={saveError} /> : null}
-        {save.isError && !saveError ? (
-          <InlineError message={save.error instanceof Error ? save.error.message : 'Could not save changes.'} />
+        </button>
+        {pendingPhotoPreviewUrl ? (
+          <p className="max-w-xs text-center text-xs text-muted">Photo uploads when you tap Save.</p>
         ) : null}
-        {updateTagInterests.isError && !saveError ? (
-          <InlineError
-            message={
-              updateTagInterests.error instanceof Error
-                ? updateTagInterests.error.message
-                : 'Could not save interests.'
-            }
-          />
+        {photoError ? (
+          <p className="max-w-xs text-center text-sm text-warning">{photoError}</p>
         ) : null}
-      </FlowScreen>
+      </div>
 
-      {captureOpen ? (
-        <LiveProfilePhotoCapture
-          onClose={() => setCaptureOpen(false)}
-          onCaptured={(bytes) => {
-            applyPendingPhoto(bytes);
-            setCaptureOpen(false);
+      <div className="flex flex-col gap-5">
+        <ProfileEditField
+          label="Full name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          autoComplete="name"
+          autoCapitalize="words"
+          maxLength={60}
+        />
+        <ProfileEditField
+          label="Username"
+          value={handle}
+          onChange={(event) => {
+            setUsernameError(null);
+            setHandle(sanitizeUsernameDraft(event.target.value));
           }}
+          autoComplete="username"
+          autoCapitalize="none"
+          maxLength={30}
+          placeholder="your_handle"
+        />
+        {usernameError || handleFormatError ? (
+          <p className="-mt-2 px-1 text-sm text-warning">{usernameError ?? handleFormatError}</p>
+        ) : (
+          <p className="-mt-2 px-1 text-sm text-muted">
+            Lowercase letters, numbers, and underscores only.
+          </p>
+        )}
+        <ProfileEditField
+          label="About you"
+          multiline
+          value={bio}
+          onChange={(event) => setBio(event.target.value)}
+          maxLength={280}
+        />
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <p className="px-1 text-xs font-semibold uppercase tracking-wide text-subtle">Services</p>
+        <div className="rounded-2xl border border-hairline bg-elevated p-4">
+          <ProfileTagInterestPicker
+            selected={selectedTags}
+            onChange={setSelectedTags}
+            disabled={saving}
+          />
+        </div>
+      </div>
+
+      {saveError ? <InlineError error={saveError} /> : null}
+      {save.isError && !saveError ? (
+        <InlineError message={save.error instanceof Error ? save.error.message : 'Could not save changes.'} />
+      ) : null}
+      {updateTagInterests.isError && !saveError ? (
+        <InlineError
+          message={
+            updateTagInterests.error instanceof Error
+              ? updateTagInterests.error.message
+              : 'Could not save services.'
+          }
         />
       ) : null}
-    </>
+    </FlowScreen>
   );
 }

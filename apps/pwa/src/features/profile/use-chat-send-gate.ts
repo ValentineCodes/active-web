@@ -36,7 +36,7 @@ export function useChatSendGate() {
 
   const runCapture = useCallback(() => {
     requestProfileEditLivePhoto();
-    router.push('/profile/edit');
+    router.push('/profile');
   }, [router]);
 
   const resumePendingSend = useCallback(async (): Promise<boolean> => {
@@ -51,7 +51,7 @@ export function useChatSendGate() {
 
   const openCameraSettings = useCallback(() => {
     requestProfileEditLivePhoto();
-    router.push('/profile/edit');
+    router.push('/profile');
   }, [router]);
 
   return {

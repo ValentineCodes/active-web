@@ -9,10 +9,7 @@ import {
 import { Keyboard, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
-
 import { ProfileTagInterestPicker } from '@/components/profile/ProfileTagInterestPicker';
-import { AvatarWithViewer } from '@/components/profile/AvatarWithViewer';
 import { Avatar } from '@/components/ui/Avatar';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
@@ -23,8 +20,8 @@ import {
   useUpdateNotificationTagInterests,
 } from '@/features/notifications/tag-interests';
 import {
-  pickProfilePhotoFromCamera,
-  uploadProfilePhotoBytes,
+  pickProfilePhotoFromLibrary,
+  uploadProfilePhotoFromLibrary,
 } from '@/features/profile/capture-profile-photo';
 import { useProfile, useSaveProfile } from '@/features/profile/api';
 import { useQueryClient } from '@tanstack/react-query';
@@ -86,7 +83,6 @@ function EditProfileForm({
   initialBio: string | null;
   initialTagInterests: RequestTag[];
 }) {
-  const colors = useColors();
   const queryClient = useQueryClient();
   const save = useSaveProfile();
   const setUsername = useSetUsername();
@@ -178,19 +174,19 @@ function EditProfileForm({
     setPickingPhoto(true);
     void (async () => {
       try {
-        const outcome = await pickProfilePhotoFromCamera();
+        const outcome = await pickProfilePhotoFromLibrary();
         if (outcome.kind === 'cancelled') return;
         if (outcome.kind === 'permission_denied') {
           if (!outcome.canAskAgain) {
-            setPhotoError('Camera access is blocked. Open settings to allow your camera.');
+            setPhotoError('Photo library access is blocked. Open settings to choose a photo.');
           } else {
-            setPhotoError('Camera access is needed for your profile photo.');
+            setPhotoError('Photo library access is needed to choose a profile photo.');
           }
           return;
         }
         setPendingPhoto({ uri: outcome.uri, bytes: outcome.bytes });
       } catch (error) {
-        setPhotoError(error instanceof Error ? error.message : 'Could not open the camera.');
+        setPhotoError(error instanceof Error ? error.message : 'Could not choose a photo.');
       } finally {
         setPickingPhoto(false);
       }
@@ -211,7 +207,7 @@ function EditProfileForm({
     void (async () => {
       try {
         if (pendingPhoto) {
-          await uploadProfilePhotoBytes(userId, pendingPhoto.bytes);
+          await uploadProfilePhotoFromLibrary(userId, pendingPhoto.bytes);
           void queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId) });
           void queryClient.invalidateQueries({ queryKey: queryKeys.avatarUrl(`${userId}/avatar.jpg`) });
         }
@@ -268,53 +264,22 @@ function EditProfileForm({
           scrollEventThrottle={16}
         >
           <View className="items-center gap-3">
-            <View className="relative">
+            <Pressable
+              onPress={handlePickPhoto}
+              disabled={pickingPhoto}
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
+              className="active:opacity-90 disabled:opacity-70"
+            >
               {pendingPhoto ? (
                 <Image
                   source={{ uri: pendingPhoto.uri }}
                   contentFit="cover"
                   style={{ width: 96, height: 96, borderRadius: 48 }}
                 />
-              ) : avatarPath ? (
-                <AvatarWithViewer path={avatarPath} name={trimmedName || displayName} size="lg" />
               ) : (
-                <Pressable
-                  onPress={handlePickPhoto}
-                  disabled={pickingPhoto}
-                  accessibilityRole="button"
-                  accessibilityLabel="Add a profile photo"
-                  className="active:opacity-90"
-                >
-                  <Avatar path={avatarPath} name={trimmedName || displayName} size="lg" />
-                </Pressable>
+                <Avatar path={avatarPath} name={trimmedName || displayName} size="lg" />
               )}
-              <Pressable
-                onPress={handlePickPhoto}
-                disabled={pickingPhoto}
-                accessibilityRole="button"
-                accessibilityLabel="Change profile photo"
-                className="absolute -bottom-0.5 -right-0.5 active:opacity-90"
-              >
-                <View className="h-8 w-8 items-center justify-center rounded-full bg-active">
-                  <Ionicons name="add" size={20} color={colors.onBrand} />
-                </View>
-              </Pressable>
-            </View>
-            <Pressable
-              onPress={handlePickPhoto}
-              disabled={pickingPhoto}
-              accessibilityRole="button"
-              accessibilityLabel="Change profile photo"
-              hitSlop={8}
-              className="active:opacity-80"
-            >
-              <Text className="text-base font-medium text-active">
-                {pickingPhoto
-                  ? 'Opening camera…'
-                  : pendingPhoto
-                    ? 'Retake profile photo'
-                    : 'Change profile photo'}
-              </Text>
             </Pressable>
             {pendingPhoto ? (
               <Text className="max-w-xs text-center text-xs text-muted">
@@ -370,7 +335,7 @@ function EditProfileForm({
           <View className="gap-3">
             <View className="gap-1 px-1">
               <Text className="text-xs font-semibold uppercase tracking-wide text-subtle">
-                Interests
+                Services
               </Text>
             </View>
             <View className="rounded-2xl border border-hairline bg-elevated p-4">

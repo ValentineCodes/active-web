@@ -11,8 +11,12 @@ import { ProfileHubActivityList } from '@/components/profile/ProfileHubActivityL
 import { ProfileStickyTabs, type ProfileHubTab } from '@/components/profile/ProfileStickyTabs';
 import { IdentityVerifiedBadge } from '@/components/profile/IdentityVerifiedBadge';
 import { AvatarWithViewer } from '@/components/profile/AvatarWithViewer';
+import { LiveProfilePhotoCapture } from '@/components/profile/LiveProfilePhotoCapture';
+import { ProfilePageHeaderActions } from '@/components/profile/ProfilePageHeaderActions';
+import { useUserId } from '@/features/auth/use-user-id';
+import { uploadLiveProfilePhoto } from '@/features/profile/capture-live-profile-photo';
+import { consumeProfileEditLivePhotoIntent } from '@/features/profile/profile-edit-intent';
 import { Header } from '@/components/ui/Header';
-import { IconButton } from '@/components/ui/IconButton';
 import { Screen } from '@/components/ui/Screen';
 import { EmptyState, LoadingState } from '@/components/ui/StateView';
 import { hasProviderCommitments, useAttendance } from '@/features/attendance/api';
@@ -47,7 +51,9 @@ function ProfileStat({ value, label }: { value: number; label: string }) {
 export function ProfilePage() {
   const router = useRouter();
   const colors = useColors();
+  const userId = useUserId();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [captureOpen, setCaptureOpen] = useState(false);
 
   const profile = useMyProfile();
   const identityStatus = useMyIdentityStatus();
@@ -63,6 +69,10 @@ export function ProfilePage() {
   useEffect(() => {
     setActiveTab(profileTabFromParam(tabParam));
   }, [tabParam]);
+
+  useEffect(() => {
+    if (consumeProfileEditLivePhotoIntent()) setCaptureOpen(true);
+  }, []);
 
   const onSelectTab = useCallback(
     (tab: ProfileHubTab) => {
@@ -86,22 +96,7 @@ export function ProfilePage() {
     return { data, completed, activeRequests, projectCount };
   }, [myRequests.data, myCreatedProjects.data, profile.data]);
 
-  const headerActions = (
-    <div className="flex shrink-0 flex-row items-center gap-4">
-      <IconButton
-        icon="create-outline"
-        variant="surface"
-        accessibilityLabel="Edit profile"
-        onClick={() => router.push('/profile/edit')}
-      />
-      <IconButton
-        icon="settings-outline"
-        variant="surface"
-        accessibilityLabel="Settings"
-        onClick={() => router.push('/settings')}
-      />
-    </div>
-  );
+  const headerActions = <ProfilePageHeaderActions />;
 
   if (showQuerySkeleton(profile)) {
     return (
@@ -213,11 +208,33 @@ export function ProfilePage() {
   );
 
   return (
-    <Screen className="bg-canvas">
-      <Header title="Profile" onBack={() => router.back()} right={headerActions} />
-      <div className="min-h-0 flex-1">
-        <ProfileHubActivityList activeTab={activeTab} listHeader={profileListHeader} />
-      </div>
-    </Screen>
+    <>
+      <Screen className="bg-canvas">
+        <Header title="Profile" onBack={() => router.back()} right={headerActions} />
+        <div className="min-h-0 flex-1">
+          <ProfileHubActivityList activeTab={activeTab} listHeader={profileListHeader} />
+        </div>
+      </Screen>
+
+      {captureOpen ? (
+        <LiveProfilePhotoCapture
+          onClose={() => setCaptureOpen(false)}
+          onCaptured={(bytes) => {
+            void (async () => {
+              try {
+                await uploadLiveProfilePhoto(userId, bytes);
+                await profile.refetch();
+                toast.success('Profile updated');
+                setCaptureOpen(false);
+              } catch (error) {
+                toast.warning(
+                  error instanceof Error ? error.message : 'Could not update profile photo.',
+                );
+              }
+            })();
+          }}
+        />
+      ) : null}
+    </>
   );
 }

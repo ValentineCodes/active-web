@@ -5260,6 +5260,10 @@ export type Database = {
         Args: { p_storage_path: string }
         Returns: undefined
       }
+      confirm_avatar_library: {
+        Args: { p_storage_path: string }
+        Returns: undefined
+      }
       contest_service_problem: {
         Args: { p_request_id: string }
         Returns: undefined
