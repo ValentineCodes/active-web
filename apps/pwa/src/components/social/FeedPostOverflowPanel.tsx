@@ -2,11 +2,16 @@
 
 import { PostOverflowMenuButton } from '@/components/social/PostOverflowMenuButton';
 import { PostOverflowModals } from '@/components/social/PostOverflowModals';
+import { IonIcon } from '@/components/ui/IonIcon';
+import { ionIcons } from '@/components/ui/ion-icons';
 import {
   usePostOverflowActions,
   type PostOverflowInput,
 } from '@/features/social/use-post-overflow-actions';
+import { POST_OVERFLOW_SHARE_LABEL } from '@/features/social/post-overflow-constants';
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
+import { cn } from '@/lib/cn';
+import { useColors } from '@/theme/ThemeProvider';
 
 export type FeedPostcardRowOverflowLayout = {
   actionTop: number;
@@ -20,8 +25,42 @@ export function FeedPostOverflowPanel(
     postcardRowOverflow?: FeedPostcardRowOverflowLayout;
   },
 ) {
-  const { lightIcon, postcardRowOverflow, ...overflowInput } = input;
-  const overflow = usePostOverflowActions(overflowInput);
+  const colors = useColors();
+  const { lightIcon, postcardRowOverflow, isOwn, ...overflowInput } = input;
+  const overflow = usePostOverflowActions({ ...overflowInput, isOwn });
+
+  const wrapperClassName = cn(
+    'pointer-events-auto relative z-[4]',
+    postcardRowOverflow
+      ? `absolute ${postcardRowOverflow.transitionClass}`
+      : 'absolute right-0 top-0 p-4',
+  );
+  const wrapperStyle = postcardRowOverflow
+    ? { top: postcardRowOverflow.actionTop, right: postcardRowOverflow.actionRight }
+    : undefined;
+
+  if (isOwn) {
+    return (
+      <div
+        className={wrapperClassName}
+        style={wrapperStyle}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          aria-label={POST_OVERFLOW_SHARE_LABEL}
+          onClick={() => overflow.share()}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full active:opacity-70"
+        >
+          <IonIcon
+            icon={ionIcons['share-outline']}
+            size={22}
+            color={lightIcon ? '#ffffff' : colors.ink}
+          />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -33,11 +72,7 @@ export function FeedPostOverflowPanel(
             ? `absolute ${postcardRowOverflow.transitionClass}`
             : 'absolute right-0 top-0 p-4'
         }
-        style={
-          postcardRowOverflow
-            ? { top: postcardRowOverflow.actionTop, right: postcardRowOverflow.actionRight }
-            : undefined
-        }
+        style={wrapperStyle}
       />
       <PostOverflowModals
         reportOpen={overflow.reportOpen}

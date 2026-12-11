@@ -147,6 +147,7 @@ export function usePostOverflowActions(input: PostOverflowInput) {
   }, [authorLabel, hasSession, input.isOwn, openBlockConfirm, openReport, share]);
 
   return {
+    share,
     menuActions,
     reportOpen,
     setReportOpen,
