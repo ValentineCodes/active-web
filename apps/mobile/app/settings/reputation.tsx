@@ -5,7 +5,8 @@ import { format } from 'date-fns';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
 import { CrownSummary } from '@/components/profile/CrownSummary';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { ActivityCardListSkeleton, SettingsMenuSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { useMyReputation, useMyReputationHistory } from '@/features/profile/reputation-api';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 
@@ -17,7 +18,7 @@ export default function ReputationSettingsScreen() {
     return (
       <Screen>
         <Header title="Crown & conduct" onBack={() => router.back()} />
-        <LoadingState />
+        <SettingsMenuSkeleton />
       </Screen>
     );
   }
@@ -49,7 +50,7 @@ export default function ReputationSettingsScreen() {
         }
         ListEmptyComponent={
           history.isPending ? (
-            <LoadingState label="Loading history…" />
+            <ActivityCardListSkeleton count={4} />
           ) : history.isError ? (
             <InlineError error={history.error} />
           ) : (

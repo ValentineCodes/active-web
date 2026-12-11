@@ -1,4 +1,4 @@
-import { SkeletonBlock } from '@/components/ui/Skeleton';
+import { CrownSummarySkeletonBlock } from '@/components/ui/content-skeletons';
 import {
   CROWN_IMAGE_SRC,
   crownGoalTier,
@@ -31,7 +31,7 @@ export function CrownSummary({
   variant = 'progress',
 }: CrownSummaryProps) {
   if (loading) {
-    return <SkeletonBlock className="h-14 w-full max-w-xs rounded-xl" />;
+    return <CrownSummarySkeletonBlock />;
   }
 
   const label = crownTierLabel(tier);

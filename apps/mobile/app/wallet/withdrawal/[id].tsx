@@ -5,7 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, LoadingState } from '@/components/ui/StateView';
+import { TransactionDetailSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState } from '@/components/ui/StateView';
 import { usePullToRefresh } from '@/lib/query/use-pull-to-refresh';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import { formatMoney } from '@/lib/format';
@@ -54,7 +55,7 @@ export default function WalletWithdrawalDetailScreen() {
     return (
       <Screen>
         <Header title="Withdrawal" onBack={() => router.back()} />
-        <LoadingState />
+        <TransactionDetailSkeleton />
       </Screen>
     );
   }

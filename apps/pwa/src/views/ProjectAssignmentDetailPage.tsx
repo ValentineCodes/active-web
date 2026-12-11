@@ -19,7 +19,8 @@ import { Badge } from '@/components/ui/Badge';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { SkeletonBlock } from '@/components/ui/Skeleton';
 import { MARKET } from '@/config';
 import {
@@ -251,7 +252,7 @@ export function ProjectAssignmentDetailPage() {
       <Screen className="flex min-h-0 flex-1 flex-col">
         <RequestFlowHeader title="Assignment" onBack={() => router.replace(projectHref)} />
         <div className="px-5">
-          <LoadingState label="Opening project…" />
+          <RequestDetailSkeleton />
         </div>
       </Screen>
     );

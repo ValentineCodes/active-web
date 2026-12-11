@@ -6,7 +6,8 @@ import { SettingsGroup, SettingsRow } from '@/components/settings/SettingsRows';
 import { Button } from '@/components/ui/Button';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { SettingsMenuSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import {
   useMyEntitlements,
   useStartPremiumTrial,
@@ -22,7 +23,7 @@ export default function PremiumSettingsScreen() {
     return (
       <Screen>
         <Header title="Collaborative projects" onBack={() => router.back()} />
-        <LoadingState />
+        <SettingsMenuSkeleton />
       </Screen>
     );
   }

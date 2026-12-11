@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 
 import { ActivityStatusFilter } from '@/components/activity/ActivityStatusFilter';
 import { ActivityMyResponseCard } from '@/components/ActivityTabCards';
-import { EmptyState, LoadingState } from '@/components/ui/StateView';
+import { ActivityCardListSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState } from '@/components/ui/StateView';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import {
   myResponseActivityBadge,
@@ -41,7 +42,7 @@ export function ActivityMyResponsesTab() {
   if (isLoading) {
     return (
       <View className="flex-1">
-        <LoadingState label="Loading activity" />
+        <ActivityCardListSkeleton count={4} />
       </View>
     );
   }

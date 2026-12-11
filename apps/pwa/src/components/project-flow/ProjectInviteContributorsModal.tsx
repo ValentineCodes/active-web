@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { PersonRow } from '@/components/ui/PersonRow';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { InlineError, LoadingState } from '@/components/ui/StateView';
+import { SearchResultListSkeleton } from '@/components/ui/content-skeletons';
+import { InlineError } from '@/components/ui/StateView';
 import { useUserId } from '@/features/auth/use-user-id';
 import { USERNAME_MIN_LENGTH } from '@/features/profile/username';
 import {
@@ -114,7 +115,7 @@ export function ProjectInviteContributorsModal({ open, projectId, onClose }: Pro
               </p>
             ) : null
           ) : peopleSearch.isPending ? (
-            <LoadingState label="Searching…" />
+            <SearchResultListSkeleton />
           ) : peopleSearch.isError ? (
             <InlineError error={peopleSearch.error} onRetry={() => void peopleSearch.refetch()} />
           ) : people.length === 0 ? (

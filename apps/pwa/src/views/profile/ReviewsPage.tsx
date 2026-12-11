@@ -5,7 +5,8 @@ import { useMemo } from 'react';
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { ProfileReviewRow } from '@/components/profile/ProfileReviewRow';
 import { StarRating } from '@/components/ui/Stars';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { ReviewListSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { useMyProfile } from '@/features/profile/api';
 import { useMyReceivedRatings } from '@/features/profile/reviews-api';
 import { receivedRatingDestinationPath } from '@/features/profile/received-rating-navigation';
@@ -27,7 +28,7 @@ export function ReviewsPage() {
   if (showQuerySkeleton(profile) || showQuerySkeleton(reviews) || showQuerySkeleton(myResponses)) {
     return (
       <FlowScreen title="Reviews" backTo="/profile">
-        <LoadingState />
+        <ReviewListSkeleton />
       </FlowScreen>
     );
   }

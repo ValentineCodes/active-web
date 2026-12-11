@@ -6,7 +6,8 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { RateFormSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { StarPicker } from '@/components/ui/Stars';
 import { TextAreaField } from '@/components/ui/TextField';
 import { IonIcon } from '@/components/ui/IonIcon';
@@ -39,7 +40,7 @@ export function RatePage() {
   if (showQuerySkeleton(engagement)) {
     return (
       <Screen className="flex min-h-[100dvh] flex-col">
-        <LoadingState />
+        <RateFormSkeleton />
       </Screen>
     );
   }
@@ -57,7 +58,7 @@ export function RatePage() {
             action={{ label: 'Go back', onPress: () => router.back() }}
           />
         ) : (
-          <LoadingState />
+          <RateFormSkeleton />
         )}
       </Screen>
     );

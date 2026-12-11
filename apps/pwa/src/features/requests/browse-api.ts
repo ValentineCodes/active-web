@@ -77,7 +77,7 @@ export function publicRequestToBrowseDetail(row: PublicRequest): BrowseRequestDe
     video_path: row.video_path,
     video_poster_path: row.video_poster_path,
     video_duration_ms: row.video_duration_ms,
-    tag_slugs: [],
+    tag_slugs: row.tag_slugs ?? [],
     respond_allowed: true,
   };
 }

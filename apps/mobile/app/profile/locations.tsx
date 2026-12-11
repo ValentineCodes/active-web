@@ -5,7 +5,8 @@ import { Header } from '@/components/ui/Header';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
-import { EmptyState, LoadingState } from '@/components/ui/StateView';
+import { ListRowsSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState } from '@/components/ui/StateView';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import {
   MAX_SAVED_LOCATIONS,
@@ -140,7 +141,7 @@ export default function SavedLocationsScreen() {
     return (
       <Screen edges={['top']}>
         <Header title="Saved places" onBack={() => router.back()} />
-        <LoadingState />
+        <ListRowsSkeleton count={4} />
       </Screen>
     );
   }

@@ -9,7 +9,8 @@ import { useMyResponses } from '@/features/requests/responses-api';
 import { useMyRequests } from '@/features/requests/requester-api';
 import { useSearchParams } from '@/lib/navigation';
 import { useRouteParam } from '@/lib/route-param';
-import { LoadingState } from '@/components/ui/StateView';
+import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
+import { Screen } from '@/components/ui/Screen';
 import { RequestDetailPage } from '@/views/RequestDetailPage';
 import { RespondPage } from '@/views/RespondPage';
 
@@ -36,7 +37,11 @@ export function RequestRoutePage() {
   );
 
   if (!isAuthHydrated) {
-    return <LoadingState label="Loading request…" />;
+    return (
+      <Screen>
+        <RequestDetailSkeleton />
+      </Screen>
+    );
   }
 
   if (!hasSession) {
@@ -44,7 +49,11 @@ export function RequestRoutePage() {
   }
 
   if (myRequests.isPending || myResponses.isPending) {
-    return <LoadingState label="Loading request…" />;
+    return (
+      <Screen>
+        <RequestDetailSkeleton />
+      </Screen>
+    );
   }
 
   if (helperEngagement) {

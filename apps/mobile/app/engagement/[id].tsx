@@ -35,7 +35,8 @@ import { EngagementLifecycleCard } from '@/components/request-flow/EngagementLif
 import { RequestTitleSection } from '@/components/request-flow/RequestTitleSection';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import { EngagementMilestoneProgress } from '@/components/request-flow/EngagementMilestoneProgress';
 import { resolveAgreedAmount } from '@/features/requests/payment-display';
@@ -292,7 +293,7 @@ export default function EngagementScreen() {
     return (
       <Screen>
         <RequestFlowHeader title="Your request" onBack={() => router.back()} />
-        <LoadingState />
+        <RequestDetailSkeleton />
       </Screen>
     );
   }

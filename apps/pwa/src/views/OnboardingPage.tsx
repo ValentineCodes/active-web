@@ -3,7 +3,7 @@
 import { useRouter } from '@/lib/navigation';
 import { useEffect, useState } from 'react';
 
-import { LoadingScreen } from '@/components/LoadingScreen';
+import { ProfileEditFormSkeleton } from '@/components/ui/content-skeletons';
 import { LiveProfilePhotoCapture } from '@/components/profile/LiveProfilePhotoCapture';
 import { Avatar } from '@/components/ui/Avatar';
 import { ActiveBarButton } from '@/components/ui/ActiveBarButton';
@@ -32,7 +32,13 @@ export function OnboardingPage() {
     resumePendingAction(router);
   }, [profile.data?.display_name, profile.isLoading, router]);
 
-  if (profile.isLoading) return <LoadingScreen label="Loading profile…" />;
+  if (profile.isLoading) {
+    return (
+      <Screen className="min-h-[100dvh]">
+        <ProfileEditFormSkeleton />
+      </Screen>
+    );
+  }
 
   return (
     <>

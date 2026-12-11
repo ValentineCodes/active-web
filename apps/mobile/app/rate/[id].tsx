@@ -7,7 +7,8 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { RateFormSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import { StarPicker } from '@/components/ui/Stars';
 import { TextField } from '@/components/ui/TextField';
@@ -36,7 +37,7 @@ export default function RateScreen() {
   if (engagement.isPending) {
     return (
       <Screen edges={['top', 'bottom']}>
-        <LoadingState />
+        <RateFormSkeleton />
       </Screen>
     );
   }
@@ -53,7 +54,7 @@ export default function RateScreen() {
             action={{ label: 'Go back', onPress: () => router.back() }}
           />
         ) : (
-          <LoadingState />
+          <RateFormSkeleton />
         )}
       </Screen>
     );

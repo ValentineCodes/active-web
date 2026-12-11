@@ -4,7 +4,8 @@ import { useRouteParam } from '@/lib/route-param';
 
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { Card } from '@/components/ui/Card';
-import { InlineError, LoadingState } from '@/components/ui/StateView';
+import { TransactionDetailSkeleton } from '@/components/ui/content-skeletons';
+import { InlineError } from '@/components/ui/StateView';
 import { useMyWalletWithdrawal } from '@/features/wallet/withdrawals-api';
 import { formatMoney } from '@/lib/format';
 import { walletWithdrawalStatusLabel } from '@/features/wallet/withdraw-status';
@@ -16,7 +17,7 @@ export function WalletWithdrawalDetailPage() {
   if (detail.isLoading) {
     return (
       <FlowScreen title="Withdrawal" backTo="/wallet">
-        <LoadingState />
+        <TransactionDetailSkeleton />
       </FlowScreen>
     );
   }

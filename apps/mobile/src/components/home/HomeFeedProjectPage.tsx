@@ -131,10 +131,6 @@ export function HomeFeedProjectPage({
   const locationTextClass = lightCopy
     ? 'text-sm font-medium text-white'
     : 'text-sm font-medium text-ink';
-  const showContributeCta =
-    project.funding_status === 'open' || project.funding_status === 'target_met';
-  const footerActionLabel = showContributeCta ? 'Contribute' : 'View project';
-
   const openProject = () => {
     router.push(`/project/${project.project_id}`);
   };
@@ -287,16 +283,10 @@ export function HomeFeedProjectPage({
             </Text>
           ) : null}
 
-          <View
-            className={`mt-1 flex-row items-center justify-between gap-3 pt-3 ${footerBorderClass}`}
-          >
+          <View className={`mt-1 flex-row items-center gap-3 pt-3 ${footerBorderClass}`}>
             <View className="flex-row items-center gap-1.5">
               <Ionicons name="location-outline" size={16} color={locationIconColor} />
               <Text className={locationTextClass}>{locationLabel}</Text>
-            </View>
-            <View className="flex-row items-center gap-0.5">
-              <Text className="text-sm font-semibold text-active">{footerActionLabel}</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.active} />
             </View>
           </View>
         </View>

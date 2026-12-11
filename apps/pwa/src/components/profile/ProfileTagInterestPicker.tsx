@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { ProfileServicesPickerSkeleton } from '@/components/ui/content-skeletons';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { MAX_PROFILE_TAG_INTERESTS } from '@/features/notifications/tag-interests';
@@ -92,7 +93,7 @@ export function ProfileTagInterestPicker({
       ) : null}
 
       {tags.isPending ? (
-        <p className="text-sm text-muted">Loading services…</p>
+        <ProfileServicesPickerSkeleton />
       ) : tags.isError ? (
         <p className="text-sm text-warning">Could not load services.</p>
       ) : trimmedQuery && results.length === 0 ? (

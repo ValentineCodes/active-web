@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { UnblockUserConfirmModal } from '@/components/settings/UnblockUserConfirmModal';
 import { Avatar } from '@/components/ui/Avatar';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { ListRowsSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import type { BlockedUserRow } from '@/features/social/social-api';
 import { useBlockedUsers, useUnblockUser } from '@/features/social/social-api';
 import { toUserMessage } from '@/lib/supabase/errors';
@@ -32,7 +33,7 @@ export function BlockedUsersPage() {
   return (
     <>
       <FlowScreen title="Blocked users" backTo="/settings" bodyClassName="flex flex-col gap-4 pb-8">
-        {blocked.isPending ? <LoadingState label="Loading blocked users…" /> : null}
+        {blocked.isPending ? <ListRowsSkeleton count={4} /> : null}
         {blocked.isError ? (
           <InlineError error={blocked.error} onRetry={() => void blocked.refetch()} />
         ) : null}

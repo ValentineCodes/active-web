@@ -4,7 +4,8 @@ import { router, useFocusEffect } from 'expo-router';
 
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { FormFieldsSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import {
   useUpdateNotificationPreferences,
@@ -77,7 +78,7 @@ export default function NotificationSettingsScreen() {
     return (
       <Screen>
         <Header title="Notification settings" onBack={() => router.back()} />
-        <LoadingState />
+        <FormFieldsSkeleton rows={6} />
       </Screen>
     );
   }

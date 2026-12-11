@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { PaymentProcessingSkeleton } from '@/components/ui/content-skeletons';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useQueryClient } from '@tanstack/react-query';
@@ -252,9 +253,7 @@ export default function WalletDepositCheckoutScreen() {
     return (
       <Screen>
         <Header title="Payment" onBack={() => router.back()} />
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={colors.brand} />
-        </View>
+        <PaymentProcessingSkeleton />
       </Screen>
     );
   }
@@ -263,8 +262,8 @@ export default function WalletDepositCheckoutScreen() {
     return (
       <Screen edges={['top', 'bottom']}>
         <Header title="Payment" onBack={leaveBrowser} />
-        <View className="flex-1 items-center justify-center gap-4 bg-canvas px-5">
-          <ActivityIndicator color={colors.brand} />
+        <View className="flex-1 justify-center gap-4 bg-canvas px-5">
+          <PaymentProcessingSkeleton />
           <Text className="text-center text-sm leading-5 text-muted">
             Complete payment in the browser. After Paystack shows success, return here—we will
             confirm your deposit. You can also use the back arrow and we will check the payment for
@@ -279,8 +278,8 @@ export default function WalletDepositCheckoutScreen() {
     return (
       <Screen>
         <Header title="Processing" />
-        <View className="flex-1 items-center justify-center gap-4 px-8">
-          <ActivityIndicator size="large" color={colors.brand} />
+        <View className="flex-1 justify-center gap-4 px-8">
+          <PaymentProcessingSkeleton />
           <Text className="text-center text-lg font-semibold text-ink">Payment processing</Text>
           <Text className="text-center text-base leading-6 text-muted">
             We&apos;re confirming your payment before updating your balance. This can take a little
@@ -295,8 +294,8 @@ export default function WalletDepositCheckoutScreen() {
     return (
       <Screen edges={['top', 'bottom']}>
         <Header title="Processing" onBack={() => exitWalletDepositLeaving(returnTo)} />
-        <View className="flex-1 items-center justify-center gap-4 px-8">
-          <ActivityIndicator size="large" color={colors.brand} />
+        <View className="flex-1 justify-center gap-4 px-8">
+          <PaymentProcessingSkeleton />
           <Text className="text-center text-lg font-semibold text-ink">Still confirming</Text>
           <Text className="text-center text-base leading-6 text-muted">
             Your payment may still be on its way. Your available balance will update only after we

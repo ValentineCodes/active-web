@@ -25,15 +25,20 @@ import { useHomeFeedChrome } from '@/components/home/HomeFeedChromeContext';
 import { nextHomeHeaderCollapsed } from '@/features/home/home-feed-scroll-chrome';
 import { useHomeFeedTabBarInset } from '@/components/ui/tab-bar-insets';
 import { useElementScrollRestoration } from '@/lib/navigation/use-element-scroll-restoration';
+import type { Position } from '@/lib/geolocation';
 import { useColors } from '@/theme/ThemeProvider';
 
 type Props = {
   searchQuery: string;
   filter: HomeFeedFilterState;
+  locationSeed?: Position | null;
 };
 
-export function HomeFeed({ searchQuery, filter }: Props) {
-  const feed = useHomeBrowseFeed(searchQuery, true, { sortMode: filter.sort });
+export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
+  const feed = useHomeBrowseFeed(searchQuery, true, {
+    sortMode: filter.sort,
+    seedPosition: locationSeed,
+  });
   const tabBarInset = useHomeFeedTabBarInset();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -130,7 +135,7 @@ export function HomeFeed({ searchQuery, filter }: Props) {
         </div>
       ) : feed.loading && feed.rows.length === 0 ? (
         listReady ? (
-          <HomeFeedRequestPageSkeleton pageHeight={pageHeight} />
+          <HomeFeedRequestPageSkeleton pageHeight={pageHeight} tabBarInset={tabBarInset} />
         ) : null
       ) : !feed.loading && visibleRows.length === 0 ? (
         <FeedEmptyBody className="min-h-0 flex-1" />

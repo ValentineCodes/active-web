@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { InlineError, LoadingState } from '@/components/ui/StateView';
+import { SettingsMenuSkeleton } from '@/components/ui/content-skeletons';
+import { InlineError } from '@/components/ui/StateView';
 import { useMyReputation, useSetCrownPublic } from '@/features/profile/reputation-api';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { showAppToast } from '@/lib/toast';
@@ -19,7 +20,7 @@ export default function PrivacySettingsScreen() {
     return (
       <Screen>
         <Header title="Privacy" onBack={() => router.back()} />
-        <LoadingState />
+        <SettingsMenuSkeleton />
       </Screen>
     );
   }

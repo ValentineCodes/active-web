@@ -5063,6 +5063,7 @@ export type Database = {
           requester_rating_average: number
           requester_rating_count: number
           scheduled_for: string
+          tag_slugs: string[]
           title: string
           video_duration_ms: number
           video_path: string
@@ -5112,6 +5113,7 @@ export type Database = {
           requester_rating_average: number
           requester_rating_count: number
           scheduled_for: string
+          tag_slugs: string[]
           title: string
           video_duration_ms: number
           video_path: string

@@ -9,7 +9,8 @@ import { ActivityStatusFilter } from '@/components/activity/ActivityStatusFilter
 import { ActivitySubTabs, type ActivitySubTab } from '@/components/activity/ActivitySubTabs';
 import { Screen } from '@/components/ui/Screen';
 import { readAppTabBarInset } from '@/components/ui/tab-bar-insets';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { ActivityCardListSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import {
   MY_REQUEST_ACTIVITY_FILTER_OPTIONS,
   MY_RESPONSE_ACTIVITY_FILTER_OPTIONS,
@@ -46,7 +47,7 @@ export function ActivityPage() {
 
         <ActivitySubTabs value={subTab} onChange={setSubTab} />
 
-        {loading ? <LoadingState label="Loading activity" /> : null}
+        {loading ? <ActivityCardListSkeleton count={4} /> : null}
         {error ? (
           <div className="px-5 pt-4">
             <InlineError error={error} onRetry={() => void (subTab === 'requests' ? requests.refetch() : responses.refetch())} />

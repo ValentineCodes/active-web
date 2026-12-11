@@ -3,7 +3,8 @@
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { useEffect } from 'react';
 
-import { LoadingState } from '@/components/ui/StateView';
+import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
+import { Screen } from '@/components/ui/Screen';
 import { useRouteParam } from '@/lib/route-param';
 
 /** Legacy `/respond/:id` links → `/request/:id` (helper view). */
@@ -17,5 +18,9 @@ export function RespondRedirectPage() {
     router.replace(query ? `/request/${id}?${query}` : `/request/${id}`);
   }, [id, router, search]);
 
-  return <LoadingState label="Loading request…" />;
+  return (
+    <Screen>
+      <RequestDetailSkeleton />
+    </Screen>
+  );
 }

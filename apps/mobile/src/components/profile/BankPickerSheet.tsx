@@ -1,6 +1,5 @@
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   Text,
   TextInput,
@@ -17,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomSheetWindow } from '@/components/ui/BottomSheetWindow';
+import { ListRowsSkeleton } from '@/components/ui/content-skeletons';
 import type { PaystackBankOption } from '@/features/profile/bank-accounts-api';
 import { poppinsInputTypography } from '@/theme/fonts';
 import { useColors } from '@/theme';
@@ -103,8 +103,8 @@ export const BankPickerSheet = forwardRef<BankPickerSheetHandle, Props>(function
   const listEmpty = useMemo(() => {
     if (loading) {
       return (
-        <View className="items-center justify-center py-12">
-          <ActivityIndicator color={colors.active} />
+        <View className="px-5 py-4">
+          <ListRowsSkeleton count={6} />
         </View>
       );
     }

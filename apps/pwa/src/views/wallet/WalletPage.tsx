@@ -9,7 +9,8 @@ import { WalletActivityRow } from '@/components/wallet/WalletActivityRow';
 import { Button } from '@/components/ui/Button';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { ActivityCardListSkeleton, WalletHomeSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { WALLET } from '@/config/index';
 import { useMyWallet, useWalletActivity, invalidateWalletQueries } from '@/features/wallet/api';
 import type { WalletActivityRow as WalletActivityRowType } from '@/features/wallet/activity';
@@ -38,7 +39,7 @@ export function WalletPage() {
   if (showQuerySkeleton(wallet)) {
     return (
       <FlowScreen title="Wallet" onBack={() => router.back()}>
-        <LoadingState />
+        <WalletHomeSkeleton />
       </FlowScreen>
     );
   }
@@ -126,7 +127,7 @@ export function WalletPage() {
         </span>
         {activity.isError ? <InlineError error={activity.error} /> : null}
         {activity.isPending ? (
-          <LoadingState />
+          <ActivityCardListSkeleton count={3} />
         ) : preview.length === 0 ? (
           <EmptyState
             layout="list"

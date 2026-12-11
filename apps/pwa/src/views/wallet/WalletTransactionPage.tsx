@@ -7,7 +7,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
-import { EmptyState, LoadingState } from '@/components/ui/StateView';
+import { TransactionDetailSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState } from '@/components/ui/StateView';
 import { useEngagement } from '@/features/requests/requester-api';
 import { walletActivityAmount, walletActivityTitle } from '@/features/wallet/activity';
 import { useMyWallet, useWalletActivityInfinite } from '@/features/wallet/api';
@@ -85,7 +86,7 @@ export function WalletTransactionPage() {
   if ((wallet.isPending && history.isPending) || !id) {
     return (
       <FlowScreen title="Transaction" onBack={() => router.back()}>
-        <LoadingState />
+        <TransactionDetailSkeleton />
       </FlowScreen>
     );
   }

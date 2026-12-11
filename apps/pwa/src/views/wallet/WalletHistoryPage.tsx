@@ -2,7 +2,8 @@
 
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { WalletActivityRow } from '@/components/wallet/WalletActivityRow';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { ActivityCardListSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { Button } from '@/components/ui/Button';
 import { useMyWallet, useWalletActivityInfinite } from '@/features/wallet/api';
 import {
@@ -32,7 +33,7 @@ export function WalletHistoryPage() {
   if (showQuerySkeleton(wallet) && showQuerySkeleton(activity)) {
     return (
       <FlowScreen title="Transaction history" backTo="/wallet">
-        <LoadingState />
+        <ActivityCardListSkeleton count={6} />
       </FlowScreen>
     );
   }
@@ -49,7 +50,7 @@ export function WalletHistoryPage() {
     <FlowScreen title="Transaction history" backTo="/wallet" bodyClassName="flex flex-col gap-4">
       {sections.length === 0 ? (
         activity.isPending ? (
-          <LoadingState />
+          <ActivityCardListSkeleton count={6} />
         ) : (
           <EmptyState
             layout="list"

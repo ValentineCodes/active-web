@@ -315,24 +315,15 @@ export function HomeFeedRequestPage({
           ) : null}
 
           <View
-            className={`mt-1 flex-row items-center justify-between gap-3 pt-3 ${footerBorderClass}`}
+            className={`mt-1 flex-row items-center gap-3 pt-3 ${footerBorderClass} ${waiting && !isOwnRequest ? 'justify-between' : ''}`}
           >
             <View className="flex-row items-center gap-1.5">
               <Ionicons name="location-outline" size={16} color={locationIconColor} />
               <Text className={locationTextClass}>{proximityLabel}</Text>
             </View>
-            <View className="flex-row items-center gap-0.5">
-              {waiting && !isOwnRequest ? (
-                <Text className="text-sm font-semibold text-active">Pending</Text>
-              ) : (
-                <>
-                  <Text className="text-sm font-semibold text-active">
-                    {isOwnRequest ? 'View request' : 'Respond'}
-                  </Text>
-                  <Ionicons name="chevron-forward" size={16} color={colors.active} />
-                </>
-              )}
-            </View>
+            {waiting && !isOwnRequest ? (
+              <Text className="text-sm font-semibold text-active">Pending</Text>
+            ) : null}
           </View>
         </View>
       </View>
@@ -340,15 +331,63 @@ export function HomeFeedRequestPage({
   );
 }
 
+const OVERFLOW_ACTION_PX = 40;
+const MUTE_ACTION_PX = 32;
+
 export function HomeFeedRequestPageSkeleton({
   pageHeight,
+  tabBarInset,
 }: {
   pageHeight: number;
   tabBarInset: number;
 }) {
   return (
-    <View style={{ height: pageHeight, width: '100%' }} className="bg-canvas">
-      <SkeletonBlock className="h-full w-full" />
+    <View
+      style={{ height: pageHeight, width: '100%' }}
+      className="overflow-hidden bg-canvas"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <SkeletonBlock className="absolute inset-0 rounded-none" />
+      <View className="absolute left-0 right-16 top-0 z-[2] flex-row items-center gap-2.5 p-4">
+        <SkeletonBlock className="h-10 w-10 rounded-full" />
+        <View className="min-w-0 flex-1 gap-1.5">
+          <SkeletonBlock className="h-4 w-32 rounded-md" />
+          <SkeletonBlock className="h-3 w-20 rounded-md" />
+        </View>
+      </View>
+      <SkeletonBlock
+        className="absolute right-4 top-4 z-[2] rounded-full"
+        style={{ width: OVERFLOW_ACTION_PX, height: OVERFLOW_ACTION_PX }}
+      />
+      <SkeletonBlock
+        className="absolute z-[2] rounded-full"
+        style={{
+          top: 16 + (OVERFLOW_ACTION_PX - MUTE_ACTION_PX) / 2,
+          right: 16 + OVERFLOW_ACTION_PX + 8,
+          width: MUTE_ACTION_PX,
+          height: MUTE_ACTION_PX,
+        }}
+      />
+      <View className="absolute left-5 z-[2] flex-row items-center gap-2" style={{ top: '32%' }}>
+        <SkeletonBlock className="h-1.5 w-1.5 rounded-full" />
+        <SkeletonBlock className="h-3 w-28 rounded-md" />
+      </View>
+      <View
+        className="absolute left-0 right-0 z-[2] gap-3 px-4 pb-4 pt-6"
+        style={{ bottom: tabBarInset }}
+      >
+        <View className="flex-row flex-wrap items-center gap-2">
+          <SkeletonBlock className="h-8 w-20 rounded-full" />
+          <SkeletonBlock className="h-8 w-24 rounded-full" />
+        </View>
+        <SkeletonBlock className="h-8 w-5/6 rounded-md" />
+        <SkeletonBlock className="h-8 w-2/3 rounded-md" />
+        <SkeletonBlock className="h-4 w-full rounded-md" />
+        <View className="mt-1 flex-row items-center gap-3 border-t border-hairline pt-3">
+          <SkeletonBlock className="h-4 w-28 rounded-md" />
+        </View>
+      </View>
     </View>
   );
 }

@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/Button';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
 import { ActivityCardListSkeleton } from '@/components/ui/content-skeletons';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { MARKET } from '@/config';
 import {
   useAcceptProjectAssignment,
@@ -78,7 +79,7 @@ export default function ProjectAssignmentScreen() {
     return (
       <Screen>
         <Header title="Assignment" onBack={() => router.back()} />
-        <LoadingState label="Opening project…" />
+        <RequestDetailSkeleton />
       </Screen>
     );
   }

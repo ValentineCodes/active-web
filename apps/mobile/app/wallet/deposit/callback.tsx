@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { LoadingState } from '@/components/ui/StateView';
+import { PaymentProcessingSkeleton } from '@/components/ui/content-skeletons';
 
 /** Paystack redirect target after checkout (also opened via deep link). */
 export default function WalletDepositCallbackScreen() {
@@ -28,7 +28,7 @@ export default function WalletDepositCallbackScreen() {
   return (
     <Screen>
       <Header title="Payment" />
-      <LoadingState label="Confirming payment…" />
+      <PaymentProcessingSkeleton />
     </Screen>
   );
 }

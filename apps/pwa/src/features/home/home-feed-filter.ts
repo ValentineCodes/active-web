@@ -57,7 +57,6 @@ export function applyHomeFeedRowFilters(
 
     if (!filter.showRequests) return false;
 
-    const tagSlugs = (row.request as { tag_slugs?: string[] | null }).tag_slugs;
-    return requestMatchesServiceFilter(tagSlugs, filter.selectedServices);
+    return requestMatchesServiceFilter(row.request.tag_slugs, filter.selectedServices);
   });
 }

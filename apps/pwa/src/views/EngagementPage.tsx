@@ -27,7 +27,8 @@ import { ReportIssueModal } from '@/components/support/ReportIssueModal';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { EngagementLifecycleCard } from '@/components/request-flow/EngagementLifecycleCard';
 import { EngagementMilestoneProgress } from '@/components/request-flow/EngagementMilestoneProgress';
 import { resolveAgreedAmount } from '@/features/requests/payment-display';
@@ -296,7 +297,7 @@ export function EngagementPage() {
     return (
       <Screen className="flex min-h-[100dvh] flex-col">
         <RequestFlowHeader title="Your request" onBack={() => router.back()} />
-        <LoadingState />
+        <RequestDetailSkeleton />
       </Screen>
     );
   }

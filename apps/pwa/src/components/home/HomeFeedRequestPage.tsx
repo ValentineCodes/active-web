@@ -16,7 +16,11 @@ import {
   formatMoney,
   formatWhenHome,
 } from '@/lib/format';
-import { useHomeFeedPostcardRowLayout } from '@/components/home/HomeFeedChromeContext';
+import {
+  HOME_FEED_POSTCARD_ACTION_PX,
+  HOME_FEED_POSTCARD_MUTE_PX,
+  useHomeFeedPostcardRowLayout,
+} from '@/components/home/HomeFeedChromeContext';
 import { HomeFeedVideoBackground } from '@/components/home/HomeFeedVideoBackground';
 import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -338,23 +342,19 @@ function RequestDetails({
     <h2 className={`line-clamp-3 ${titleClass}`}>{title}</h2>
     {description ? <p className={`line-clamp-3 ${bodyClass}`}>{description}</p> : null}
 
-    <div className={`mt-1 flex flex-row items-center justify-between gap-3 pt-3 ${footerBorderClass}`}>
+    <div
+      className={cn(
+        `mt-1 flex flex-row items-center gap-3 pt-3 ${footerBorderClass}`,
+        waiting && !isOwnRequest ? 'justify-between' : undefined,
+      )}
+    >
       <span className="inline-flex items-center gap-1.5">
         <IonIcon icon={ionIcons['location-outline']} size={16} color={locationIconColor} />
         <span className={locationTextClass}>{proximityLabel}</span>
       </span>
-      <span className="inline-flex items-center gap-0.5">
-        {waiting && !isOwnRequest ? (
-          <span className="text-xs font-semibold text-active">Pending</span>
-        ) : (
-          <>
-            <span className="text-sm font-semibold text-active">
-              {isOwnRequest ? 'View request' : 'Respond'}
-            </span>
-            <IonIcon icon={ionIcons['chevron-forward']} size={16} color="#1FA35A" />
-          </>
-        )}
-      </span>
+      {waiting && !isOwnRequest ? (
+        <span className="text-xs font-semibold text-active">Pending</span>
+      ) : null}
     </div>
   </>
   );
@@ -440,10 +440,118 @@ function RequesterBlock({
   );
 }
 
-export function HomeFeedRequestPageSkeleton({ pageHeight }: { pageHeight: number }) {
+export function HomeFeedRequestPageSkeleton({
+  pageHeight,
+  tabBarInset,
+}: {
+  pageHeight: number;
+  tabBarInset: number;
+}) {
+  const postcardRow = useHomeFeedPostcardRowLayout();
+
   return (
-    <div style={{ height: pageHeight }} className="w-full shrink-0 snap-start bg-canvas">
-      <SkeletonBlock className="h-full w-full rounded-none" />
+    <div
+      style={{ height: pageHeight }}
+      className="relative w-full shrink-0 snap-start snap-always overflow-hidden bg-canvas"
+      aria-hidden
+    >
+      <motionFeedCardSkeletonBackground />
+      <motionFeedCardSkeletonRequesterRow postcardRow={postcardRow} />
+      <motionFeedCardSkeletonOverflowActions postcardRow={postcardRow} />
+      <motionFeedCardSkeletonOpenLabel />
+      <motionFeedCardSkeletonDetails tabBarInset={tabBarInset} />
+    </div>
+  );
+}
+
+function motionFeedCardSkeletonBackground() {
+  return <SkeletonBlock className="absolute inset-0 rounded-none" />;
+}
+
+function motionFeedCardSkeletonRequesterRow({
+  postcardRow,
+}: {
+  postcardRow: ReturnType<typeof useHomeFeedPostcardRowLayout>;
+}) {
+  return (
+    <div
+      className="absolute left-0 z-[3] flex flex-row items-center gap-2.5"
+      style={{
+        top: postcardRow.profile.top,
+        height: postcardRow.profile.height,
+        paddingLeft: postcardRow.profile.paddingLeft,
+        paddingRight: postcardRow.profile.paddingRight,
+      }}
+    >
+      <SkeletonBlock className="h-10 w-10 shrink-0 rounded-full" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <SkeletonBlock className="h-4 w-32 rounded-md" />
+        <SkeletonBlock className="h-3 w-20 rounded-md" />
+      </div>
+    </div>
+  );
+}
+
+function motionFeedCardSkeletonOverflowActions({
+  postcardRow,
+}: {
+  postcardRow: ReturnType<typeof useHomeFeedPostcardRowLayout>;
+}) {
+  return (
+    <>
+      <SkeletonBlock
+        className="absolute z-[3] rounded-full"
+        style={{
+          top: postcardRow.overflow.actionTop,
+          right: postcardRow.overflow.actionRight,
+          width: HOME_FEED_POSTCARD_ACTION_PX,
+          height: HOME_FEED_POSTCARD_ACTION_PX,
+        }}
+      />
+      <SkeletonBlock
+        className="absolute z-[3] rounded-full"
+        style={{
+          top: postcardRow.mute.actionTop,
+          right: postcardRow.mute.actionRight,
+          width: HOME_FEED_POSTCARD_MUTE_PX,
+          height: HOME_FEED_POSTCARD_MUTE_PX,
+        }}
+      />
+    </>
+  );
+}
+
+function motionFeedCardSkeletonOpenLabel() {
+  return (
+    <div className="pointer-events-none absolute left-5 z-[2] flex flex-row items-center gap-2" style={{ top: '32%' }}>
+      <SkeletonBlock className="h-1.5 w-1.5 rounded-full" />
+      <SkeletonBlock className="h-3 w-28 rounded-md" />
+    </div>
+  );
+}
+
+function motionFeedCardSkeletonDetails({ tabBarInset }: { tabBarInset: number }) {
+  return (
+    <div
+      className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
+      style={{ bottom: tabBarInset }}
+    >
+      <div className="flex flex-row flex-wrap items-center gap-2">
+        <SkeletonBlock className="h-8 w-20 rounded-full" />
+        <SkeletonBlock className="h-8 w-24 rounded-full" />
+      </div>
+      <SkeletonBlock className="h-8 w-5/6 rounded-md" />
+      <SkeletonBlock className="h-8 w-2/3 rounded-md" />
+      <SkeletonBlock className="h-4 w-full rounded-md" />
+      <motionFeedCardSkeletonFooter />
+    </div>
+  );
+}
+
+function motionFeedCardSkeletonFooter() {
+  return (
+    <div className="mt-1 flex flex-row items-center gap-3 border-t border-hairline pt-3">
+      <SkeletonBlock className="h-4 w-28 rounded-md" />
     </div>
   );
 }

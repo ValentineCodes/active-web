@@ -27,7 +27,8 @@ import {
 } from '@/components/request-flow/ResponderProfileSheet';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { InlineError, LoadingState } from '@/components/ui/StateView';
+import { ActivityCardListSkeleton, RequestDetailSkeleton } from '@/components/ui/content-skeletons';
+import { InlineError } from '@/components/ui/StateView';
 import { REQUEST_MAX_LIFETIME_HOURS } from '@/features/domain/model';
 import { myRequestActivityBadge } from '@/features/requests/activity-list';
 import { useOpenPreHandshakeConversation } from '@/features/requests/conversation-api';
@@ -255,7 +256,7 @@ export function RequestDetailPage() {
     return (
       <Screen className="flex min-h-0 flex-1 flex-col">
         <RequestFlowHeader title="Your request" onBack={() => router.back()} />
-        <LoadingState />
+        <RequestDetailSkeleton />
       </Screen>
     );
   }
@@ -272,7 +273,7 @@ export function RequestDetailPage() {
             />
           </div>
         ) : (
-          <LoadingState />
+          <RequestDetailSkeleton />
         )}
       </Screen>
     );
@@ -281,7 +282,7 @@ export function RequestDetailPage() {
   if (['completion_pending', 'disputed', 'no_show'].includes(data.status)) {
     return (
       <Screen className="flex min-h-0 flex-1 flex-col">
-        <LoadingState />
+        <RequestDetailSkeleton />
       </Screen>
     );
   }
@@ -665,7 +666,7 @@ export function RequestDetailPage() {
                 <RequestResponseCountChip count={pending.length} size="md" />
 
                 {responses.isPending && !responses.data ? (
-                  <LoadingState label="Loading responses" />
+                  <ActivityCardListSkeleton count={2} />
                 ) : null}
 
                 {responses.isSuccess &&

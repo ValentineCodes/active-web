@@ -15,7 +15,11 @@ import { ConversationHeader } from '@/components/conversation/ConversationHeader
 import { ConversationMessageItem } from '@/components/conversation/ConversationMessageItem';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { InlineError, LoadingState } from '@/components/ui/StateView';
+import {
+  ConversationMessagesSkeleton,
+  ConversationScreenSkeleton,
+} from '@/components/ui/content-skeletons';
+import { InlineError } from '@/components/ui/StateView';
 import { cn } from '@/lib/cn';
 import { useRouteParam } from '@/lib/route-param';
 import { useUserId } from '@/features/auth/use-user-id';
@@ -301,7 +305,7 @@ export function ConversationPage() {
   if (conversation.isPending) {
     return (
       <Screen>
-        <LoadingState label="Loading chat…" />
+        <ConversationScreenSkeleton />
       </Screen>
     );
   }
@@ -328,9 +332,7 @@ export function ConversationPage() {
       />
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-3 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))]">
-        {messages.isPending && rows.length === 0 ? (
-          <LoadingState label="Loading messages…" />
-        ) : null}
+        {messages.isPending && rows.length === 0 ? <ConversationMessagesSkeleton /> : null}
         <div className="flex flex-col gap-2">
           {rows.map((message, index) => {
             const isOutgoing = message.senderId === userId;

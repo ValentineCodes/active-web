@@ -76,10 +76,6 @@ export function HomeFeedProjectPage({
     ? formatWhenHome(project.funding_deadline_at)
     : null;
   const locationLabel = locationLabelForProject(project);
-  const showContributeCta =
-    project.funding_status === 'open' || project.funding_status === 'target_met';
-  const footerActionLabel = showContributeCta ? 'Contribute' : 'View project';
-
   const titleClass = lightCopy
     ? 'text-3xl font-bold leading-9 text-white'
     : 'text-3xl font-bold leading-9 text-ink';
@@ -156,7 +152,6 @@ export function HomeFeedProjectPage({
       footerBorderClass={footerBorderClass}
       locationIconColor={locationIconColor}
       locationTextClass={locationTextClass}
-      footerActionLabel={footerActionLabel}
     />
   );
 
@@ -287,7 +282,6 @@ function ProjectDetails({
   footerBorderClass,
   locationIconColor,
   locationTextClass,
-  footerActionLabel,
 }: {
   title: string;
   description: string | null;
@@ -301,7 +295,6 @@ function ProjectDetails({
   footerBorderClass: string;
   locationIconColor: string;
   locationTextClass: string;
-  footerActionLabel: string;
 }) {
   return (
     <>
@@ -319,14 +312,10 @@ function ProjectDetails({
       <h2 className={`line-clamp-3 ${titleClass}`}>{title}</h2>
       {description ? <p className={`line-clamp-3 ${bodyClass}`}>{description}</p> : null}
 
-      <div className={`mt-1 flex flex-row items-center justify-between gap-3 pt-3 ${footerBorderClass}`}>
+      <div className={`mt-1 flex flex-row items-center gap-3 pt-3 ${footerBorderClass}`}>
         <span className="inline-flex items-center gap-1.5">
           <IonIcon icon={ionIcons['location-outline']} size={16} color={locationIconColor} />
           <span className={locationTextClass}>{locationLabel}</span>
-        </span>
-        <span className="inline-flex items-center gap-0.5">
-          <span className="text-sm font-semibold text-active">{footerActionLabel}</span>
-          <IonIcon icon={ionIcons['chevron-forward']} size={16} color="#1FA35A" />
         </span>
       </div>
     </>

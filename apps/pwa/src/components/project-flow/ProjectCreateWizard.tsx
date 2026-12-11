@@ -34,7 +34,8 @@ import { ProjectTagPicker } from '@/components/project-flow/ProjectTagPicker';
 import { ActiveBarButton } from '@/components/ui/ActiveBarButton';
 import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
 import { Screen } from '@/components/ui/Screen';
-import { InlineError, LoadingState } from '@/components/ui/StateView';
+import { WizardScreenSkeleton } from '@/components/ui/content-skeletons';
+import { InlineError } from '@/components/ui/StateView';
 import { CREATE_TITLE_LIMITS, DESCRIPTION_LIMITS, MARKET } from '@/config';
 import {
   defaultFutureExpiryDate,
@@ -625,7 +626,7 @@ export function ProjectCreateWizard({
   if ((!isEdit && showQuerySkeleton(entitlements)) || (isEdit && existing.isPending)) {
     return (
       <Screen className="h-full min-h-[100dvh]">
-        <LoadingState />
+        <WizardScreenSkeleton />
       </Screen>
     );
   }

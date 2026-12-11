@@ -23,7 +23,8 @@ import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
 import { IconButton } from '@/components/ui/IconButton';
 import { KeyboardStickyFooter } from '@/components/ui/KeyboardStickyFooter';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { WizardScreenSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import {
   CREATE_TITLE_LIMITS,
@@ -980,7 +981,7 @@ export function NewRequestForm({
   if (isEdit && editRequest.isPending) {
     return (
       <Screen edges={['top']}>
-        <LoadingState />
+        <WizardScreenSkeleton />
       </Screen>
     );
   }
@@ -1372,7 +1373,7 @@ export default function NewRequestScreen() {
   if (sourceRequestId && sourceRequest.isPending) {
     return (
       <Screen edges={['top']}>
-        <LoadingState />
+        <WizardScreenSkeleton />
       </Screen>
     );
   }

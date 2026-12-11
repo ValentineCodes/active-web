@@ -5,7 +5,8 @@ import { useRouter } from '@/lib/navigation';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { FormFieldsSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import {
   useUpdateNotificationPreferences,
   type NotificationPreferences,
@@ -22,7 +23,9 @@ export function NotificationSettingsPage() {
     return (
       <Screen className="min-h-[100dvh]">
         <Header title="Notification settings" onBack={() => router.back()} />
-        <LoadingState />
+        <div className="px-5 pt-4">
+          <FormFieldsSkeleton rows={6} />
+        </div>
       </Screen>
     );
   }

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { WalletDepositSettlement } from '@/components/wallet/WalletDepositSettlement';
-import { LoadingState } from '@/components/ui/StateView';
+import { PaymentProcessingSkeleton } from '@/components/ui/content-skeletons';
 import { consumeCheckoutSession } from '@/features/wallet/deposit-api';
 import {
   exitWalletDepositLeaving,
@@ -50,7 +50,7 @@ export function WalletDepositCheckoutPage() {
     return (
       <FlowScreen title="Payment" onBack={() => router.back()} bodyClassName="flex flex-col gap-4 !px-5">
         <div className="flex min-h-[40vh] flex-1 flex-col items-center justify-center gap-4">
-          <LoadingState label="Opening checkout…" />
+          <PaymentProcessingSkeleton />
           <p className="max-w-xs text-center text-sm leading-5 text-muted">
             Complete payment in the browser. After Paystack shows success, return here—we will confirm
             your deposit. You can also use the back arrow and we will check the payment for you.
@@ -62,7 +62,7 @@ export function WalletDepositCheckoutPage() {
 
   return (
     <FlowScreen title="Payment" onBack={() => router.back()}>
-      <LoadingState />
+      <PaymentProcessingSkeleton />
     </FlowScreen>
   );
 }

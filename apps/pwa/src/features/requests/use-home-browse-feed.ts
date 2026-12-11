@@ -32,9 +32,10 @@ const OPEN_REQUEST_STATUSES = new Set(['posted', 'searching']);
 export function useHomeBrowseFeed(
   searchQuery: string,
   screenFocused = true,
-  options?: { sortMode?: HomeFeedSortMode },
+  options?: { sortMode?: HomeFeedSortMode; seedPosition?: Position | null },
 ) {
   const sortMode = options?.sortMode ?? 'latest';
+  const seedPosition = options?.seedPosition ?? null;
   const hasSession = useHasSession();
   const queryClient = useQueryClient();
   const activeSearch = searchQuery.trim();
@@ -89,6 +90,12 @@ export function useHomeBrowseFeed(
       cancelled = true;
     };
   }, [screenFocused, syncLocationAccess]);
+
+  useEffect(() => {
+    if (!seedPosition) return;
+    setPosition(seedPosition);
+    setForegroundPermission('granted');
+  }, [seedPosition]);
 
   useEffect(() => {
     function onVisible() {

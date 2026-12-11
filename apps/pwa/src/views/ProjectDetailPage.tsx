@@ -23,7 +23,8 @@ import { RequestPersonCard } from '@/components/request-flow/RequestPersonCard';
 import { RequestTagsLine } from '@/components/request-flow/RequestTagsLine';
 import { RequestTitleSection } from '@/components/request-flow/RequestTitleSection';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { ProjectDetailSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { MARKET } from '@/config';
 import { useContextualAuth } from '@/features/auth/ContextualAuthProvider';
 import { useHasSession } from '@/features/auth/use-user-id';
@@ -324,7 +325,7 @@ export function ProjectDetailPage() {
     return (
       <Screen className="flex min-h-0 flex-1 flex-col">
         <RequestFlowHeader title={headerTitle} onBack={backFromProject} />
-        <LoadingState label="Loading project…" />
+        <ProjectDetailSkeleton />
       </Screen>
     );
   }

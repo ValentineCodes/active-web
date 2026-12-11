@@ -3,7 +3,8 @@ import Link from '@/components/AppLink';
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { Avatar } from '@/components/ui/Avatar';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { MessagesInboxSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { useConversationInbox } from '@/features/requests/conversation-inbox-api';
 import { formatAgo } from '@/lib/format';
 
@@ -49,7 +50,7 @@ export function MessagesPage() {
 
   return (
     <FlowScreen title="Messages" backTo="/home" bodyClassName="flex flex-col gap-3">
-      {inbox.isLoading ? <LoadingState label="Loading messages…" /> : null}
+      {inbox.isLoading ? <MessagesInboxSkeleton /> : null}
       {inbox.isError ? <InlineError error={inbox.error} /> : null}
 
       {!inbox.isLoading && inbox.data?.length === 0 ? (

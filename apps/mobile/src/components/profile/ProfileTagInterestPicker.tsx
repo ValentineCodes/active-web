@@ -2,6 +2,7 @@ import { useState, type ComponentRef, type RefObject } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { ProfileServicesPickerSkeleton } from '@/components/ui/content-skeletons';
 import { MAX_PROFILE_TAG_INTERESTS } from '@/features/notifications/tag-interests';
 import { useServiceTagSearch, type RequestTag } from '@/features/requests/tags';
 import { cn } from '@/lib/cn';
@@ -106,7 +107,7 @@ export function ProfileTagInterestPicker({
       ) : null}
 
       {tags.isPending ? (
-        <Text className="text-sm text-muted">Loading services…</Text>
+        <ProfileServicesPickerSkeleton />
       ) : tags.isError ? (
         <Text className="text-sm text-warning">Could not load services.</Text>
       ) : trimmedQuery && results.length === 0 ? (

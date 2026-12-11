@@ -13,7 +13,8 @@ import { ProfileTagInterestPicker } from '@/components/profile/ProfileTagInteres
 import { Avatar } from '@/components/ui/Avatar';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { ProfileEditFormSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import {
   useNotificationTagInterests,
@@ -368,7 +369,7 @@ export default function EditProfileScreen() {
     return (
       <Screen>
         <Header title="Edit profile" onBack={() => router.back()} />
-        <LoadingState />
+        <ProfileEditFormSkeleton />
       </Screen>
     );
   }

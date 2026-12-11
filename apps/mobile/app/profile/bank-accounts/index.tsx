@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { ListRowsSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import {
   formatMaskedAccountNumber,
   MAX_BANK_ACCOUNTS,
@@ -132,7 +133,7 @@ export default function BankAccountsScreen() {
     return (
       <Screen edges={['top']}>
         <Header title="Bank accounts" onBack={() => router.back()} />
-        <LoadingState />
+        <ListRowsSkeleton count={2} />
       </Screen>
     );
   }

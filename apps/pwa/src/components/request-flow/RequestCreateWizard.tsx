@@ -22,7 +22,8 @@ import { Screen } from '@/components/ui/Screen';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons, type IonIconName } from '@/components/ui/ion-icons';
 import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
-import { InlineError, LoadingState } from '@/components/ui/StateView';
+import { WizardScreenSkeleton } from '@/components/ui/content-skeletons';
+import { InlineError } from '@/components/ui/StateView';
 import { CREATE_TITLE_LIMITS, DESCRIPTION_LIMITS, MARKET, REQUEST_REQUIRES_FUNDING } from '@/config/index';
 import {
   savedLocationPosition,
@@ -819,7 +820,7 @@ export function RequestCreateWizard({
   if (isEdit && existing.isPending) {
     return (
       <Screen className="h-full min-h-[100dvh]">
-        <LoadingState />
+        <WizardScreenSkeleton />
       </Screen>
     );
   }

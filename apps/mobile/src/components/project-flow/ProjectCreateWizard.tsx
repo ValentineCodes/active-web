@@ -22,7 +22,8 @@ import { IconButton } from '@/components/ui/IconButton';
 import { KeyboardStickyFooter } from '@/components/ui/KeyboardStickyFooter';
 import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
 import { Screen } from '@/components/ui/Screen';
-import { InlineError, LoadingState } from '@/components/ui/StateView';
+import { WizardScreenSkeleton } from '@/components/ui/content-skeletons';
+import { InlineError } from '@/components/ui/StateView';
 import { CREATE_TITLE_LIMITS, DESCRIPTION_LIMITS } from '@/config';
 import { useUserId } from '@/features/auth/session';
 import {
@@ -740,7 +741,7 @@ export function ProjectCreateWizard({
   if ((!isEdit && showQuerySkeleton(entitlements)) || (isEdit && existing.isPending)) {
     return (
       <Screen>
-        <LoadingState />
+        <WizardScreenSkeleton />
       </Screen>
     );
   }

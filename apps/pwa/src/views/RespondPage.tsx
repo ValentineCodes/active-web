@@ -16,7 +16,8 @@ import { ResponseCreationFlow } from '@/components/request-flow/ResponseCreation
 import { RequestLocationModal } from '@/components/RequestLocationModal';
 import { Button } from '@/components/ui/Button';
 import { IonIcon } from '@/components/ui/IonIcon';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { hasProfilePhotoReady, useOptionalMyProfile } from '@/features/profile/api';
 import {
@@ -401,7 +402,7 @@ export function RespondPage() {
     return (
       <div className="flex min-h-0 flex-1 flex-col bg-canvas">
         <RequestFlowHeader title="Request" onBack={() => router.back()} />
-        <LoadingState label="Loading request…" />
+        <RequestDetailSkeleton />
       </div>
     );
   }

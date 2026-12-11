@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, FlatList, Platform, Text, View } from 'react-native';
+import { AppState, FlatList, Platform, Text, View } from 'react-native';
 import { Redirect, router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -17,7 +17,9 @@ import { ProfilePhotoCaptureContent } from '@/components/profile/ProfilePhotoCap
 import { Button } from '@/components/ui/Button';
 import { KeyboardStickyFooter } from '@/components/ui/KeyboardStickyFooter';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, LoadingState } from '@/components/ui/StateView';
+import { ConversationMessagesSkeleton } from '@/components/ui/content-skeletons';
+import { SkeletonBlock } from '@/components/ui/Skeleton';
+import { EmptyState } from '@/components/ui/StateView';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import { useUserId } from '@/features/auth/session';
 import { useMarkConversationReadWhenVisible } from '@/features/requests/conversation-inbox-api';
@@ -382,8 +384,8 @@ export default function ConversationScreen() {
           </View>
         ) : null}
         {messagesQuery.isFetchingNextPage ? (
-          <View className="items-center py-2">
-            <ActivityIndicator color={colors.active} />
+          <View className="px-4 py-2">
+            <SkeletonBlock className="mx-auto h-8 w-32 rounded-lg" />
           </View>
         ) : null}
       </View>
@@ -400,10 +402,10 @@ export default function ConversationScreen() {
         <ConversationHeader
           counterpartyName={null}
           counterpartyAvatarPath={null}
-          requestTitle="Loading…"
+          requestTitle=""
           onBack={() => router.back()}
         />
-        <LoadingState />
+        <ConversationMessagesSkeleton />
       </Screen>
     );
   }
@@ -513,7 +515,7 @@ export default function ConversationScreen() {
         }
       >
         {messagesQuery.isPending ? (
-          <LoadingState label="Loading messages" />
+          <ConversationMessagesSkeleton />
         ) : (
           <FlatList
             ref={listRef}

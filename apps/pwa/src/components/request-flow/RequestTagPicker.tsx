@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { CategorizedTagPicker } from '@/components/request-flow/CategorizedTagPicker';
-import { SkeletonBlock } from '@/components/ui/Skeleton';
+import { ProfileServicesPickerSkeleton } from '@/components/ui/content-skeletons';
 import { groupRequestTagsByCategory } from '@/features/requests/tag-catalogue-filter';
 import { MAX_REQUEST_TAGS, useTagCatalogue, type RequestTag } from '@/features/requests/tags';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
@@ -13,19 +13,7 @@ function capSelectedTags(tags: RequestTag[]) {
 }
 
 function RequestTagPickerSkeleton() {
-  return (
-    <div className="flex flex-col gap-4">
-      <SkeletonBlock className="h-12 w-full rounded-2xl" />
-      <div className="flex flex-col gap-3">
-        <SkeletonBlock className="h-5 w-40 rounded-md" />
-        <div className="flex flex-row flex-wrap gap-2">
-          <SkeletonBlock className="h-10 w-24 rounded-full" />
-          <SkeletonBlock className="h-10 w-28 rounded-full" />
-          <SkeletonBlock className="h-10 w-20 rounded-full" />
-        </div>
-      </div>
-    </div>
-  );
+  return <ProfileServicesPickerSkeleton />;
 }
 
 export function RequestTagPicker({

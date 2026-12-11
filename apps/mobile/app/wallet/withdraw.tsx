@@ -8,7 +8,8 @@ import { Header } from '@/components/ui/Header';
 import { KeyboardStickyFooter } from '@/components/ui/KeyboardStickyFooter';
 import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, LoadingState } from '@/components/ui/StateView';
+import { FormFieldsSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState } from '@/components/ui/StateView';
 import { useMyBankAccounts, type BankAccount } from '@/features/profile/bank-accounts-api';
 import { useMyWallet } from '@/features/wallet/api';
 import {
@@ -118,7 +119,7 @@ export default function WalletWithdrawScreen() {
     return (
       <Screen>
         <Header title="Withdraw" onBack={() => router.back()} />
-        <LoadingState />
+        <FormFieldsSkeleton rows={4} />
       </Screen>
     );
   }

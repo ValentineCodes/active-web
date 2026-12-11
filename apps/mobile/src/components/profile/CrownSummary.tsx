@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 
-import { SkeletonBlock } from '@/components/ui/Skeleton';
+import { CrownSummarySkeletonBlock } from '@/components/ui/content-skeletons';
 import {
   CROWN_IMAGES,
   crownGoalTier,
@@ -34,7 +34,7 @@ export function CrownSummary({
   variant = 'progress',
 }: CrownSummaryProps) {
   if (loading) {
-    return <SkeletonBlock className="h-14 w-full rounded-xl" />;
+    return <CrownSummarySkeletonBlock />;
   }
 
   const label = crownTierLabel(tier);

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { TagPill } from '@/components/request-flow/TagPill';
-import { SkeletonBlock } from '@/components/ui/Skeleton';
+import { ProfileServicesPickerSkeleton } from '@/components/ui/content-skeletons';
 import type { TagCatalogueSection } from '@/features/requests/tag-catalogue-filter';
 import type { RequestTag } from '@/features/requests/tags';
 
@@ -70,19 +70,7 @@ export function CategorizedTagPicker({
   };
 
   if (loading) {
-    return (
-      <div className="flex flex-col gap-4">
-        <SkeletonBlock className="h-12 w-full rounded-2xl" />
-        <div className="flex flex-col gap-3">
-          <SkeletonBlock className="h-5 w-40 rounded-md" />
-          <div className="flex flex-row flex-wrap gap-2">
-            <SkeletonBlock className="h-10 w-24 rounded-full" />
-            <SkeletonBlock className="h-10 w-28 rounded-full" />
-            <SkeletonBlock className="h-10 w-20 rounded-full" />
-          </div>
-        </div>
-      </div>
-    );
+    return <ProfileServicesPickerSkeleton />;
   }
 
   if (error) {

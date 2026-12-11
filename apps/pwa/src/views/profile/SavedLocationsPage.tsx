@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
-import { EmptyState, LoadingState } from '@/components/ui/StateView';
+import { ListRowsSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState } from '@/components/ui/StateView';
 import {
   MAX_SAVED_LOCATIONS,
   savedLocationDisplayTitle,
@@ -41,7 +42,9 @@ export function SavedLocationsPage() {
     return (
       <Screen className="min-h-[100dvh]">
         <Header title="Saved places" onBack={() => router.back()} />
-        <LoadingState />
+        <div className="px-5 pt-4">
+          <ListRowsSkeleton count={4} />
+        </div>
       </Screen>
     );
   }

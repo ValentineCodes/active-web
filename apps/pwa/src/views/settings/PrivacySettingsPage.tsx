@@ -1,7 +1,8 @@
 'use client';
 
 import { FlowScreen } from '@/components/layout/FlowScreen';
-import { InlineError, LoadingState } from '@/components/ui/StateView';
+import { SettingsMenuSkeleton } from '@/components/ui/content-skeletons';
+import { InlineError } from '@/components/ui/StateView';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { useMyReputation, useSetCrownPublic } from '@/features/profile/reputation-api';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
@@ -15,7 +16,7 @@ export function PrivacySettingsPage() {
   if (showQuerySkeleton(reputation)) {
     return (
       <FlowScreen title="Privacy" backTo="/settings">
-        <LoadingState />
+        <SettingsMenuSkeleton />
       </FlowScreen>
     );
   }

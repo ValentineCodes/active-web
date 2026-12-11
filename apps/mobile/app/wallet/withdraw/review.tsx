@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/Button';
 import { Header } from '@/components/ui/Header';
 import { KeyboardStickyFooter } from '@/components/ui/KeyboardStickyFooter';
 import { Screen } from '@/components/ui/Screen';
-import { InlineError, LoadingState } from '@/components/ui/StateView';
+import { FormFieldsSkeleton } from '@/components/ui/content-skeletons';
+import { InlineError } from '@/components/ui/StateView';
 import { fetchMyIdentityStatus, useMyIdentityStatus } from '@/features/identity/api';
 import { useMyBankAccounts } from '@/features/profile/bank-accounts-api';
 import { useMyWallet, invalidateWalletQueries } from '@/features/wallet/api';
@@ -263,7 +264,7 @@ export default function WalletWithdrawReviewScreen() {
     return (
       <Screen>
         <Header title="Review withdrawal" onBack={() => router.back()} />
-        <LoadingState />
+        <FormFieldsSkeleton rows={5} />
       </Screen>
     );
   }

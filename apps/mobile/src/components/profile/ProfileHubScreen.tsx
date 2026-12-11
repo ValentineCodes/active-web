@@ -12,7 +12,8 @@ import { AvatarWithViewer } from '@/components/profile/AvatarWithViewer';
 import { ProfilePageHeaderActions } from '@/components/profile/ProfilePageHeaderActions';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, LoadingState } from '@/components/ui/StateView';
+import { ProfileHubSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState } from '@/components/ui/StateView';
 import { hasProviderCommitments, useAttendance } from '@/features/attendance/api';
 import { useMyIdentityStatus } from '@/features/identity/api';
 import { useNotificationTagInterests } from '@/features/notifications/tag-interests';
@@ -79,7 +80,7 @@ export default function ProfileHubScreen() {
     return (
       <Screen className="bg-canvas">
         <Header title="Profile" onBack={() => router.back()} right={headerActions} />
-        <LoadingState />
+        <ProfileHubSkeleton />
       </Screen>
     );
   }

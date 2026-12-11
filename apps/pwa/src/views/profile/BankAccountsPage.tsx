@@ -5,7 +5,8 @@ import { useRouter } from '@/lib/navigation';
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { ListRowsSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import {
   MAX_BANK_ACCOUNTS,
   useDeleteBankAccount,
@@ -24,7 +25,7 @@ export function BankAccountsPage() {
   if (accounts.isLoading) {
     return (
       <FlowScreen title="Bank accounts" backTo="/profile">
-        <LoadingState />
+        <ListRowsSkeleton count={2} />
       </FlowScreen>
     );
   }

@@ -7,7 +7,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { ProfileEditField } from '@/components/profile/ProfileEditField';
 import { ProfileTagInterestPicker } from '@/components/profile/ProfileTagInterestPicker';
 import { InlineError } from '@/components/ui/StateView';
-import { LoadingScreen } from '@/components/LoadingScreen';
+import { ProfileEditFormSkeleton } from '@/components/ui/content-skeletons';
 import { useUserId } from '@/features/auth/use-user-id';
 import {
   useNotificationTagInterests,
@@ -135,7 +135,11 @@ export function ProfileEditPage() {
   };
 
   if (profile.isLoading || tagInterests.isPending) {
-    return <LoadingScreen label="Loading profile…" />;
+    return (
+      <FlowScreen title="Edit profile" backTo="/profile">
+        <ProfileEditFormSkeleton />
+      </FlowScreen>
+    );
   }
 
   const saveHeader = (

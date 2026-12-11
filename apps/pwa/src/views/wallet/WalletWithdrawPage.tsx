@@ -6,7 +6,8 @@ import { useMemo, useState } from 'react';
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { Button } from '@/components/ui/Button';
 import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
-import { InlineError, EmptyState, LoadingState } from '@/components/ui/StateView';
+import { FormFieldsSkeleton } from '@/components/ui/content-skeletons';
+import { InlineError, EmptyState } from '@/components/ui/StateView';
 import { MARKET } from '@/config/index';
 import { useMyBankAccounts, type BankAccount } from '@/features/profile/bank-accounts-api';
 import { useMyWallet } from '@/features/wallet/api';
@@ -54,7 +55,7 @@ export function WalletWithdrawPage() {
   if (wallet.isLoading || bankAccounts.isLoading) {
     return (
       <FlowScreen title="Withdraw" backTo="/wallet">
-        <LoadingState />
+        <FormFieldsSkeleton rows={4} />
       </FlowScreen>
     );
   }

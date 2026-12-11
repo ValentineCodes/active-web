@@ -15,7 +15,8 @@ import {
 } from '@/components/wallet/WalletActivityRow';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
-import { EmptyState, LoadingState } from '@/components/ui/StateView';
+import { ActivityCardListSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState } from '@/components/ui/StateView';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import { useMyWallet, useWalletActivityInfinite } from '@/features/wallet/api';
 import { groupWalletActivityByMonth } from '@/features/wallet/presentation';
@@ -78,7 +79,7 @@ export default function WalletHistoryScreen() {
     return (
       <Screen>
         <Header title="Transaction history" onBack={() => router.back()} />
-        <LoadingState />
+        <ActivityCardListSkeleton count={6} />
       </Screen>
     );
   }
@@ -100,7 +101,7 @@ export default function WalletHistoryScreen() {
       >
         {sections.length === 0 ? (
           history.isPending ? (
-            <LoadingState />
+            <ActivityCardListSkeleton count={6} />
           ) : (
             <EmptyState
               layout="list"

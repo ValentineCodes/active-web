@@ -5,7 +5,8 @@ import { useRouter } from '@/lib/navigation';
 
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { Button } from '@/components/ui/Button';
-import { EmptyState, InlineError, LoadingState } from '@/components/ui/StateView';
+import { SettingsMenuSkeleton } from '@/components/ui/content-skeletons';
+import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { useMyEntitlements, useStartPremiumTrial } from '@/features/projects/project-api';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { toast } from 'sonner';
@@ -18,7 +19,7 @@ export function PremiumSettingsPage() {
   if (showQuerySkeleton(entitlements)) {
     return (
       <FlowScreen title="Premium" backTo="/settings">
-        <LoadingState />
+        <SettingsMenuSkeleton />
       </FlowScreen>
     );
   }

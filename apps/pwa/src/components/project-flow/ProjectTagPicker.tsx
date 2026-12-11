@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { CategorizedTagPicker } from '@/components/request-flow/CategorizedTagPicker';
 import { groupRequestTagsByCategory } from '@/features/requests/tag-catalogue-filter';
 import { useTagCatalogue, type RequestTag } from '@/features/requests/tags';
-import { SkeletonBlock } from '@/components/ui/Skeleton';
+import { ProfileServicesPickerSkeleton } from '@/components/ui/content-skeletons';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 
 export function ProjectTagPicker({
@@ -22,12 +22,7 @@ export function ProjectTagPicker({
   );
 
   if (showQuerySkeleton(catalogue)) {
-    return (
-      <div className="flex flex-col gap-3">
-        <SkeletonBlock className="h-10 w-full rounded-2xl" />
-        <SkeletonBlock className="h-10 w-full rounded-2xl" />
-      </div>
-    );
+    return <ProfileServicesPickerSkeleton />;
   }
 
   return (
