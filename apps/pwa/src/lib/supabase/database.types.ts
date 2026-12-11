@@ -5044,6 +5044,7 @@ export type Database = {
           p_limit?: number
           p_longitude: number
           p_offset?: number
+          p_service_labels?: string[]
         }
         Returns: {
           attachment_path: string
@@ -5094,7 +5095,7 @@ export type Database = {
         }[]
       }
       browse_open_requests: {
-        Args: { p_limit?: number; p_offset?: number }
+        Args: { p_limit?: number; p_offset?: number; p_service_labels?: string[] }
         Returns: {
           attachment_path: string
           currency: string

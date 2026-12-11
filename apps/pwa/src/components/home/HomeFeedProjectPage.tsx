@@ -91,6 +91,7 @@ export function HomeFeedProjectPage({
   const footerBorderClass = lightCopy ? 'border-t border-white/15' : 'border-t border-hairline';
   const locationIconColor = lightCopy ? '#ffffff' : colors.ink;
   const locationTextClass = lightCopy ? 'text-sm font-medium text-white' : 'text-sm font-medium text-ink';
+  const chevronIconColor = lightCopy ? '#ffffff' : '#1FA35A';
 
   const openProject = () => {
     router.push(`/project/${project.project_id}`);
@@ -152,6 +153,7 @@ export function HomeFeedProjectPage({
       footerBorderClass={footerBorderClass}
       locationIconColor={locationIconColor}
       locationTextClass={locationTextClass}
+      chevronIconColor={chevronIconColor}
     />
   );
 
@@ -282,6 +284,7 @@ function ProjectDetails({
   footerBorderClass,
   locationIconColor,
   locationTextClass,
+  chevronIconColor,
 }: {
   title: string;
   description: string | null;
@@ -295,6 +298,7 @@ function ProjectDetails({
   footerBorderClass: string;
   locationIconColor: string;
   locationTextClass: string;
+  chevronIconColor: string;
 }) {
   return (
     <>
@@ -312,11 +316,12 @@ function ProjectDetails({
       <h2 className={`line-clamp-3 ${titleClass}`}>{title}</h2>
       {description ? <p className={`line-clamp-3 ${bodyClass}`}>{description}</p> : null}
 
-      <div className={`mt-1 flex flex-row items-center gap-3 pt-3 ${footerBorderClass}`}>
+      <div className={`mt-1 flex flex-row items-center justify-between gap-3 pt-3 ${footerBorderClass}`}>
         <span className="inline-flex items-center gap-1.5">
           <IonIcon icon={ionIcons['location-outline']} size={16} color={locationIconColor} />
           <span className={locationTextClass}>{locationLabel}</span>
         </span>
+        <IonIcon icon={ionIcons['chevron-forward']} size={16} color={chevronIconColor} />
       </div>
     </>
   );

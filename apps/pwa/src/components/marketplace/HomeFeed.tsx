@@ -15,10 +15,7 @@ import { proximityLabelForRequest } from '@/features/requests/proximity-label';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { ionIcons } from '@/components/ui/ion-icons';
-import {
-  applyHomeFeedRowFilters,
-  type HomeFeedFilterState,
-} from '@/features/home/home-feed-filter';
+import type { HomeFeedFilterState } from '@/features/home/home-feed-filter';
 import { useHomeBrowseFeed, type HomeBrowseFeedRow } from '@/features/requests/use-home-browse-feed';
 import type { PublicRequest } from '@/features/requests/browse-api';
 import { useHomeFeedChrome } from '@/components/home/HomeFeedChromeContext';
@@ -38,6 +35,7 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
   const feed = useHomeBrowseFeed(searchQuery, true, {
     sortMode: filter.sort,
     seedPosition: locationSeed,
+    filter,
   });
   const tabBarInset = useHomeFeedTabBarInset();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -59,13 +57,10 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
     });
   }, []);
 
-  const visibleRows = applyHomeFeedRowFilters(
-    feed.rows.filter((item) => {
-      if (item.kind === 'request') return !hiddenAuthorIds.has(item.request.requester_id);
-      return !hiddenAuthorIds.has(item.project.creator_id);
-    }),
-    filter,
-  );
+  const visibleRows = feed.rows.filter((item) => {
+    if (item.kind === 'request') return !hiddenAuthorIds.has(item.request.requester_id);
+    return !hiddenAuthorIds.has(item.project.creator_id);
+  });
 
   const openRequesterProfile = useCallback((request: PublicRequest) => {
     setProfilePreview(personProfileFromPublicRequest(request));

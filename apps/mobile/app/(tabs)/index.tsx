@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
@@ -12,9 +13,16 @@ import { pickHomeActiveRequest } from '@/features/requests/home-active-request';
 import { useMyResponses } from '@/features/requests/responses-api';
 import { useMyRequests } from '@/features/requests/requester-api';
 import { useMyWallet } from '@/features/wallet/api';
+import { resolvedHomeFeedFilterFromStorage } from '@/features/home/home-feed-filter-storage';
+import type { HomeFeedFilterState } from '@/features/home/home-feed-filter';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 
 export default function HomeScreen() {
+  const [feedFilter, setFeedFilter] = useState<HomeFeedFilterState | null>(null);
+
+  useEffect(() => {
+    void resolvedHomeFeedFilterFromStorage().then(setFeedFilter);
+  }, []);
 
   const profile = useProfile();
   useQueryErrorToast(profile, { enabled: profile.isError && !profile.data });
@@ -46,7 +54,7 @@ export default function HomeScreen() {
         ) : null}
       </View>
 
-      <HomeFeed searchQuery="" />
+      {feedFilter ? <HomeFeed searchQuery="" filter={feedFilter} /> : null}
     </Screen>
   );
 }

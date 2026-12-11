@@ -173,6 +173,7 @@ export function HomeFeedRequestPage({
       footerBorderClass={footerBorderClass}
       locationIconColor={locationIconColor}
       locationTextClass={locationTextClass}
+      chevronIconColor={lightCopy ? '#ffffff' : '#1FA35A'}
     />
   );
 
@@ -313,6 +314,7 @@ function RequestDetails({
   footerBorderClass,
   locationIconColor,
   locationTextClass,
+  chevronIconColor,
 }: {
   request: PublicRequest;
   title: string;
@@ -327,6 +329,7 @@ function RequestDetails({
   footerBorderClass: string;
   locationIconColor: string;
   locationTextClass: string;
+  chevronIconColor: string;
 }) {
   return (
   <>
@@ -343,10 +346,7 @@ function RequestDetails({
     {description ? <p className={`line-clamp-3 ${bodyClass}`}>{description}</p> : null}
 
     <div
-      className={cn(
-        `mt-1 flex flex-row items-center gap-3 pt-3 ${footerBorderClass}`,
-        waiting && !isOwnRequest ? 'justify-between' : undefined,
-      )}
+      className={`mt-1 flex flex-row items-center justify-between gap-3 pt-3 ${footerBorderClass}`}
     >
       <span className="inline-flex items-center gap-1.5">
         <IonIcon icon={ionIcons['location-outline']} size={16} color={locationIconColor} />
@@ -354,7 +354,9 @@ function RequestDetails({
       </span>
       {waiting && !isOwnRequest ? (
         <span className="text-xs font-semibold text-active">Pending</span>
-      ) : null}
+      ) : (
+        <IonIcon icon={ionIcons['chevron-forward']} size={16} color={chevronIconColor} />
+      )}
     </div>
   </>
   );
@@ -550,8 +552,9 @@ function motionFeedCardSkeletonDetails({ tabBarInset }: { tabBarInset: number })
 
 function motionFeedCardSkeletonFooter() {
   return (
-    <div className="mt-1 flex flex-row items-center gap-3 border-t border-hairline pt-3">
+    <div className="mt-1 flex flex-row items-center justify-between gap-3 border-t border-hairline pt-3">
       <SkeletonBlock className="h-4 w-28 rounded-md" />
+      <SkeletonBlock className="h-4 w-4 rounded-md" />
     </div>
   );
 }

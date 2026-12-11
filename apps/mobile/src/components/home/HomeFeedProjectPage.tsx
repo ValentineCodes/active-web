@@ -131,6 +131,7 @@ export function HomeFeedProjectPage({
   const locationTextClass = lightCopy
     ? 'text-sm font-medium text-white'
     : 'text-sm font-medium text-ink';
+  const chevronIconColor = lightCopy ? '#ffffff' : colors.active;
   const openProject = () => {
     router.push(`/project/${project.project_id}`);
   };
@@ -283,11 +284,12 @@ export function HomeFeedProjectPage({
             </Text>
           ) : null}
 
-          <View className={`mt-1 flex-row items-center gap-3 pt-3 ${footerBorderClass}`}>
+          <View className={`mt-1 flex-row items-center justify-between gap-3 pt-3 ${footerBorderClass}`}>
             <View className="flex-row items-center gap-1.5">
               <Ionicons name="location-outline" size={16} color={locationIconColor} />
               <Text className={locationTextClass}>{locationLabel}</Text>
             </View>
+            <Ionicons name="chevron-forward" size={16} color={chevronIconColor} />
           </View>
         </View>
       </View>

@@ -181,11 +181,16 @@ export function useSearchRequests(query: string, position: Position | null) {
   });
 }
 
-export function useBrowseOpenRequestsInfinite(options?: { enabled?: boolean }) {
+export function useBrowseOpenRequestsInfinite(options?: {
+  enabled?: boolean;
+  serviceLabels?: string[];
+}) {
   const enabled = options?.enabled ?? true;
+  const serviceLabels = options?.serviceLabels ?? [];
+  const serviceLabelsKey = serviceLabels.length === 0 ? 'all' : [...serviceLabels].sort().join('\0');
 
   return useInfiniteQuery({
-    queryKey: [...queryKeys.browseOpen, 'pages'],
+    queryKey: [...queryKeys.browseOpen, 'pages', serviceLabelsKey],
     enabled,
     initialPageParam: 0,
     staleTime: 15_000,
@@ -193,6 +198,7 @@ export function useBrowseOpenRequestsInfinite(options?: { enabled?: boolean }) {
       const { data, error } = await supabase.rpc('browse_open_requests', {
         p_limit: HOME_BROWSE_PAGE_SIZE,
         p_offset: pageParam,
+        p_service_labels: serviceLabels.length > 0 ? serviceLabels : undefined,
       });
       if (error) throw error;
       return data;
@@ -201,13 +207,19 @@ export function useBrowseOpenRequestsInfinite(options?: { enabled?: boolean }) {
   });
 }
 
-export function useBrowseNearbyRequestsInfinite(position: Position | null) {
+export function useBrowseNearbyRequestsInfinite(
+  position: Position | null,
+  options?: { enabled?: boolean; serviceLabels?: string[] },
+) {
   const latitude = position ? roundCoordinate(position.latitude) : null;
   const longitude = position ? roundCoordinate(position.longitude) : null;
+  const serviceLabels = options?.serviceLabels ?? [];
+  const serviceLabelsKey = serviceLabels.length === 0 ? 'all' : [...serviceLabels].sort().join('\0');
+  const enabled = (options?.enabled ?? true) && position !== null;
 
   return useInfiniteQuery({
-    queryKey: [...queryKeys.browseNearby(latitude, longitude), 'pages'],
-    enabled: position !== null,
+    queryKey: [...queryKeys.browseNearby(latitude, longitude), 'pages', serviceLabelsKey],
+    enabled,
     initialPageParam: 0,
     staleTime: 15_000,
     queryFn: async ({ pageParam }) => {
@@ -222,6 +234,7 @@ export function useBrowseNearbyRequestsInfinite(position: Position | null) {
         p_longitude: position.longitude,
         p_limit: HOME_BROWSE_PAGE_SIZE,
         p_offset: pageParam,
+        p_service_labels: serviceLabels.length > 0 ? serviceLabels : undefined,
       });
       if (error) throw error;
       return data;

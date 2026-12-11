@@ -139,6 +139,7 @@ export function HomeFeedRequestPage({
   const locationTextClass = lightCopy
     ? 'text-sm font-medium text-white'
     : 'text-sm font-medium text-ink';
+  const chevronIconColor = lightCopy ? '#ffffff' : colors.active;
 
   const openDisabled = !isOwnRequest && waiting;
 
@@ -315,7 +316,7 @@ export function HomeFeedRequestPage({
           ) : null}
 
           <View
-            className={`mt-1 flex-row items-center gap-3 pt-3 ${footerBorderClass} ${waiting && !isOwnRequest ? 'justify-between' : ''}`}
+            className={`mt-1 flex-row items-center justify-between gap-3 pt-3 ${footerBorderClass}`}
           >
             <View className="flex-row items-center gap-1.5">
               <Ionicons name="location-outline" size={16} color={locationIconColor} />
@@ -323,7 +324,9 @@ export function HomeFeedRequestPage({
             </View>
             {waiting && !isOwnRequest ? (
               <Text className="text-sm font-semibold text-active">Pending</Text>
-            ) : null}
+            ) : (
+              <Ionicons name="chevron-forward" size={16} color={chevronIconColor} />
+            )}
           </View>
         </View>
       </View>
@@ -384,8 +387,9 @@ export function HomeFeedRequestPageSkeleton({
         <SkeletonBlock className="h-8 w-5/6 rounded-md" />
         <SkeletonBlock className="h-8 w-2/3 rounded-md" />
         <SkeletonBlock className="h-4 w-full rounded-md" />
-        <View className="mt-1 flex-row items-center gap-3 border-t border-hairline pt-3">
+        <View className="mt-1 flex-row items-center justify-between gap-3 border-t border-hairline pt-3">
           <SkeletonBlock className="h-4 w-28 rounded-md" />
+          <SkeletonBlock className="h-4 w-4 rounded-md" />
         </View>
       </View>
     </View>

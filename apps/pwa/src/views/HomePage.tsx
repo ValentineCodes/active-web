@@ -14,9 +14,12 @@ import { InlineError } from '@/components/ui/StateView';
 import { useAttendance } from '@/features/attendance/api';
 import {
   DEFAULT_HOME_FEED_FILTER,
-  homeFeedFilterIsDefault,
   type HomeFeedFilterState,
 } from '@/features/home/home-feed-filter';
+import {
+  readPersistedHomeFeedFilter,
+  writePersistedHomeFeedFilter,
+} from '@/features/home/home-feed-filter-storage';
 import {
   homeGreetingToastMessage,
   markHomeGreetingToastShown,
@@ -48,7 +51,9 @@ export function HomePage() {
   const responses = useMyResponses();
   const wallet = useMyWallet();
   const [filterOpen, setFilterOpen] = useState(false);
-  const [feedFilter, setFeedFilter] = useState<HomeFeedFilterState>(DEFAULT_HOME_FEED_FILTER);
+  const [feedFilter, setFeedFilter] = useState<HomeFeedFilterState>(
+    () => readPersistedHomeFeedFilter() ?? DEFAULT_HOME_FEED_FILTER,
+  );
   const [pendingFeedFilter, setPendingFeedFilter] = useState<HomeFeedFilterState | null>(null);
   const [nearestLocationPromptOpen, setNearestLocationPromptOpen] = useState(false);
   const [nearestLocationLoading, setNearestLocationLoading] = useState(false);
@@ -56,6 +61,7 @@ export function HomePage() {
   const [feedLocationSeed, setFeedLocationSeed] = useState<Position | null>(null);
 
   const commitFeedFilter = useCallback((next: HomeFeedFilterState) => {
+    writePersistedHomeFeedFilter(next);
     setFeedFilter(next);
     setFilterOpen(false);
     setPendingFeedFilter(null);
@@ -148,7 +154,6 @@ export function HomePage() {
             walletAvailable={wallet.data?.available ?? null}
             walletCurrency={wallet.data?.currency ?? null}
             onFilterPress={() => setFilterOpen(true)}
-            filterActive={!homeFeedFilterIsDefault(feedFilter)}
           />
           {showHomeActiveRequestBanner(hasSession, activeRequest) && activeRequest ? (
             <HomeActiveRequestFab title={activeRequest.title} to={`/engagement/${activeRequest.id}`} />

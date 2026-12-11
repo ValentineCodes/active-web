@@ -33,6 +33,10 @@ import {
   seedBrowseRequestFromFeed,
   type PublicRequest,
 } from '@/features/requests/browse-api';
+import {
+  DEFAULT_HOME_FEED_FILTER,
+  type HomeFeedFilterState,
+} from '@/features/home/home-feed-filter';
 import { useHomeBrowseFeed } from '@/features/requests/use-home-browse-feed';
 import { useHomeFeedContentInset } from '@/components/ui/tab-bar-insets';
 import { useFlatListScrollRestoration } from '@/lib/navigation/use-flat-list-scroll-restoration';
@@ -40,11 +44,12 @@ import { usePullToRefresh } from '@/lib/query/use-pull-to-refresh';
 
 type HomeFeedProps = {
   searchQuery: string;
+  filter?: HomeFeedFilterState;
 };
 
-export function HomeFeed({ searchQuery }: HomeFeedProps) {
+export function HomeFeed({ searchQuery, filter = DEFAULT_HOME_FEED_FILTER }: HomeFeedProps) {
   const queryClient = useQueryClient();
-  const feed = useHomeBrowseFeed(searchQuery);
+  const feed = useHomeBrowseFeed(searchQuery, { filter });
   const tabBarInset = useHomeFeedContentInset();
   const [pageHeight, setPageHeight] = useState(0);
   const profileSheetRef = useRef<BottomSheetModal>(null);

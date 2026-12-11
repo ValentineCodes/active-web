@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 
 import { HOME_BROWSE_PAGE_SIZE } from '@/features/requests/browse-api';
 import { queryKeys } from '@/lib/query/keys';

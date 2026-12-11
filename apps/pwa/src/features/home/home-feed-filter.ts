@@ -1,4 +1,3 @@
-import type { HomeBrowseFeedRow } from '@/features/requests/use-home-browse-feed';
 import { normalizeRequestTagSlugs, type RequestTag } from '@/features/requests/tags';
 
 export type HomeFeedSortMode = 'latest' | 'nearest';
@@ -17,6 +16,44 @@ export const DEFAULT_HOME_FEED_FILTER: HomeFeedFilterState = {
   selectedServices: [],
 };
 
+export function parsePersistedHomeFeedFilter(value: unknown): HomeFeedFilterState | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const record = value as Record<string, unknown>;
+  if (record.sort !== 'latest' && record.sort !== 'nearest') return null;
+  if (typeof record.showRequests !== 'boolean' || typeof record.showProjects !== 'boolean') {
+    return null;
+  }
+  if (!Array.isArray(record.selectedServices)) return null;
+
+  const selectedServices: RequestTag[] = [];
+  for (const item of record.selectedServices) {
+    if (
+      typeof item !== 'object' ||
+      item === null ||
+      typeof (item as RequestTag).id !== 'string' ||
+      typeof (item as RequestTag).name !== 'string' ||
+      typeof (item as RequestTag).slug !== 'string' ||
+      typeof (item as RequestTag).category !== 'string'
+    ) {
+      return null;
+    }
+    const tag = item as RequestTag;
+    selectedServices.push({
+      id: tag.id,
+      name: tag.name,
+      slug: tag.slug,
+      category: tag.category,
+    });
+  }
+
+  return {
+    sort: record.sort,
+    showRequests: record.showRequests,
+    showProjects: record.showProjects,
+    selectedServices,
+  };
+}
+
 export function homeFeedFilterIsDefault(filter: HomeFeedFilterState): boolean {
   return (
     filter.sort === DEFAULT_HOME_FEED_FILTER.sort &&
@@ -24,6 +61,22 @@ export function homeFeedFilterIsDefault(filter: HomeFeedFilterState): boolean {
     filter.showProjects === DEFAULT_HOME_FEED_FILTER.showProjects &&
     filter.selectedServices.length === 0
   );
+}
+
+/** Labels sent to browse_open_requests / browse_nearby_requests (slug + display name). */
+export function homeFeedServiceLabelsQueryKey(labels: string[]): string {
+  if (labels.length === 0) return 'all';
+  return [...labels].sort((a, b) => a.localeCompare(b)).join('\0');
+}
+
+export function homeFeedServiceFilterLabels(selected: RequestTag[]): string[] {
+  if (selected.length === 0) return [];
+  const labels = new Set<string>();
+  for (const tag of selected) {
+    labels.add(tag.slug);
+    labels.add(tag.name);
+  }
+  return [...labels];
 }
 
 export function requestMatchesServiceFilter(
@@ -35,28 +88,7 @@ export function requestMatchesServiceFilter(
   const normalized = normalizeRequestTagSlugs(tagSlugs);
   if (normalized.length === 0) return false;
 
-  const needles = new Set(
-    selected.flatMap((tag) => [tag.slug.toLowerCase(), tag.name.toLowerCase()]),
-  );
+  const needles = new Set(homeFeedServiceFilterLabels(selected).map((label) => label.toLowerCase()));
 
   return normalized.some((label) => needles.has(label.toLowerCase()));
-}
-
-export function applyHomeFeedRowFilters(
-  rows: HomeBrowseFeedRow[],
-  filter: HomeFeedFilterState,
-): HomeBrowseFeedRow[] {
-  const showAnyType = filter.showRequests || filter.showProjects;
-  if (!showAnyType) return [];
-
-  return rows.filter((row) => {
-    if (row.kind === 'project') {
-      if (!filter.showProjects) return false;
-      return true;
-    }
-
-    if (!filter.showRequests) return false;
-
-    return requestMatchesServiceFilter(row.request.tag_slugs, filter.selectedServices);
-  });
 }

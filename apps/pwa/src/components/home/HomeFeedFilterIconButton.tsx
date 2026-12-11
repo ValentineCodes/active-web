@@ -1,7 +1,5 @@
 'use client';
 
-import { cn } from '@/lib/cn';
-
 /** Shared geometry so both slider rows span the same width (knob + gap + track). */
 const GLYPH = {
   rowLeft: 5,
@@ -53,22 +51,13 @@ function FeedSlidersGlyph({ className }: { className?: string }) {
   );
 }
 
-export function HomeFeedFilterIconButton({
-  active = false,
-  onPress,
-}: {
-  active?: boolean;
-  onPress: () => void;
-}) {
+export function HomeFeedFilterIconButton({ onPress }: { onPress: () => void }) {
   return (
     <button
       type="button"
       aria-label="Filter feed"
       onClick={onPress}
-      className={cn(
-        'inline-flex h-10 w-10 items-center justify-center rounded-full active:opacity-90',
-        active ? 'bg-brand-soft text-brand' : 'bg-surface text-ink',
-      )}
+      className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink active:opacity-90"
     >
       <FeedSlidersGlyph />
     </button>

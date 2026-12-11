@@ -23,7 +23,6 @@ type Props = {
   walletAvailable: number | null;
   walletCurrency: string | null;
   onFilterPress: () => void;
-  filterActive?: boolean;
   className?: string;
 };
 
@@ -36,7 +35,6 @@ export function HomeFeedHeader({
   walletAvailable,
   walletCurrency,
   onFilterPress,
-  filterActive = false,
   className,
 }: Props) {
   const { mainHeaderTranslatePx, registerHeaderHeight } = useHomeFeedChrome();
@@ -103,7 +101,7 @@ export function HomeFeedHeader({
       </div>
 
       <div className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center">
-        <HomeFeedFilterIconButton active={filterActive} onPress={onFilterPress} />
+        <HomeFeedFilterIconButton onPress={onFilterPress} />
       </div>
     </header>
   );
