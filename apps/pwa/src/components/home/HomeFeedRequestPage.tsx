@@ -17,6 +17,8 @@ import {
   formatWhenHome,
 } from '@/lib/format';
 import {
+  HOME_FEED_CARD_DETAILS_OVERLAY_CLASS,
+  HOME_FEED_CARD_TOUCH_BOTTOM_CLASS,
   HOME_FEED_POSTCARD_ACTION_PX,
   HOME_FEED_POSTCARD_MUTE_PX,
   useHomeFeedPostcardRowLayout,
@@ -50,7 +52,6 @@ type Props = {
   waiting: boolean;
   browsePosition: Position | null;
   onRequesterPress: () => void;
-  tabBarInset: number;
   isActive?: boolean;
   onBlockedAuthor?: (authorUserId: string) => void;
 };
@@ -74,7 +75,6 @@ export function HomeFeedRequestPage({
   waiting,
   browsePosition,
   onRequesterPress,
-  tabBarInset,
   isActive = false,
   onBlockedAuthor,
 }: Props) {
@@ -212,8 +212,7 @@ export function HomeFeedRequestPage({
             aria-label={openDisabled ? 'Response pending' : `View request: ${title}`}
             disabled={openDisabled}
             onClick={openRequest}
-            style={{ bottom: tabBarInset }}
-            className="absolute inset-x-0 top-0 z-[1] disabled:cursor-not-allowed active:opacity-95"
+            className={`absolute inset-x-0 top-0 z-[1] ${HOME_FEED_CARD_TOUCH_BOTTOM_CLASS} disabled:cursor-not-allowed active:opacity-95`}
           />
 
           {requesterProfileHeader}
@@ -229,10 +228,7 @@ export function HomeFeedRequestPage({
             postcardRowOverflow={postcardRowOverflow}
           />
 
-          <div
-            className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
-            style={{ bottom: tabBarInset }}
-          >
+          <div className={HOME_FEED_CARD_DETAILS_OVERLAY_CLASS}>
             {cardDetails}
           </div>
         </div>
@@ -272,8 +268,7 @@ export function HomeFeedRequestPage({
           aria-label={openDisabled ? 'Response pending' : `View request: ${title}`}
           disabled={openDisabled}
           onClick={openRequest}
-          style={{ bottom: tabBarInset }}
-          className="absolute inset-x-0 top-0 z-[1] disabled:cursor-not-allowed active:opacity-95"
+          className={`absolute inset-x-0 top-0 z-[1] ${HOME_FEED_CARD_TOUCH_BOTTOM_CLASS} disabled:cursor-not-allowed active:opacity-95`}
         />
 
         {requesterProfileHeader}
@@ -289,10 +284,7 @@ export function HomeFeedRequestPage({
           postcardRowOverflow={postcardRowOverflow}
         />
 
-        <div
-          className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
-          style={{ bottom: tabBarInset }}
-        >
+        <div className={HOME_FEED_CARD_DETAILS_OVERLAY_CLASS}>
           {cardDetails}
         </div>
       </div>
@@ -442,13 +434,7 @@ function RequesterBlock({
   );
 }
 
-export function HomeFeedRequestPageSkeleton({
-  pageHeight,
-  tabBarInset,
-}: {
-  pageHeight: number;
-  tabBarInset: number;
-}) {
+export function HomeFeedRequestPageSkeleton({ pageHeight }: { pageHeight: number }) {
   const postcardRow = useHomeFeedPostcardRowLayout();
 
   return (
@@ -461,7 +447,7 @@ export function HomeFeedRequestPageSkeleton({
       <motionFeedCardSkeletonRequesterRow postcardRow={postcardRow} />
       <motionFeedCardSkeletonOverflowActions postcardRow={postcardRow} />
       <motionFeedCardSkeletonOpenLabel />
-      <motionFeedCardSkeletonDetails tabBarInset={tabBarInset} />
+      <motionFeedCardSkeletonDetails />
     </div>
   );
 }
@@ -532,12 +518,9 @@ function motionFeedCardSkeletonOpenLabel() {
   );
 }
 
-function motionFeedCardSkeletonDetails({ tabBarInset }: { tabBarInset: number }) {
+function motionFeedCardSkeletonDetails() {
   return (
-    <div
-      className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
-      style={{ bottom: tabBarInset }}
-    >
+    <div className={HOME_FEED_CARD_DETAILS_OVERLAY_CLASS}>
       <div className="flex flex-row flex-wrap items-center gap-2">
         <SkeletonBlock className="h-8 w-20 rounded-full" />
         <SkeletonBlock className="h-8 w-24 rounded-full" />

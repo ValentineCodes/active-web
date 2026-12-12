@@ -90,6 +90,11 @@ export function useHomeFeedChrome() {
 export const homeFeedChromeTransitionClass = 'transition-[transform,top] duration-300 ease-out';
 
 /** Shared postcard action row — matches p-4 padding and h-10 overflow control. */
+/** Clears floating tab bar — aligned with tokens.css (--home-feed-card-*). */
+export const HOME_FEED_CARD_TOUCH_BOTTOM_CLASS = 'bottom-[var(--home-feed-card-touch-bottom)]';
+export const HOME_FEED_CARD_DETAILS_OVERLAY_CLASS =
+  'pointer-events-none absolute inset-x-0 bottom-[var(--home-feed-card-details-bottom)] z-[2] flex flex-col gap-3 px-4 pt-6';
+
 export const HOME_FEED_POSTCARD_ROW_PAD_PX = 16;
 export const HOME_FEED_POSTCARD_ACTION_PX = 40;
 export const HOME_FEED_POSTCARD_MUTE_PX = 32;

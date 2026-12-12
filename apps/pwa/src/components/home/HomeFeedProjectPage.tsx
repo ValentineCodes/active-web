@@ -11,7 +11,11 @@ import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-
 import { requestOutcomeDescription } from '@/features/requests/outcome';
 import { MARKET } from '@/config';
 import { formatAgo, formatCoarseLocationLabel, formatMoney, formatWhenHome } from '@/lib/format';
-import { useHomeFeedPostcardRowLayout } from '@/components/home/HomeFeedChromeContext';
+import {
+  HOME_FEED_CARD_DETAILS_OVERLAY_CLASS,
+  HOME_FEED_CARD_TOUCH_BOTTOM_CLASS,
+  useHomeFeedPostcardRowLayout,
+} from '@/components/home/HomeFeedChromeContext';
 import { HomeFeedVideoBackground } from '@/components/home/HomeFeedVideoBackground';
 import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -36,7 +40,6 @@ const DARK_GLOW_GREEN = '#4ADE80';
 type Props = {
   project: PublicProject;
   pageHeight: number;
-  tabBarInset: number;
   isActive?: boolean;
   onCreatorPress: () => void;
   onBlockedAuthor?: (authorUserId: string) => void;
@@ -50,7 +53,6 @@ function locationLabelForProject(project: PublicProject): string {
 export function HomeFeedProjectPage({
   project,
   pageHeight,
-  tabBarInset,
   isActive = false,
   onCreatorPress,
   onBlockedAuthor,
@@ -186,8 +188,7 @@ export function HomeFeedProjectPage({
             type="button"
             aria-label={`View project: ${title}`}
             onClick={openProject}
-            style={{ bottom: tabBarInset }}
-            className="absolute inset-x-0 top-0 z-[1] active:opacity-95"
+            className={`absolute inset-x-0 top-0 z-[1] ${HOME_FEED_CARD_TOUCH_BOTTOM_CLASS} active:opacity-95`}
           />
           {creatorProfileHeader}
           <FeedPostOverflowPanel
@@ -202,8 +203,7 @@ export function HomeFeedProjectPage({
             postcardRowOverflow={postcardRowOverflow}
           />
           <div
-            className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
-            style={{ bottom: tabBarInset }}
+            className={HOME_FEED_CARD_DETAILS_OVERLAY_CLASS}
           >
             {cardDetails}
           </div>
@@ -243,8 +243,7 @@ export function HomeFeedProjectPage({
           type="button"
           aria-label={`View project: ${title}`}
           onClick={openProject}
-          style={{ bottom: tabBarInset }}
-          className="absolute inset-x-0 top-0 z-[1] active:opacity-95"
+          className={`absolute inset-x-0 top-0 z-[1] ${HOME_FEED_CARD_TOUCH_BOTTOM_CLASS} active:opacity-95`}
         />
 
         {creatorProfileHeader}
@@ -260,10 +259,7 @@ export function HomeFeedProjectPage({
           postcardRowOverflow={postcardRowOverflow}
         />
 
-        <div
-          className="pointer-events-none absolute left-0 right-0 z-[2] flex flex-col gap-3 px-4 pb-4 pt-6"
-          style={{ bottom: tabBarInset }}
-        >
+        <div className={HOME_FEED_CARD_DETAILS_OVERLAY_CLASS}>
           {cardDetails}
         </div>
       </div>

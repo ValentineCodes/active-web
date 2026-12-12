@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useState } from 'react';
 
-/** Floating liquid-glass pill + gap (excludes safe area; use with env(safe-area-inset-bottom)). */
+/** Floating liquid-glass pill; clearance is --app-tab-bar-inset in tokens.css (pill + max(gap, safe-area)). */
 export const TAB_BAR_PILL_HEIGHT = 52;
 export const TAB_BAR_FLOAT_GAP = 10;
 export const TAB_BAR_HEIGHT = TAB_BAR_PILL_HEIGHT + TAB_BAR_FLOAT_GAP + 8;

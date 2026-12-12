@@ -20,7 +20,6 @@ import { useHomeBrowseFeed, type HomeBrowseFeedRow } from '@/features/requests/u
 import type { PublicRequest } from '@/features/requests/browse-api';
 import { useHomeFeedChrome } from '@/components/home/HomeFeedChromeContext';
 import { nextHomeHeaderCollapsed } from '@/features/home/home-feed-scroll-chrome';
-import { useHomeFeedTabBarInset } from '@/components/ui/tab-bar-insets';
 import { useElementScrollRestoration } from '@/lib/navigation/use-element-scroll-restoration';
 import type { Position } from '@/lib/geolocation';
 import { useColors } from '@/theme/ThemeProvider';
@@ -37,7 +36,6 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
     seedPosition: locationSeed,
     filter,
   });
-  const tabBarInset = useHomeFeedTabBarInset();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [pageHeight, setPageHeight] = useState(0);
@@ -130,7 +128,7 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
         </div>
       ) : feed.loading && feed.rows.length === 0 ? (
         listReady ? (
-          <HomeFeedRequestPageSkeleton pageHeight={pageHeight} tabBarInset={tabBarInset} />
+          <HomeFeedRequestPageSkeleton pageHeight={pageHeight} />
         ) : null
       ) : !feed.loading && visibleRows.length === 0 ? (
         <FeedEmptyBody className="min-h-0 flex-1" />
@@ -146,7 +144,6 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
               item={item}
               feed={feed}
               pageHeight={pageHeight}
-              tabBarInset={tabBarInset}
               isActive={index === activeIndex}
               onRequesterPress={openRequesterProfile}
               onCreatorPress={openCreatorProfile}
@@ -173,7 +170,6 @@ function HomeFeedRowPage({
   item,
   feed,
   pageHeight,
-  tabBarInset,
   isActive,
   onRequesterPress,
   onCreatorPress,
@@ -182,7 +178,6 @@ function HomeFeedRowPage({
   item: HomeBrowseFeedRow;
   feed: ReturnType<typeof useHomeBrowseFeed>;
   pageHeight: number;
-  tabBarInset: number;
   isActive: boolean;
   onRequesterPress: (request: PublicRequest) => void;
   onCreatorPress: (project: PublicProject) => void;
@@ -193,7 +188,6 @@ function HomeFeedRowPage({
       <HomeFeedProjectPage
         project={item.project}
         pageHeight={pageHeight}
-        tabBarInset={tabBarInset}
         isActive={isActive}
         onCreatorPress={() => onCreatorPress(item.project)}
         onBlockedAuthor={onBlockedAuthor}
@@ -221,7 +215,6 @@ function HomeFeedRowPage({
       waiting={waiting}
       browsePosition={feed.position}
       onRequesterPress={() => onRequesterPress(request)}
-      tabBarInset={tabBarInset}
       isActive={isActive}
       onBlockedAuthor={onBlockedAuthor}
     />
