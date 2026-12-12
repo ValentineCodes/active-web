@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from '@/lib/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -12,8 +12,6 @@ import {
   NotificationListItem,
   NotificationListItemSkeleton,
 } from '@/components/notifications/NotificationListItem';
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { IconButton } from '@/components/ui/IconButton';
 import { Screen } from '@/components/ui/Screen';
 import { SkeletonBlock } from '@/components/ui/Skeleton';
@@ -26,11 +24,6 @@ import {
   useNotificationUnreadCount,
   useRefreshNotificationInbox,
 } from '@/features/notifications/inbox';
-import {
-  readPushBannerDismissed,
-  setPushBannerDismissed,
-} from '@/features/notifications/preferences';
-import { useMyProfile } from '@/features/profile/api';
 import { resolveNotificationInboxHref } from '@/features/notifications/navigation';
 import { notificationNavigationPath } from '@/features/requests/activity-list';
 import { queryKeys } from '@/lib/query/keys';
@@ -38,34 +31,14 @@ import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import type { InboxNotification } from '@/features/notifications/types';
 import { useElementScrollRestoration } from '@/lib/navigation/use-element-scroll-restoration';
 
-type WebPushPermission = NotificationPermission | 'unsupported';
-
-function readWebPushPermission(): WebPushPermission {
-  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
-  return Notification.permission;
-}
-
 export function NotificationsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const profile = useMyProfile();
   const inbox = useNotificationInbox();
   const refresh = useRefreshNotificationInbox();
   const unread = useNotificationUnreadCount();
   const [filter, setFilter] = useState<InboxFilter>('all');
   const [markingAll, setMarkingAll] = useState(false);
-  const [permission, setPermission] = useState<WebPushPermission | null>(null);
-  const [bannerDismissed, setBannerDismissed] = useState(true);
-  const [enabling, setEnabling] = useState(false);
-
-  const refreshPermissionState = useCallback(() => {
-    setPermission(readWebPushPermission());
-    void readPushBannerDismissed().then(setBannerDismissed);
-  }, []);
-
-  useEffect(() => {
-    refreshPermissionState();
-  }, [refreshPermissionState]);
 
   const unreadCount = unread.data ?? 0;
   const filteredItems = useMemo(() => {
@@ -85,16 +58,6 @@ export function NotificationsPage() {
     scrollReady,
   );
 
-  const pushPrefEnabled = profile.data?.push_notifications_enabled !== false;
-  const osGranted = permission === 'granted';
-  const pushActive = pushPrefEnabled && osGranted;
-  const showPushBanner =
-    pushPrefEnabled &&
-    permission !== null &&
-    permission !== 'unsupported' &&
-    !osGranted &&
-    !bannerDismissed;
-
   const unreadLabel =
     unreadCount === 0
       ? 'No new updates'
@@ -108,26 +71,6 @@ export function NotificationsPage() {
     void markNotificationInboxRead()
       .then(refresh)
       .finally(() => setMarkingAll(false));
-  };
-
-  const enablePush = async () => {
-    if (permission === 'denied') {
-      router.push('/notification-settings');
-      return;
-    }
-    setEnabling(true);
-    try {
-      if ('Notification' in window) {
-        await Notification.requestPermission();
-      }
-      refreshPermissionState();
-    } finally {
-      setEnabling(false);
-    }
-  };
-
-  const dismissPushBanner = () => {
-    void setPushBannerDismissed(true).then(() => setBannerDismissed(true));
   };
 
   const openNotification = (item: InboxNotification) => {
@@ -270,17 +213,6 @@ export function NotificationsPage() {
                   ))}
                 </div>
               )}
-
-              <InboxFooter
-                showPushBanner={showPushBanner}
-                enabling={enabling}
-                permission={permission}
-                onEnablePush={() => void enablePush()}
-                onDismissBanner={dismissPushBanner}
-                pushActive={pushActive}
-                pushPrefEnabled={pushPrefEnabled}
-                onOpenSettings={() => router.push('/notification-settings')}
-              />
             </div>
           ) : null}
         </div>
@@ -311,71 +243,6 @@ function InboxEmptyState({ filter, totalCount }: { filter: InboxFilter; totalCou
       messageClassName="max-w-52 text-center text-sm"
     />
   );
-}
-
-function InboxFooter({
-  showPushBanner,
-  enabling,
-  permission,
-  onEnablePush,
-  onDismissBanner,
-  pushActive,
-  pushPrefEnabled,
-  onOpenSettings,
-}: {
-  showPushBanner: boolean;
-  enabling: boolean;
-  permission: WebPushPermission | null;
-  onEnablePush: () => void;
-  onDismissBanner: () => void;
-  pushActive: boolean;
-  pushPrefEnabled: boolean;
-  onOpenSettings: () => void;
-}) {
-  if (showPushBanner) {
-    return (
-      <Card className="mt-6">
-        <div className="flex flex-col gap-3">
-          <p className="text-base font-semibold text-ink">Get alerts on your phone</p>
-          <p className="text-xs leading-5 text-muted">
-            Optional lock-screen alerts for new responses and urgent updates. This list always shows payment, dispute,
-            and other important events.
-          </p>
-          {permission === 'denied' ? (
-            <Button label="Open settings" variant="secondary" onClick={onOpenSettings} />
-          ) : (
-            <Button label="Enable push notifications" loading={enabling} onClick={onEnablePush} />
-          )}
-          <button
-            type="button"
-            onClick={onDismissBanner}
-            className="self-center text-sm font-semibold text-muted active:opacity-70"
-          >
-            Not now
-          </button>
-        </div>
-      </Card>
-    );
-  }
-
-  if (!pushActive && pushPrefEnabled === false) {
-    return (
-      <Card className="mt-6">
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted">Push alerts are off. You still receive all important updates here.</p>
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="self-start text-sm font-semibold text-active active:opacity-80"
-          >
-            Manage in settings
-          </button>
-        </div>
-      </Card>
-    );
-  }
-
-  return null;
 }
 
 function InboxSkeletonList() {

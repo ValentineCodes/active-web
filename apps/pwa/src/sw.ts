@@ -35,6 +35,87 @@ const serwist = new Serwist({
 
 serwist.addEventListeners();
 
+type PushPayload = {
+  title?: string;
+  body?: string;
+  data?: Record<string, unknown>;
+};
+
+function readPushPayload(event: PushEvent): PushPayload {
+  if (!event.data) {
+    return { title: 'Active', body: '', data: {} };
+  }
+
+  try {
+    const parsed = event.data.json() as PushPayload;
+    return {
+      title: typeof parsed.title === 'string' ? parsed.title : 'Active',
+      body: typeof parsed.body === 'string' ? parsed.body : '',
+      data:
+        parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)
+          ? parsed.data
+          : {},
+    };
+  } catch {
+    return {
+      title: 'Active',
+      body: event.data.text(),
+      data: {},
+    };
+  }
+}
+
+self.addEventListener('push', (event: PushEvent) => {
+  const payload = readPushPayload(event);
+  event.waitUntil(
+    (async () => {
+      await self.registration.showNotification(payload.title ?? 'Active', {
+        body: payload.body,
+        icon: '/icons/icon-192.png',
+        badge: '/icons/icon-192.png',
+        data: payload.data ?? {},
+      });
+
+      const clientList = await self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      });
+      for (const client of clientList) {
+        if (!client.url.startsWith(self.location.origin)) continue;
+        client.postMessage({
+          type: 'WEB_PUSH_RECEIVED',
+          data: payload.data ?? {},
+        });
+      }
+    })(),
+  );
+});
+
+self.addEventListener('notificationclick', (event: NotificationEvent) => {
+  event.notification.close();
+
+  const data =
+    event.notification.data && typeof event.notification.data === 'object'
+      ? (event.notification.data as Record<string, unknown>)
+      : {};
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (!client.url.startsWith(self.location.origin)) continue;
+        void client.focus();
+        client.postMessage({
+          type: 'WEB_PUSH_NOTIFICATION_CLICK',
+          data,
+        });
+        return;
+      }
+
+      return self.clients.openWindow(`${self.location.origin}/notifications`);
+    }),
+  );
+});
+
 self.addEventListener('message', (event: ExtendableMessageEvent) => {
   const data = event.data as { type?: string } | null;
   if (data?.type === 'SKIP_WAITING') {

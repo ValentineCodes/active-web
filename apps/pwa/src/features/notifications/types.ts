@@ -2,6 +2,42 @@ import type { Database } from '@/lib/supabase/database.types';
 
 export type NotificationType = Database['public']['Enums']['notification_type'];
 
+export const NOTIFICATION_TYPES = [
+  'response_received',
+  'new_responses',
+  'matching_request',
+  'request_expiring',
+  'request_awaiting_review',
+  'request_expired',
+  'response_accepted',
+  'response_not_selected',
+  'completion_requested',
+  'payment_secured',
+  'funds_returned',
+  'payment_released',
+  'payment_received',
+  'withdrawal_submitted',
+  'withdrawal_processing',
+  'withdrawal_successful',
+  'withdrawal_failed',
+  'new_message',
+  'missed_call',
+  'request_cancelled',
+  'helper_cancelled',
+  'cancellation_confirmed',
+  'engagement_cancellation_requested',
+  'engagement_cancellation_declined',
+  'problem_reported',
+  'dispute_opened',
+  'dispute_resolved',
+  'funds_released_after_resolution',
+  'rate_experience',
+  'project_contributor_invited',
+  'project_vote_requested',
+  'project_vote_passed',
+  'project_vote_failed',
+] as const satisfies readonly NotificationType[];
+
 export type InboxNotification = {
   id: string;
   recipientUserId: string;

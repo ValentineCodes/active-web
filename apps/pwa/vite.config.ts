@@ -25,6 +25,7 @@ export default defineConfig(({ mode }) => {
     env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
     env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
     '';
+  const vapidPublicKey = env.VITE_PUBLIC_VAPID_PUBLIC_KEY?.trim() || '';
 
   return {
     envDir: configDir,
@@ -46,6 +47,7 @@ export default defineConfig(({ mode }) => {
     define: {
       'import.meta.env.VITE_PUBLIC_SUPABASE_URL': JSON.stringify(supabaseUrl),
       'import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),
+      'import.meta.env.VITE_PUBLIC_VAPID_PUBLIC_KEY': JSON.stringify(vapidPublicKey),
     },
     server: {
       port: 3002,

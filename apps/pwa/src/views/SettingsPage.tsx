@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
 
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { SettingsGroup, SettingsRow } from '@/components/profile/SettingsRow';
@@ -11,7 +10,6 @@ import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { InlineError } from '@/components/ui/StateView';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { signOut } from '@/features/auth/api';
 import { useMyReputation, useSetCrownPublic } from '@/features/profile/reputation-api';
 import { APP_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { toast } from 'sonner';
@@ -19,12 +17,6 @@ import { useTheme, useColors } from '@/theme/ThemeProvider';
 
 export function SettingsPage() {
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
-  const leave = useMutation({
-    mutationFn: signOut,
-    onSuccess: () => {
-      window.location.href = '/home';
-    },
-  });
   const colors = useColors();
   const { preference, setPreference } = useTheme();
   const reputation = useMyReputation();
@@ -95,18 +87,6 @@ export function SettingsPage() {
         <SettingsGroup title="Support">
           <SettingsRow label="Report a problem" onClick={() => setReportIssueOpen(true)} icon="alert-circle" />
         </SettingsGroup>
-
-        <div className="flex flex-col gap-3 pt-1">
-          {leave.isError ? <InlineError error={leave.error} /> : null}
-          <button
-            type="button"
-            disabled={leave.isPending}
-            onClick={() => leave.mutate()}
-            className="py-3 text-center text-base font-semibold text-danger active:opacity-80 disabled:opacity-50"
-          >
-            {leave.isPending ? 'Signing out…' : 'Sign out'}
-          </button>
-        </div>
       </FlowScreen>
 
       <ReportIssueModal

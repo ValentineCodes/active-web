@@ -20,6 +20,7 @@ cp apps/pwa/.env.example apps/pwa/.env
 | --- | --- |
 | `VITE_PUBLIC_SUPABASE_URL` | Supabase API URL (`NEXT_PUBLIC_*` / root `EXPO_PUBLIC_*` also work via `vite.config.ts`) |
 | `VITE_PUBLIC_SUPABASE_ANON_KEY` | Anon key (`eyJ…`) — RLS protects all data |
+| `VITE_PUBLIC_VAPID_PUBLIC_KEY` | Web Push VAPID public key (never the private key) |
 
 For local dev you can mirror the Expo app values:
 
@@ -48,7 +49,7 @@ Or from this directory: `pnpm dev`, `pnpm build`, etc.
 - Full marketplace flows (requests, chat, wallet/Paystack, profile) for mobile browsers and installed PWAs
 - Phone **SMS OTP** sign-in (same Supabase Auth flow as native)
 - Onboarding (name/bio), profile view/edit, **live camera** profile photo → `confirm_avatar_capture`
-- Notification **inbox** (no web push / VAPID in this phase)
+- Notification **inbox** plus optional **VAPID web push** (Android Chrome; iOS installed PWA Safari 16.4+)
 - Mobile-only gate, install instructions (`/install`), service worker with user-controlled updates
 
 Manual checks: [`docs/auth-profile-manual-tests.md`](docs/auth-profile-manual-tests.md), [`docs/production-manual-tests.md`](docs/production-manual-tests.md).
@@ -73,7 +74,7 @@ Access is allowed when touch/viewport signals indicate a phone, including **land
 - **Android Chrome**: install prompt when eligible; same-origin HTTPS required
 - **iOS Safari**: no automatic install API — in-app steps for Share → Add to Home Screen
 - **Updates**: banner “Update available” → user taps **Reload now** (`registerType: 'prompt'`)
-- Web push is **not** implemented in this phase
+- Web push requires `VITE_PUBLIC_VAPID_PUBLIC_KEY` at build and matching Edge Function secrets (see `docs/production-deployment.md`)
 
 ## Deployment
 

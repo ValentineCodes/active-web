@@ -9,6 +9,7 @@ import {
   RequireSignedInLayout,
   SessionHydrationLayout,
 } from '@/features/auth/route-guards';
+import { WebPushBridge } from '@/features/notifications/WebPushBridge';
 import { withSearchParamsPage } from '@/lib/client-page';
 import { ConversationPage } from '@/views/ConversationPage';
 import { EngagementPage } from '@/views/EngagementPage';
@@ -97,6 +98,7 @@ function OnboardingShell() {
 function SignedInShell() {
   return (
     <RequireSignedInLayout>
+      <WebPushBridge />
       <div className="flex h-full min-h-0 flex-1 flex-col">
         <Outlet />
       </div>

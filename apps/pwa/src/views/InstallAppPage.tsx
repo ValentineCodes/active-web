@@ -65,7 +65,12 @@ export function InstallAppPage() {
       <section className="rounded-2xl border border-dashed border-hairline px-4 py-4">
         <h2 className="text-sm font-semibold text-ink">Notifications</h2>
         <p className="mt-2 text-sm text-muted">
-          Browser push is not available in this version. Use the in-app Notifications tab for your inbox.
+          After install, you can enable optional browser push from the Notifications tab. Your inbox always keeps payment,
+          dispute, and other important updates.
+        </p>
+        <p className="mt-2 text-xs text-subtle">
+          On iPhone and iPad, web push requires the installed home-screen app in Safari 16.4 or later. Android Chrome
+          supports push in the browser or when installed.
         </p>
       </section>
 

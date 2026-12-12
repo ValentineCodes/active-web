@@ -1,6 +1,6 @@
 # Active PWA — production deployment and rollback
 
-Scope: `apps/pwa` only. Web push / VAPID is **not** implemented. The in-app notification inbox remains the user-facing channel.
+Scope: `apps/pwa` only. **Web push (VAPID)** is optional; the in-app notification inbox remains the canonical channel for all events.
 
 ## Production URL and website handoff (no `apps/website` changes in this phase)
 
@@ -40,7 +40,7 @@ Set in CI before `pnpm pwa:build`:
 - `VITE_PUBLIC_SUPABASE_URL` (`NEXT_PUBLIC_*` / `EXPO_PUBLIC_*` fallbacks in `vite.config.ts`)
 - `VITE_PUBLIC_SUPABASE_ANON_KEY` (anon JWT only)
 
-Never embed service-role keys, Paystack secret keys, or VAPID private keys in the browser bundle.
+Never embed service-role keys, Paystack secret keys, or **VAPID private keys** in the browser bundle. Only `VITE_PUBLIC_VAPID_PUBLIC_KEY` is injected at PWA build time.
 
 ## Web app manifest (generated at build)
 
@@ -96,7 +96,7 @@ TanStack Query holds in-memory data only for the session; `queryClient.clear()` 
 | Profile        | Link **Install app** → `/install`                                                                 |
 | In-app coach   | Bottom-left prompt: **Not now** snoozes for the tab (`sessionStorage`); **Got it** dismisses permanently (`localStorage`) |
 
-Web push is intentionally omitted; `/install` states that notifications are in-app only.
+Web push is optional post-install (Notifications tab). `/install` documents platform limits below.
 
 ## Security headers (recommendations — configure on **your** host/CDN)
 
@@ -108,7 +108,7 @@ Adjust `connect-src` / `img-src` if Supabase or storage hostnames differ.
 | `X-Content-Type-Options`               | `nosniff`                                          |
 | `X-Frame-Options` or `frame-ancestors` | `DENY` or `frame-ancestors 'none'`                 |
 | `Referrer-Policy`                      | `strict-origin-when-cross-origin`                  |
-| `Permissions-Policy`                   | `camera=(self), geolocation=(self), microphone=()` |
+| `Permissions-Policy`                   | `camera=(self), geolocation=(self), microphone=(), notifications=(self)` |
 
 **Content-Security-Policy (starting point — tighten to your Supabase project URL):**
 
@@ -126,6 +126,24 @@ object-src 'none';
 ```
 
 If CSP is enabled, verify Paystack redirect/checkout and Supabase Realtime (`wss://`) in staging before production.
+
+## Web push (VAPID)
+
+| Item | Requirement |
+| --- | --- |
+| **PWA build** | `VITE_PUBLIC_VAPID_PUBLIC_KEY` in CI before `pnpm pwa:build` |
+| **Edge secrets** | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (e.g. `mailto:support@…`), `WEB_PUSH_DELIVERY_SECRET` |
+| **Postgres config** | In production, set `private.notification_delivery_config`: `web_push_deliver_url` → `https://<project-ref>.supabase.co/functions/v1/web-push-deliver`, `web_push_delivery_secret` → same value as `WEB_PUSH_DELIVERY_SECRET` |
+| **Edge egress** | `web-push-deliver` must reach browser push endpoints (FCM/Mozilla/APNs) over HTTPS from Supabase Edge |
+| **iOS** | Web push requires the **installed** home-screen PWA in **Safari 16.4+**; not available in third-party in-app browsers |
+| **Android** | Chrome (installed or tab) after the user grants notification permission |
+
+Staging manual checks (required before enabling in production):
+
+- [ ] Android Chrome: enable push from Notifications tab → receive test notification → tap opens correct screen
+- [ ] iOS installed PWA: same flow on a physical device
+- [ ] Sign out removes `web_push_subscriptions` row and browser subscription
+- [ ] Turning off all push categories in settings deletes web subscriptions
 
 ## Runtime concerns (reviewed)
 
@@ -185,5 +203,5 @@ Do not treat the manual rows as passed until executed on real devices against st
 - iPadOS “Request Desktop Website” may be blocked by the mobile gate.
 - In-app browsers (WhatsApp, Instagram) may block install or camera; users should open in Chrome/Safari.
 - No offline marketplace, wallet, or chat — only precached static shell.
-- No browser push notifications in this phase.
+- Browser push depends on OS/browser support (see Web push table); inbox always works.
 - Service worker does not run on the marketing website when origins are separated (by design).

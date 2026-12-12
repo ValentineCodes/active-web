@@ -4103,6 +4103,44 @@ export type Database = {
           },
         ]
       }
+      web_push_subscriptions: {
+        Row: {
+          auth: string
+          endpoint: string
+          expiration_time: string | null
+          p256dh: string
+          updated_at: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          endpoint: string
+          expiration_time?: string | null
+          p256dh: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          endpoint?: string
+          expiration_time?: string | null
+          p256dh?: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       withdrawal_policy: {
         Row: {
           allow_withdraw_without_identity_in_development: boolean
@@ -5095,7 +5133,11 @@ export type Database = {
         }[]
       }
       browse_open_requests: {
-        Args: { p_limit?: number; p_offset?: number; p_service_labels?: string[] }
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_service_labels?: string[]
+        }
         Returns: {
           attachment_path: string
           currency: string
@@ -5471,6 +5513,7 @@ export type Database = {
         Args: { p_new_budget_total_major: number; p_project_id: string }
         Returns: undefined
       }
+      delete_my_web_push_subscriptions: { Args: never; Returns: undefined }
       delete_saved_location: {
         Args: { p_saved_location_id: string }
         Returns: undefined
@@ -5479,7 +5522,27 @@ export type Database = {
         Args: { p_bank_account_id: string }
         Returns: undefined
       }
+      delete_web_push_subscription: {
+        Args: { p_endpoint: string }
+        Returns: undefined
+      }
       deliver_expo_push: {
+        Args: {
+          p_body: string
+          p_metadata?: Json
+          p_payment_transition_id: string
+          p_recipient_user_id: string
+          p_related_user_id: string
+          p_request_id: string
+          p_response_id: string
+          p_title: string
+          p_type: Database["public"]["Enums"]["notification_type"]
+          p_url: string
+          p_wallet_ledger_id: string
+        }
+        Returns: undefined
+      }
+      deliver_web_push: {
         Args: {
           p_body: string
           p_metadata?: Json
@@ -6712,6 +6775,10 @@ export type Database = {
         Args: { p_response: Json; p_tokens: string[] }
         Returns: undefined
       }
+      prune_invalid_web_push_subscriptions: {
+        Args: { p_endpoints: string[] }
+        Returns: undefined
+      }
       rate_project_assignment: {
         Args: { p_assignment_id: string; p_comment?: string; p_stars: number }
         Returns: undefined
@@ -6849,6 +6916,10 @@ export type Database = {
       request_lifetime_interval: { Args: never; Returns: string }
       request_listing_media_paths_match: {
         Args: { p_name: string }
+        Returns: boolean
+      }
+      request_matches_browse_service_labels: {
+        Args: { p_request_id: string; p_service_labels: string[] }
         Returns: boolean
       }
       request_media_visible_to_party: {
@@ -7270,6 +7341,16 @@ export type Database = {
           p_saved_location_id: string
         }
         Returns: string
+      }
+      upsert_web_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_expiration_time?: string
+          p_p256dh: string
+          p_user_agent?: string
+        }
+        Returns: undefined
       }
       user_bank_account_pending_withdrawal_exists: {
         Args: { p_bank_account_id: string; p_user_id: string }

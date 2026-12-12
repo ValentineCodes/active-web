@@ -60,6 +60,7 @@ import {
   shareOutline,
   banOutline,
   flagOutline,
+  logOutOutline,
 } from 'ionicons/icons';
 
 /** Maps mobile Ionicons glyph names to ionicons v8 data-URI SVG strings. */
@@ -125,6 +126,7 @@ export const ionIcons = {
   'share-outline': shareOutline,
   'ban-outline': banOutline,
   'flag-outline': flagOutline,
+  'log-out-outline': logOutOutline,
 } as const;
 
 export type IonIconName = keyof typeof ionIcons;

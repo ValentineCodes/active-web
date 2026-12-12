@@ -404,8 +404,15 @@ PAYSTACK_BASE_URL = "env(PAYSTACK_BASE_URL)"
 NIN_ENCRYPTION_KEY = "env(NIN_ENCRYPTION_KEY)"
 NIN_FINGERPRINT_KEY = "env(NIN_FINGERPRINT_KEY)"
 OPERATIONAL_CRON_SECRET = "env(OPERATIONAL_CRON_SECRET)"
+VAPID_PUBLIC_KEY = "env(VAPID_PUBLIC_KEY)"
+VAPID_PRIVATE_KEY = "env(VAPID_PRIVATE_KEY)"
+VAPID_SUBJECT = "env(VAPID_SUBJECT)"
+WEB_PUSH_DELIVERY_SECRET = "env(WEB_PUSH_DELIVERY_SECRET)"
 
 [functions.operational-scheduler]
+verify_jwt = false
+
+[functions.web-push-deliver]
 verify_jwt = false
 
 [functions.paystack-initialize]
