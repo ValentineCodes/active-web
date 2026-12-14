@@ -549,6 +549,62 @@ export type Database = {
           },
         ]
       }
+      gists: {
+        Row: {
+          attachment_path: string | null
+          author_id: string
+          body: Json
+          created_at: string
+          feel: Database["public"]["Enums"]["gist_post_feel"]
+          id: string
+          location: unknown
+          location_label: string
+          summary: string
+          title: string
+          video_duration_ms: number | null
+          video_path: string | null
+          video_poster_path: string | null
+        }
+        Insert: {
+          attachment_path?: string | null
+          author_id: string
+          body?: Json
+          created_at?: string
+          feel?: Database["public"]["Enums"]["gist_post_feel"]
+          id?: string
+          location: unknown
+          location_label: string
+          summary?: string
+          title: string
+          video_duration_ms?: number | null
+          video_path?: string | null
+          video_poster_path?: string | null
+        }
+        Update: {
+          attachment_path?: string | null
+          author_id?: string
+          body?: Json
+          created_at?: string
+          feel?: Database["public"]["Enums"]["gist_post_feel"]
+          id?: string
+          location?: unknown
+          location_label?: string
+          summary?: string
+          title?: string
+          video_duration_ms?: number | null
+          video_path?: string | null
+          video_poster_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gists_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       handshakes: {
         Row: {
           created_at: string
@@ -2414,6 +2470,7 @@ export type Database = {
           min_funding_target_kobo: number
           min_target_reached_at: string | null
           project_visibility: Database["public"]["Enums"]["project_visibility"]
+          source_project_id: string | null
           status: Database["public"]["Enums"]["project_status"]
           title: string
           updated_at: string
@@ -2442,6 +2499,7 @@ export type Database = {
           min_funding_target_kobo: number
           min_target_reached_at?: string | null
           project_visibility?: Database["public"]["Enums"]["project_visibility"]
+          source_project_id?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           title: string
           updated_at?: string
@@ -2470,6 +2528,7 @@ export type Database = {
           min_funding_target_kobo?: number
           min_target_reached_at?: string | null
           project_visibility?: Database["public"]["Enums"]["project_visibility"]
+          source_project_id?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           title?: string
           updated_at?: string
@@ -2483,6 +2542,13 @@ export type Database = {
             columns: ["creator_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_source_project_id_fkey"
+            columns: ["source_project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
         ]
@@ -4954,6 +5020,19 @@ export type Database = {
         Args: { p_paths: string[]; p_reporter_id: string }
         Returns: undefined
       }
+      assert_gist_post_video_input: {
+        Args: {
+          p_user_id: string
+          p_video_duration_ms: number
+          p_video_path: string
+          p_video_poster_path: string
+        }
+        Returns: undefined
+      }
+      assert_gist_published_media_path: {
+        Args: { p_path: string; p_user_id: string }
+        Returns: undefined
+      }
       assert_guest_may_view_project: {
         Args: { p_project_id: string }
         Returns: undefined
@@ -5076,6 +5155,54 @@ export type Database = {
         }[]
       }
       block_user: { Args: { p_blocked_id: string }; Returns: undefined }
+      browse_gist: {
+        Args: { p_gist_id: string; p_latitude: number; p_longitude: number }
+        Returns: {
+          attachment_path: string
+          author_avatar_path: string
+          author_display_name: string
+          author_id: string
+          body: Json
+          distance_m: number
+          feel: Database["public"]["Enums"]["gist_post_feel"]
+          gist_id: string
+          latitude: number
+          location_label: string
+          longitude: number
+          posted_at: string
+          summary: string
+          title: string
+          video_duration_ms: number
+          video_path: string
+          video_poster_path: string
+        }[]
+      }
+      browse_nearby_gists: {
+        Args: {
+          p_latitude: number
+          p_limit?: number
+          p_longitude: number
+          p_offset?: number
+        }
+        Returns: {
+          attachment_path: string
+          author_avatar_path: string
+          author_display_name: string
+          author_id: string
+          distance_m: number
+          feel: Database["public"]["Enums"]["gist_post_feel"]
+          gist_id: string
+          latitude: number
+          location_label: string
+          longitude: number
+          posted_at: string
+          summary: string
+          title: string
+          video_duration_ms: number
+          video_path: string
+          video_poster_path: string
+        }[]
+      }
       browse_nearby_requests: {
         Args: {
           p_latitude: number
@@ -5103,6 +5230,27 @@ export type Database = {
           requester_rating_count: number
           scheduled_for: string
           tag_slugs: string[]
+          title: string
+          video_duration_ms: number
+          video_path: string
+          video_poster_path: string
+        }[]
+      }
+      browse_open_gists: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          attachment_path: string
+          author_avatar_path: string
+          author_display_name: string
+          author_id: string
+          distance_m: number
+          feel: Database["public"]["Enums"]["gist_post_feel"]
+          gist_id: string
+          latitude: number
+          location_label: string
+          longitude: number
+          posted_at: string
+          summary: string
           title: string
           video_duration_ms: number
           video_path: string
@@ -5411,6 +5559,22 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: number
       }
+      create_gist: {
+        Args: {
+          p_attachment_path?: string
+          p_body: Json
+          p_feel: Database["public"]["Enums"]["gist_post_feel"]
+          p_latitude: number
+          p_location_label: string
+          p_longitude: number
+          p_summary: string
+          p_title: string
+          p_video_duration_ms?: number
+          p_video_path?: string
+          p_video_poster_path?: string
+        }
+        Returns: string
+      }
       create_notification: {
         Args: {
           p_body: string
@@ -5429,28 +5593,52 @@ export type Database = {
         }
         Returns: string
       }
-      create_project: {
-        Args: {
-          p_attachment_path?: string
-          p_budget_total_major?: number
-          p_description?: string
-          p_funding_deadline_local_date?: string
-          p_funding_deadline_local_time?: string
-          p_funding_timezone?: string
-          p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
-          p_latitude?: number
-          p_location_label?: string
-          p_longitude?: number
-          p_min_contribution_major?: number
-          p_min_funding_target_major?: number
-          p_tag_ids?: string[]
-          p_title: string
-          p_video_duration_ms?: number
-          p_video_path?: string
-          p_video_poster_path?: string
-        }
-        Returns: string
-      }
+      create_project:
+        | {
+            Args: {
+              p_attachment_path?: string
+              p_budget_total_major?: number
+              p_description?: string
+              p_funding_deadline_local_date?: string
+              p_funding_deadline_local_time?: string
+              p_funding_timezone?: string
+              p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
+              p_latitude?: number
+              p_location_label?: string
+              p_longitude?: number
+              p_min_contribution_major?: number
+              p_min_funding_target_major?: number
+              p_tag_ids?: string[]
+              p_title: string
+              p_video_duration_ms?: number
+              p_video_path?: string
+              p_video_poster_path?: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_attachment_path?: string
+              p_budget_total_major?: number
+              p_description?: string
+              p_funding_deadline_local_date?: string
+              p_funding_deadline_local_time?: string
+              p_funding_timezone?: string
+              p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
+              p_latitude?: number
+              p_location_label?: string
+              p_longitude?: number
+              p_min_contribution_major?: number
+              p_min_funding_target_major?: number
+              p_source_project_id?: string
+              p_tag_ids?: string[]
+              p_title: string
+              p_video_duration_ms?: number
+              p_video_path?: string
+              p_video_poster_path?: string
+            }
+            Returns: string
+          }
       create_project_assignment: {
         Args: {
           p_compensation_major: number
@@ -5998,6 +6186,7 @@ export type Database = {
         Args: { p_project_id: string }
         Returns: string
       }
+      gist_media_is_published: { Args: { p_name: string }; Returns: boolean }
       guest_can_read_marketplace_media: {
         Args: { p_name: string }
         Returns: boolean
@@ -7562,6 +7751,7 @@ export type Database = {
         | "declined"
         | "expired"
         | "superseded"
+      gist_post_feel: "info" | "angry" | "laugh" | "love" | "wow"
       marketplace_content_report_reason:
         | "spam"
         | "misleading"
@@ -7570,7 +7760,7 @@ export type Database = {
         | "safety"
         | "other"
       marketplace_content_report_status: "open" | "resolved"
-      marketplace_content_subject_type: "request" | "project"
+      marketplace_content_subject_type: "request" | "project" | "gist"
       milestone_proposal_status:
         | "draft"
         | "proposed"
@@ -7870,6 +8060,7 @@ export const Constants = {
         "expired",
         "superseded",
       ],
+      gist_post_feel: ["info", "angry", "laugh", "love", "wow"],
       marketplace_content_report_reason: [
         "spam",
         "misleading",
@@ -7879,7 +8070,7 @@ export const Constants = {
         "other",
       ],
       marketplace_content_report_status: ["open", "resolved"],
-      marketplace_content_subject_type: ["request", "project"],
+      marketplace_content_subject_type: ["request", "project", "gist"],
       milestone_proposal_status: [
         "draft",
         "proposed",

@@ -7,6 +7,7 @@ import {
   marketplaceReportReasonFromIssueId,
   type MarketplaceContentSubjectType,
 } from '@/features/social/map-marketplace-report-reason';
+import { POST_OVERFLOW_REPORT_LABEL } from '@/features/social/post-overflow-constants';
 import { sharePostListing, type PostShareEntity } from '@/features/social/share-post';
 import { useBlockUser, useReportMarketplaceContent } from '@/features/social/social-api';
 import { toUserMessage } from '@/lib/supabase/errors';
@@ -110,7 +111,7 @@ export function usePostOverflowActions(input: PostOverflowInput) {
       { label: 'Share post', onPress: () => void share() },
     ];
     if (!input.isOwn) {
-      actions.push({ label: 'Report post', onPress: openReport });
+      actions.push({ label: POST_OVERFLOW_REPORT_LABEL, onPress: openReport });
       actions.push({
         label: `Block ${authorFirstName}`,
         onPress: confirmBlock,

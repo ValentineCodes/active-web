@@ -4,7 +4,7 @@ import type { AuthRouteState } from '@/features/auth/auth-state';
 
 const PUBLIC_MARKETPLACE_EXACT = new Set(['/home', '/search']);
 const PUBLIC_GUEST_EXACT = new Set(['/welcome', '/sign-in', '/install']);
-const PUBLIC_MARKETPLACE_PREFIXES = ['/request/', '/respond/', '/project/', '/u/'] as const;
+const PUBLIC_MARKETPLACE_PREFIXES = ['/request/', '/respond/', '/project/', '/gist/', '/u/'] as const;
 
 const PROTECTED_PREFIXES = [
   '/profile',

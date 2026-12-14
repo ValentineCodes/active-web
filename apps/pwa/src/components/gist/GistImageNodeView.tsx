@@ -7,15 +7,23 @@ import {
   GistMediaSelectedOverlayActions,
 } from '@/components/gist/GistMediaNodeChrome';
 import { selectGistMediaNodeWithoutEditorFocus } from '@/features/gist/gist-editor-commands';
-import { useGistMediaActions } from '@/features/gist/gist-media-actions';
+import { useOptionalGistMediaActions } from '@/features/gist/gist-media-actions';
 import { gistLocalMediaPreview } from '@/features/gist/gist-local-media';
+import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 
 export function GistImageNodeView({ node, selected, getPos, editor }: NodeViewProps) {
-  const actions = useGistMediaActions();
-  const uri = gistLocalMediaPreview(
+  const actions = useOptionalGistMediaActions();
+  const editable = editor.isEditable;
+  const localUri = gistLocalMediaPreview(
     typeof node.attrs.localMediaId === 'string' ? node.attrs.localMediaId : null,
     typeof node.attrs.localPreviewUri === 'string' ? node.attrs.localPreviewUri : null,
   );
+  const storagePath =
+    typeof node.attrs.storagePath === 'string' ? node.attrs.storagePath : null;
+  const attachment = useRequestAttachmentUrl(localUri ? null : storagePath);
+  const uri = localUri ?? attachment.data ?? null;
+  const mediaLoading = Boolean(!localUri && storagePath && attachment.isPending);
+  const mediaMissing = Boolean(!localUri && storagePath && !attachment.isPending && !attachment.data);
   const pos = typeof getPos === 'function' ? getPos() : null;
 
   return (
@@ -38,10 +46,14 @@ export function GistImageNodeView({ node, selected, getPos, editor }: NodeViewPr
             loading="eager"
             decoding="async"
           />
+        ) : mediaLoading ? (
+          <div className="flex aspect-video items-center justify-center text-sm text-muted">Loading…</div>
+        ) : mediaMissing ? (
+          <div className="flex aspect-video items-center justify-center text-sm text-muted">Image unavailable</div>
         ) : (
           <div className="flex aspect-video items-center justify-center text-sm text-muted">Image unavailable</div>
         )}
-        {selected && typeof pos === 'number' ? (
+        {editable && selected && typeof pos === 'number' && actions ? (
           <GistMediaSelectedOverlayActions
             replaceIcon="image-outline"
             replaceLabel="Replace image"

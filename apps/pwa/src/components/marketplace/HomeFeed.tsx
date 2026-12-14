@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { HomeFeedProjectPage } from '@/components/home/HomeFeedProjectPage';
+import {
+  HomeFeedGistPage,
+} from '@/components/home/HomeFeedGistPage';
+import { proximityLabelForGist } from '@/features/gist/gist-public';
 import { HomeFeedRequestPage, HomeFeedRequestPageSkeleton } from '@/components/home/HomeFeedRequestPage';
 import {
   PersonProfileSheet,
@@ -18,6 +22,8 @@ import { ionIcons } from '@/components/ui/ion-icons';
 import type { HomeFeedFilterState } from '@/features/home/home-feed-filter';
 import { useHomeBrowseFeed, type HomeBrowseFeedRow } from '@/features/requests/use-home-browse-feed';
 import type { PublicRequest } from '@/features/requests/browse-api';
+import type { PublicGist } from '@/features/gist/gist-public';
+import { useOptionalUserId } from '@/features/auth/use-user-id';
 import { useHomeFeedChrome } from '@/components/home/HomeFeedChromeContext';
 import { nextHomeHeaderCollapsed } from '@/features/home/home-feed-scroll-chrome';
 import { useElementScrollRestoration } from '@/lib/navigation/use-element-scroll-restoration';
@@ -57,6 +63,7 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
 
   const visibleRows = feed.rows.filter((item) => {
     if (item.kind === 'request') return !hiddenAuthorIds.has(item.request.requester_id);
+    if (item.kind === 'gist') return !hiddenAuthorIds.has(item.gist.author_id);
     return !hiddenAuthorIds.has(item.project.creator_id);
   });
 
@@ -67,6 +74,11 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
 
   const openCreatorProfile = useCallback((project: PublicProject) => {
     setProfilePreview(personProfileFromPublicProject(project));
+    setProfileOpen(true);
+  }, []);
+
+  const openGistAuthorProfile = useCallback((gist: PublicGist) => {
+    setProfilePreview(personProfileFromPublicGist(gist));
     setProfileOpen(true);
   }, []);
   useEffect(() => {
@@ -147,6 +159,7 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
               isActive={index === activeIndex}
               onRequesterPress={openRequesterProfile}
               onCreatorPress={openCreatorProfile}
+              onGistAuthorPress={openGistAuthorProfile}
               onBlockedAuthor={onBlockedAuthor}
             />
           ))}
@@ -163,7 +176,19 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
 }
 
 function rowKey(item: HomeBrowseFeedRow): string {
-  return item.kind === 'request' ? item.request.request_id : item.project.project_id;
+  if (item.kind === 'request') return item.request.request_id;
+  if (item.kind === 'gist') return item.gist.gist_id;
+  return item.project.project_id;
+}
+
+function personProfileFromPublicGist(gist: PublicGist): PersonProfilePreview {
+  return {
+    userId: gist.author_id,
+    displayName: gist.author_display_name,
+    avatarPath: gist.author_avatar_path,
+    ratingAverage: null,
+    ratingCount: null,
+  };
 }
 
 function HomeFeedRowPage({
@@ -173,6 +198,7 @@ function HomeFeedRowPage({
   isActive,
   onRequesterPress,
   onCreatorPress,
+  onGistAuthorPress,
   onBlockedAuthor,
 }: {
   item: HomeBrowseFeedRow;
@@ -181,8 +207,27 @@ function HomeFeedRowPage({
   isActive: boolean;
   onRequesterPress: (request: PublicRequest) => void;
   onCreatorPress: (project: PublicProject) => void;
+  onGistAuthorPress: (gist: PublicGist) => void;
   onBlockedAuthor: (authorUserId: string) => void;
 }) {
+  const viewerUserId = useOptionalUserId();
+
+  if (item.kind === 'gist') {
+    const gist = item.gist;
+    const isOwnGist = viewerUserId != null && gist.author_id === viewerUserId;
+    return (
+      <HomeFeedGistPage
+        gist={gist}
+        pageHeight={pageHeight}
+        proximityLabel={proximityLabelForGist(gist, isOwnGist)}
+        isOwnGist={isOwnGist}
+        browsePosition={feed.position}
+        onAuthorPress={() => onGistAuthorPress(gist)}
+        onBlockedAuthor={onBlockedAuthor}
+      />
+    );
+  }
+
   if (item.kind === 'project') {
     return (
       <HomeFeedProjectPage

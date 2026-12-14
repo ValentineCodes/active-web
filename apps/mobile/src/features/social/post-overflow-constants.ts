@@ -1,3 +1,5 @@
+export const POST_OVERFLOW_REPORT_LABEL = 'Report';
+
 export const OVERFLOW_ACTION_QUERY = 'overflowAction';
 export const OVERFLOW_ACTION_REPORT = 'report';
 

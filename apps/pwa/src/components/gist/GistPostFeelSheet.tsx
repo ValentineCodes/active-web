@@ -1,27 +1,14 @@
 'use client';
 
 import {
-  GIST_POST_FEEL_EMOJI,
   GIST_POST_FEELS,
   gistPostFeelLabel,
   type GistPostFeel,
 } from '@/features/gist/gist-post-feel';
 import { Button } from '@/components/ui/Button';
-import { IonIcon } from '@/components/ui/IonIcon';
-import { ionIcons } from '@/components/ui/ion-icons';
+import { GistPostFeelGlyph } from '@/components/gist/GistPostFeelGlyph';
 import { VaulSheet } from '@/components/ui/VaulSheet';
 import { cn } from '@/lib/cn';
-import { useColors } from '@/theme/ThemeProvider';
-
-function GistPostFeelReactionGlyph({ feel }: { feel: GistPostFeel }) {
-  const colors = useColors();
-  if (feel === 'info') {
-    return (
-      <IonIcon icon={ionIcons['information-circle-outline']} size={30} color={colors.info} />
-    );
-  }
-  return <span aria-hidden>{GIST_POST_FEEL_EMOJI[feel]}</span>;
-}
 
 export function GistPostFeelSheet({
   open,
@@ -62,7 +49,7 @@ export function GistPostFeelSheet({
                   selected ? 'bg-active-soft ring-2 ring-active/35' : 'bg-surface',
                 )}
               >
-                <GistPostFeelReactionGlyph feel={feel} />
+                <GistPostFeelGlyph feel={feel} />
               </button>
             );
           })}

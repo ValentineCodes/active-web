@@ -439,6 +439,9 @@ verify_jwt = true
 [functions.identity-nin-submit]
 verify_jwt = true
 
+[functions.gist-process-post-video]
+verify_jwt = true
+
 [functions.admin-identity-nin-reveal]
 verify_jwt = true
 

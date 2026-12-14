@@ -1,9 +1,11 @@
 import { copyTextToClipboard, copyTextToClipboardSync } from '@/lib/copy-to-clipboard';
 
-export type PostShareEntity = 'request' | 'project';
+export type PostShareEntity = 'request' | 'project' | 'gist';
 
 export function postSharePath(entity: PostShareEntity, entityId: string): string {
-  return entity === 'request' ? `/request/${entityId}` : `/project/${entityId}`;
+  if (entity === 'request') return `/request/${entityId}`;
+  if (entity === 'gist') return `/gist/${entityId}`;
+  return `/project/${entityId}`;
 }
 
 export function postShareUrl(entity: PostShareEntity, entityId: string): string {

@@ -26,8 +26,10 @@ import {
   useGistMediaInsertHandlers,
 } from '@/components/gist/GistComposerToolbar';
 import { GistPostFeelSheet } from '@/components/gist/GistPostFeelSheet';
-import { DEFAULT_GIST_POST_FEEL } from '@/features/gist/gist-post-feel';
-import type { GistPostFeel } from '@/features/gist/gist-post-feel';
+import { DEFAULT_GIST_POST_FEEL, type GistPostFeel } from '@/features/gist/gist-post-feel';
+import { useGistComposerPost } from '@/features/gist/use-gist-composer-post';
+import { RequestLocationModal } from '@/components/RequestLocationModal';
+import { RequestPostSubmitOverlay } from '@/components/request-flow/RequestPostSubmitOverlay';
 import { KeyboardStickyFooter } from '@/components/layout/KeyboardStickyFooter';
 import { IconButton } from '@/components/ui/IconButton';
 import { IonIcon } from '@/components/ui/IonIcon';
@@ -243,20 +245,19 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
     setPostFeelSheetOpen(false);
   }, []);
 
-  const submitGistPost = useCallback(
-    (feel: GistPostFeel) => {
-      setPostFeelSheetOpen(false);
-      // v1: posting API not wired yet — feel is chosen before submit when backend lands.
-      void feel;
+  const gistPost = useGistComposerPost({
+    editor,
+    title,
+    onPosted: () => {
       discardGistDraft();
       onClose();
     },
-    [discardGistDraft, onClose],
-  );
+  });
 
   const confirmPostFromSheet = useCallback(() => {
-    submitGistPost(postFeel);
-  }, [postFeel, submitGistPost]);
+    setPostFeelSheetOpen(false);
+    gistPost.beginLocationStep(postFeel);
+  }, [gistPost, postFeel]);
 
   return (
     <GistMediaActionsProvider value={mediaActions}>
@@ -348,6 +349,33 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
         onSelectFeel={setPostFeel}
         onClose={closePostFeelSheet}
         onConfirm={confirmPostFromSheet}
+      />
+      <RequestLocationModal
+        open={gistPost.locationModalOpen}
+        onClose={gistPost.closeLocationModal}
+        loading={gistPost.postInFlight}
+        errorMessage={gistPost.locationModalError}
+        locationPermissionDenied={gistPost.locationPermissionDenied}
+        savedPlaces={gistPost.savedPlaces}
+        savedPlacesLoading={gistPost.savedPlacesLoading}
+        saveForFuture={gistPost.saveLocationForFuture}
+        onSaveForFutureChange={gistPost.setSaveLocationForFuture}
+        title="Where is this gist from?"
+        body="Pick a saved place or share your current location. Others only see a rough area."
+        onSelectSavedPlace={gistPost.selectSavedPlaceForPost}
+        onShareLocation={gistPost.shareLocationForPost}
+        nested={false}
+      />
+      <RequestPostSubmitOverlay
+        open={gistPost.postSubmitOverlay.open}
+        phase={gistPost.postSubmitOverlay.phase}
+        progressPercent={gistPost.postSubmitOverlay.progressPercent}
+        label={gistPost.postSubmitOverlay.label}
+        onCancel={
+          gistPost.postSubmitOverlay.open && gistPost.postSubmitOverlay.phase === 'video'
+            ? gistPost.cancelGistVideoUpload
+            : undefined
+        }
       />
     </GistMediaActionsProvider>
   );

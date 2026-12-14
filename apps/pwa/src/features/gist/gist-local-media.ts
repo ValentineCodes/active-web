@@ -7,6 +7,7 @@ import {
   chooseGistVideosFromLibrary,
   type RequestPostVideoAsset,
 } from '@/features/requests/request-post-video';
+import { createIdempotencyKey } from '@/lib/idempotency-key';
 
 type GistLocalMediaEntry = {
   uri: string;
@@ -16,14 +17,7 @@ type GistLocalMediaEntry = {
 const registry = new Map<string, GistLocalMediaEntry>();
 
 export function createGistLocalMediaId(): string {
-  try {
-    if (typeof globalThis.crypto?.randomUUID === 'function') {
-      return globalThis.crypto.randomUUID();
-    }
-  } catch {
-    // randomUUID throws outside a secure context (e.g. http LAN dev hosts).
-  }
-  return `gist-media-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+  return createIdempotencyKey('gist-media');
 }
 
 export function registerGistLocalMedia(uri: string, options?: { revokeOnDispose?: boolean }): string {

@@ -1,3 +1,5 @@
+import { env } from '@/lib/env';
+import { isAbortError } from '@/lib/supabase/errors';
 import { supabase } from '@/lib/supabase/client';
 
 export type PrivateObjectUploadProgress = (fraction: number, lengthComputable: boolean) => void;
@@ -43,8 +45,8 @@ export function extensionForMime(mime: string): string {
   return 'jpg';
 }
 
-export async function readUriBytes(uri: string): Promise<Uint8Array> {
-  const response = await fetch(uri);
+export async function readUriBytes(uri: string, signal?: AbortSignal): Promise<Uint8Array> {
+  const response = await fetch(uri, signal ? { signal } : undefined);
   if (!response.ok) throw new Error('The selected file could not be read.');
   const buffer = await response.arrayBuffer();
   return new Uint8Array(buffer);
@@ -77,20 +79,81 @@ export function contentTypeForAsset(
   return 'video/mp4';
 }
 
+async function storageUploadAuthHeaders(): Promise<Record<string, string>> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session?.access_token) {
+    throw new Error('Sign in to upload media.');
+  }
+  return {
+    Authorization: `Bearer ${data.session.access_token}`,
+    apikey: env.supabaseAnonKey,
+  };
+}
+
+async function uploadPrivateObjectViaFetch(
+  bucket: string,
+  path: string,
+  bytes: Uint8Array | Blob,
+  contentType: string,
+  options: { upsert: boolean; signal: AbortSignal },
+) {
+  const authHeaders = await storageUploadAuthHeaders();
+  const cleanPath = path.replace(/^\/+/, '');
+  const url = `${env.supabaseUrl}/storage/v1/object/${bucket}/${cleanPath}`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      ...authHeaders,
+      'content-type': contentType,
+      'cache-control': 'max-age=3600',
+      'x-upsert': String(options.upsert),
+    },
+    body:
+      bytes instanceof Blob ? bytes : new Uint8Array(bytes),
+    signal: options.signal,
+  }).catch((error) => {
+    if (isAbortError(error)) {
+      throw new DOMException('Upload aborted.', 'AbortError');
+    }
+    throw error;
+  });
+  if (!response.ok) {
+    let message = 'Upload failed.';
+    try {
+      const payload = (await response.json()) as { message?: string; error?: string };
+      message = payload.message ?? payload.error ?? message;
+    } catch {
+      // non-json error body
+    }
+    throw new Error(message);
+  }
+}
+
 export async function uploadPrivateObject(
   bucket: string,
   path: string,
-  bytes: Uint8Array,
+  bytes: Uint8Array | Blob,
   contentType: string,
   onProgress?: PrivateObjectUploadProgress,
-  options?: { upsert?: boolean },
+  options?: { upsert?: boolean; signal?: AbortSignal },
 ) {
   onProgress?.(0, true);
-  const { error } = await supabase.storage.from(bucket).upload(path, bytes, {
-    contentType,
-    upsert: options?.upsert ?? true,
-  });
-  if (error) throw error;
+  const upsert = options?.upsert ?? true;
+  if (options?.signal?.aborted) {
+    throw new DOMException('Upload aborted.', 'AbortError');
+  }
+  if (options?.signal) {
+    await uploadPrivateObjectViaFetch(bucket, path, bytes, contentType, {
+      upsert,
+      signal: options.signal,
+    });
+  } else {
+    const { error } = await supabase.storage.from(bucket).upload(path, bytes, {
+      contentType,
+      upsert,
+    });
+    if (error) throw error;
+  }
   onProgress?.(1, true);
 }
 

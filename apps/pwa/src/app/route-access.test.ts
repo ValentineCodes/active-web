@@ -15,6 +15,7 @@ describe('marketplace route access', () => {
     expect(classifyRoutePath('/request/abc')).toBe('public_marketplace');
     expect(classifyRoutePath('/respond/abc')).toBe('public_marketplace');
     expect(classifyRoutePath('/project/abc')).toBe('public_marketplace');
+    expect(classifyRoutePath('/gist/abc')).toBe('public_marketplace');
     expect(classifyRoutePath('/u/ada')).toBe('public_marketplace');
     expect(classifyRoutePath('/welcome')).toBe('public_guest');
     expect(classifyRoutePath('/sign-in')).toBe('public_guest');

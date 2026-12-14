@@ -23,11 +23,13 @@ export function FeedPostOverflowPanel(
   input: PostOverflowInput & {
     lightIcon?: boolean;
     postcardRowOverflow?: FeedPostcardRowOverflowLayout;
+    includeShare?: boolean;
   },
 ) {
   const colors = useColors();
-  const { lightIcon, postcardRowOverflow, isOwn, ...overflowInput } = input;
-  const overflow = usePostOverflowActions({ ...overflowInput, isOwn });
+  const { lightIcon, postcardRowOverflow, includeShare, isOwn, ...overflowInput } = input;
+  const overflow = usePostOverflowActions({ ...overflowInput, isOwn, includeShare });
+  const showShareInHeader = includeShare !== false;
 
   const wrapperClassName = cn(
     'pointer-events-auto relative z-[4]',
@@ -40,6 +42,9 @@ export function FeedPostOverflowPanel(
     : undefined;
 
   if (isOwn) {
+    if (!showShareInHeader) {
+      return null;
+    }
     return (
       <div
         className={wrapperClassName}
@@ -60,6 +65,10 @@ export function FeedPostOverflowPanel(
         </button>
       </div>
     );
+  }
+
+  if (overflow.menuActions.length === 0) {
+    return null;
   }
 
   return (

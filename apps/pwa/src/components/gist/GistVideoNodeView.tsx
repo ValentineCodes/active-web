@@ -8,26 +8,41 @@ import {
   GistMediaSelectedOverlayActions,
 } from '@/components/gist/GistMediaNodeChrome';
 import { selectGistMediaNodeWithoutEditorFocus } from '@/features/gist/gist-editor-commands';
-import { useGistMediaActions } from '@/features/gist/gist-media-actions';
+import { useOptionalGistMediaActions } from '@/features/gist/gist-media-actions';
 import { gistLocalMediaPreview } from '@/features/gist/gist-local-media';
+import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { cn } from '@/lib/cn';
 
 export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewProps) {
-  const actions = useGistMediaActions();
+  const actions = useOptionalGistMediaActions();
+  const editable = editor.isEditable;
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
-  const uri = gistLocalMediaPreview(
+  const localUri = gistLocalMediaPreview(
     typeof node.attrs.localMediaId === 'string' ? node.attrs.localMediaId : null,
     typeof node.attrs.localPreviewUri === 'string' ? node.attrs.localPreviewUri : null,
   );
-  const poster =
+  const storagePath =
+    typeof node.attrs.storagePath === 'string' ? node.attrs.storagePath : null;
+  const posterStoragePath =
+    typeof node.attrs.posterPath === 'string' ? node.attrs.posterPath : null;
+  const localPoster =
     gistLocalMediaPreview(
       typeof node.attrs.posterLocalMediaId === 'string' ? node.attrs.posterLocalMediaId : null,
       typeof node.attrs.posterUri === 'string' ? node.attrs.posterUri : null,
     ) ?? undefined;
+  const videoAttachment = useRequestAttachmentUrl(localUri ? null : storagePath);
+  const posterAttachment = useRequestAttachmentUrl(
+    localPoster ? null : posterStoragePath,
+  );
+  const uri = localUri ?? videoAttachment.data ?? null;
+  const poster = localPoster ?? posterAttachment.data ?? undefined;
+  const videoLoading = Boolean(!localUri && storagePath && videoAttachment.isPending);
+  const videoMissing = Boolean(!localUri && storagePath && !videoAttachment.isPending && !uri);
   const pos = typeof getPos === 'function' ? getPos() : null;
+  const readOnly = !editable;
 
   const resetPlayback = useCallback(() => {
     setPlaying(false);
@@ -38,17 +53,22 @@ export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewPr
   }, []);
 
   useEffect(() => {
+    if (!editable) return;
     if (!selected) resetPlayback();
-  }, [resetPlayback, selected]);
+  }, [editable, resetPlayback, selected]);
 
   const beginPreviewPlayback = useCallback(() => {
+    setPlaying(true);
+  }, []);
+
+  useEffect(() => {
+    if (!playing) return;
     const video = videoRef.current;
     if (!video) return;
-    setPlaying(true);
     void video.play().catch(() => {
       setPlaying(false);
     });
-  }, []);
+  }, [playing]);
 
   return (
     <NodeViewWrapper as="div" className="gist-media-node" contentEditable={false}>
@@ -60,7 +80,9 @@ export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewPr
           selectGistMediaNodeWithoutEditorFocus(editor, pos);
         }}
       >
-        {uri ? (
+        {videoLoading ? (
+          <div className="flex aspect-video items-center justify-center text-sm text-muted">Loading…</div>
+        ) : uri ? (
           <div className="relative bg-surface">
             {poster && !playing ? (
               <img
@@ -80,15 +102,18 @@ export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewPr
               controls={playing}
               className={cn(
                 'max-h-96 w-full object-contain',
-                !playing && 'pointer-events-none',
-                !playing && poster ? 'absolute inset-0 h-full w-full opacity-0' : '',
+                !readOnly && !playing && 'pointer-events-none',
+                !playing && poster && !readOnly
+                  ? 'absolute inset-0 h-full w-full opacity-0'
+                  : '',
+                !playing && readOnly ? 'hidden' : '',
               )}
-              onBlur={resetPlayback}
+              onBlur={readOnly ? undefined : resetPlayback}
             />
-            {selected && !playing ? (
+            {uri && !playing && (readOnly || (editable && selected)) ? (
               <button
                 type="button"
-                aria-label="Preview video"
+                aria-label={readOnly ? 'Play video' : 'Preview video'}
                 className="absolute inset-0 z-[1] flex items-center justify-center active:opacity-95"
                 onMouseDown={(event) => event.stopPropagation()}
                 onClick={(event) => {
@@ -102,10 +127,12 @@ export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewPr
               </button>
             ) : null}
           </div>
+        ) : videoMissing ? (
+          <div className="flex aspect-video items-center justify-center text-sm text-muted">Video unavailable</div>
         ) : (
           <div className="flex aspect-video items-center justify-center text-sm text-muted">Video unavailable</div>
         )}
-        {selected && typeof pos === 'number' ? (
+        {editable && selected && typeof pos === 'number' && actions ? (
           <GistMediaSelectedOverlayActions
             replaceIcon="videocam-outline"
             replaceLabel="Replace video"

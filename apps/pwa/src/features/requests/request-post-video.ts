@@ -3,6 +3,7 @@ import {
   contentTypeForAsset,
   extensionForMime,
   readUriBytes,
+  removePrivateObject,
   uploadPrivateObject,
 } from '@/features/profile/storage';
 import {
@@ -18,7 +19,7 @@ import {
   compressPostVideoForUpload,
   PostVideoCompressionUnsupportedError,
 } from '@/features/requests/compress-request-post-video';
-
+import { isAbortError, isNetworkError } from '@/lib/supabase/errors';
 export { canUseLivePostVideoRecorder } from '@/features/requests/capture-live-request-post-video';
 
 export type RequestPostVideoAsset = {
@@ -532,4 +533,319 @@ export async function uploadRequestPostVideo(
     posterPath,
     durationMs: Math.round(asset.durationMs),
   };
+}
+
+function assertGistPostVideoDurationPresent(durationMs: number | null | undefined) {
+  if (durationMs == null || !Number.isFinite(durationMs) || durationMs <= 0) {
+    throw new Error(GIST_VIDEO_ERRORS.unreadable);
+  }
+}
+
+export const GIST_VIDEO_UPLOAD_CANCELLED_MESSAGE = 'Video upload cancelled.';
+
+export const GIST_VIDEO_UPLOAD_TIMEOUT_MESSAGE =
+  'Video upload took too long. Try a shorter clip or a stronger connection.';
+
+export type GistPostVideoUploadPhase = 'compressing' | 'uploading';
+
+export type GistPostVideoUploadOptions = {
+  signal?: AbortSignal;
+  onPhase?: (phase: GistPostVideoUploadPhase) => void;
+};
+
+type TimeoutAbortHandle = {
+  signal: AbortSignal;
+  cancel: () => void;
+};
+
+function gistCompressTimeoutMs(durationMs: number): number {
+  const clipMs = Math.max(1_000, Math.round(durationMs));
+  return Math.min(10 * 60_000, Math.round(clipMs * 2.5 + 90_000));
+}
+
+function gistStorageUploadTimeoutMs(byteLength: number): number {
+  return Math.min(10 * 60_000, Math.max(180_000, Math.ceil(byteLength / 64_000) * 1000));
+}
+
+function createTimeoutAbort(ms: number, message: string): TimeoutAbortHandle {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => {
+    controller.abort(new DOMException(message, 'TimeoutError'));
+  }, ms);
+  return {
+    signal: controller.signal,
+    cancel: () => window.clearTimeout(timer),
+  };
+}
+
+function linkAbortSignals(signals: AbortSignal[]): AbortSignal {
+  if (signals.length === 1) return signals[0]!;
+  if (typeof AbortSignal.any === 'function') {
+    return AbortSignal.any(signals);
+  }
+  const controller = new AbortController();
+  for (const input of signals) {
+    if (input.aborted) {
+      controller.abort(input.reason);
+      return controller.signal;
+    }
+    input.addEventListener('abort', () => controller.abort(input.reason), { once: true });
+  }
+  return controller.signal;
+}
+
+function throwIfAborted(signal?: AbortSignal) {
+  if (signal?.aborted) {
+    throw new DOMException(GIST_VIDEO_UPLOAD_CANCELLED_MESSAGE, 'AbortError');
+  }
+}
+
+function waitWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
+  if (!signal) {
+    return new Promise((resolve) => window.setTimeout(resolve, ms));
+  }
+  throwIfAborted(signal);
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      reject(new DOMException(GIST_VIDEO_UPLOAD_CANCELLED_MESSAGE, 'AbortError'));
+    };
+    signal.addEventListener('abort', onAbort);
+  });
+}
+
+async function cleanupGistVideoDraftPaths(
+  userId: string,
+  draftKey: string,
+  extension: string,
+  posterPath: string | null,
+) {
+  const paths = [`${userId}/gists/${draftKey}/video.${extension}`];
+  if (posterPath) paths.push(posterPath);
+  await Promise.all(
+    paths.map((path) => removePrivateObject(REQUEST_MEDIA_BUCKET, path).catch(() => undefined)),
+  );
+}
+
+async function uploadPrivateObjectWithRetry(
+  bucket: string,
+  path: string,
+  body: Uint8Array | Blob,
+  contentType: string,
+  onProgress?: RequestPostVideoUploadProgress,
+  signal?: AbortSignal,
+) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    throwIfAborted(signal);
+    try {
+      await uploadPrivateObject(
+        bucket,
+        path,
+        body,
+        contentType,
+        (fraction, lengthComputable) => {
+          if (!onProgress) return;
+          onProgress(lengthComputable ? Math.round(fraction * 100) : null);
+        },
+        { signal },
+      );
+      return;
+    } catch (error) {
+      lastError = error;
+      if (isAbortError(error) || signal?.aborted) throw error;
+      if (!isNetworkError(error) || attempt === 2) throw error;
+      await waitWithAbort(400 * (attempt + 1), signal);
+    }
+  }
+  throw lastError;
+}
+
+function gistVideoDraftKey(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
+
+/** Gist composer — high-quality compress (full length), then upload under `{userId}/gists/…`. */
+export async function uploadGistPostVideo(
+  userId: string,
+  asset: RequestPostVideoAsset,
+  onProgress?: RequestPostVideoUploadProgress,
+  options?: GistPostVideoUploadOptions,
+): Promise<UploadedRequestPostVideo> {
+  const userSignal = options?.signal;
+  const onPhase = options?.onPhase;
+  let compressTimeout: TimeoutAbortHandle | null = null;
+  let uploadTimeout: TimeoutAbortHandle | null = null;
+  assertGistPostVideoDurationPresent(asset.durationMs);
+  const sourceMime = assertPostVideoMime(
+    contentTypeForAsset({ uri: asset.uri, mimeType: asset.mimeType }, 'video'),
+  );
+
+  const draftKey = gistVideoDraftKey();
+  let extension = extensionForMime(sourceMime);
+  let videoPath = `${userId}/gists/${draftKey}/video.${extension}`;
+  let posterPath: string | null = null;
+  const storedDurationMs = Math.round(asset.durationMs);
+
+  try {
+    onProgress?.(null);
+    onPhase?.('compressing');
+    throwIfAborted(userSignal);
+    const readSignal = userSignal
+      ? linkAbortSignals([
+          userSignal,
+          createTimeoutAbort(gistCompressTimeoutMs(asset.durationMs), GIST_VIDEO_UPLOAD_TIMEOUT_MESSAGE)
+            .signal,
+        ])
+      : undefined;
+    const sourceBlob =
+      asset.file ??
+      new Blob([new Uint8Array(await readUriBytes(asset.uri, readSignal))], {
+        type: sourceMime,
+      });
+
+    let uploadFile: File;
+    let contentType: string;
+    try {
+      throwIfAborted(userSignal);
+      compressTimeout = createTimeoutAbort(
+        gistCompressTimeoutMs(asset.durationMs),
+        GIST_VIDEO_UPLOAD_TIMEOUT_MESSAGE,
+      );
+      const compressSignal = userSignal
+        ? linkAbortSignals([userSignal, compressTimeout.signal])
+        : compressTimeout.signal;
+      const compressed = await compressPostVideoForUpload(sourceBlob, asset.durationMs, {
+        quality: 'high',
+        fullLength: true,
+        signal: compressSignal,
+      });
+      compressTimeout.cancel();
+      throwIfAborted(userSignal);
+      uploadFile = compressed.file;
+      contentType = assertPostVideoMime(compressed.mimeType);
+    } catch (error) {
+      if (userSignal?.aborted) throw new DOMException(GIST_VIDEO_UPLOAD_CANCELLED_MESSAGE, 'AbortError');
+      if (compressTimeout?.signal.aborted) throw new Error(GIST_VIDEO_UPLOAD_TIMEOUT_MESSAGE);
+      if (isAbortError(error)) {
+        if (error instanceof DOMException && error.name === 'TimeoutError') {
+          throw new Error(GIST_VIDEO_UPLOAD_TIMEOUT_MESSAGE);
+        }
+        throw error;
+      }
+      if (error instanceof PostVideoCompressionUnsupportedError) {
+        throw new Error(REQUEST_POST_VIDEO_ERRORS.compressionUnsupported);
+      }
+      throw new Error(
+        error instanceof Error ? error.message : REQUEST_POST_VIDEO_ERRORS.compressionFailed,
+      );
+    }
+
+    extension = extensionForMime(contentType);
+    videoPath = `${userId}/gists/${draftKey}/video.${extension}`;
+
+    onPhase?.('uploading');
+    onProgress?.(null);
+
+    const videoBytes = new Uint8Array(await uploadFile.arrayBuffer());
+    throwIfAborted(userSignal);
+    assertPostVideoByteSize(videoBytes.byteLength);
+
+    uploadTimeout = createTimeoutAbort(
+      gistStorageUploadTimeoutMs(videoBytes.byteLength),
+      GIST_VIDEO_UPLOAD_TIMEOUT_MESSAGE,
+    );
+    const uploadSignal = userSignal
+      ? linkAbortSignals([userSignal, uploadTimeout.signal])
+      : uploadTimeout.signal;
+
+    try {
+      await uploadPrivateObjectWithRetry(
+        REQUEST_MEDIA_BUCKET,
+        videoPath,
+        videoBytes,
+        contentType,
+        (percent) => {
+          onProgress?.(percent === 100 ? 95 : null);
+        },
+        uploadSignal,
+      );
+    } finally {
+      uploadTimeout.cancel();
+    }
+
+    const compressedPreviewUri = URL.createObjectURL(uploadFile);
+    let posterSource: string | null;
+    try {
+      throwIfAborted(userSignal);
+      posterSource = await captureVideoPosterUri(compressedPreviewUri);
+    } catch {
+      posterSource = null;
+    } finally {
+      URL.revokeObjectURL(compressedPreviewUri);
+    }
+    if (posterSource) {
+      try {
+        throwIfAborted(userSignal);
+        const posterBytes = await readUriBytes(posterSource, userSignal);
+        posterPath = `${userId}/gists/${draftKey}/video-poster.jpg`;
+        const posterTimeout = createTimeoutAbort(60_000, GIST_VIDEO_UPLOAD_TIMEOUT_MESSAGE);
+        const posterSignal = userSignal
+          ? linkAbortSignals([userSignal, posterTimeout.signal])
+          : posterTimeout.signal;
+        try {
+          await uploadPrivateObjectWithRetry(
+            REQUEST_MEDIA_BUCKET,
+            posterPath,
+            posterBytes,
+            'image/jpeg',
+            (percent) => {
+              onProgress?.(percent === 100 ? 99 : null);
+            },
+            posterSignal,
+          );
+        } finally {
+          posterTimeout.cancel();
+        }
+      } catch (error) {
+        if (userSignal?.aborted || isAbortError(error)) throw error;
+        posterPath = null;
+      }
+      if (posterSource.startsWith('blob:')) {
+        URL.revokeObjectURL(posterSource);
+      }
+    }
+
+    onProgress?.(100);
+
+    return {
+      videoPath,
+      posterPath,
+      durationMs: storedDurationMs,
+    };
+  } catch (error) {
+    if (userSignal?.aborted || (isAbortError(error) && !(error instanceof DOMException && error.name === 'TimeoutError'))) {
+      await cleanupGistVideoDraftPaths(userId, draftKey, extension, posterPath);
+      throw new Error(GIST_VIDEO_UPLOAD_CANCELLED_MESSAGE);
+    }
+    if (
+      error instanceof Error &&
+      (error.message === GIST_VIDEO_UPLOAD_TIMEOUT_MESSAGE ||
+        (error instanceof DOMException && error.name === 'TimeoutError'))
+    ) {
+      await cleanupGistVideoDraftPaths(userId, draftKey, extension, posterPath);
+      throw new Error(GIST_VIDEO_UPLOAD_TIMEOUT_MESSAGE);
+    }
+    throw error;
+  } finally {
+    compressTimeout?.cancel();
+    uploadTimeout?.cancel();
+  }
 }

@@ -28,8 +28,10 @@ import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel
 import { useTheme } from '@/theme/ThemeProvider';
 import { cn } from '@/lib/cn';
 
-const PHOTO_BOTTOM_SCRIM =
-  'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.82) 100%)';
+import {
+  HOME_FEED_PHOTO_BOTTOM_SCRIM,
+  HOME_FEED_PHOTO_TOP_SCRIM,
+} from '@/components/home/home-feed-photo-scrim';
 const LIGHT_GRID_URI =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
@@ -257,10 +259,16 @@ export function HomeFeedRequestPage({
         ) : null}
 
         {hasVideo || hasPhoto ? (
-          <div
-            className="pointer-events-none absolute bottom-0 left-0 right-0 h-1/2"
-            style={{ background: PHOTO_BOTTOM_SCRIM }}
-          />
+          <>
+            <div
+              className="pointer-events-none absolute top-0 left-0 right-0 h-1/2"
+              style={{ background: HOME_FEED_PHOTO_TOP_SCRIM }}
+            />
+            <div
+              className="pointer-events-none absolute bottom-0 left-0 right-0 h-1/2"
+              style={{ background: HOME_FEED_PHOTO_BOTTOM_SCRIM }}
+            />
+          </>
         ) : null}
 
         <button

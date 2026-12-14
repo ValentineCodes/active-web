@@ -38,7 +38,13 @@ export function isInsufficientWalletBalanceError(error: unknown): boolean {
   return false;
 }
 
+export function isAbortError(error: unknown): boolean {
+  if (error instanceof DOMException && error.name === 'AbortError') return true;
+  return error instanceof Error && error.name === 'AbortError';
+}
+
 export function isNetworkError(error: unknown): boolean {
+  if (isAbortError(error)) return false;
   if (error instanceof TypeError) return true;
   if (!(error instanceof Error)) {
     if (error && typeof error === 'object' && 'message' in error) {
@@ -54,8 +60,7 @@ export function isNetworkError(error: unknown): boolean {
   return (
     error.message === 'Network request failed' ||
     error.message.includes('Failed to fetch') ||
-    error.message.includes('Network Error') ||
-    error.name === 'AbortError'
+    error.message.includes('Network Error')
   );
 }
 

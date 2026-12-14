@@ -31,6 +31,11 @@ import {
   type ForegroundPermission,
   type Position,
 } from '@/lib/geolocation';
+import {
+  useBrowseNearbyGistsInfinite,
+  useBrowseOpenGistsInfinite,
+} from '@/features/gist/gist-browse-api';
+import type { PublicGist } from '@/features/gist/gist-public';
 
 const OPEN_REQUEST_STATUSES = new Set(['posted', 'searching']);
 
@@ -77,6 +82,19 @@ export function useHomeBrowseFeed(
   const openProjects = useBrowseOpenProjectsInfinite({ enabled: projectsBrowseEnabled });
   const myRequests = useMyRequests();
   const myResponses = useMyResponses();
+  const gistsBrowseEnabled = activeSearch.length === 0;
+  const openGists = useBrowseOpenGistsInfinite({
+    enabled: gistsBrowseEnabled && sortMode === 'latest',
+  });
+  const nearbyGists = useBrowseNearbyGistsInfinite(position, {
+    enabled: gistsBrowseEnabled && sortMode === 'nearest' && position !== null,
+  });
+  const gistPages =
+    sortMode === 'nearest' && position !== null ? nearbyGists.data?.pages : openGists.data?.pages;
+  const gistRowsFromServer = useMemo(
+    () => (gistPages ?? []).flat(),
+    [gistPages],
+  );
 
   const syncLocationAccess = useCallback(async () => {
     const permission = await readForegroundPermission();
@@ -170,7 +188,12 @@ export function useHomeBrowseFeed(
       project,
     }));
 
-    if (requests.length === 0 && projectFeedRows.length === 0) return [];
+    const gistRows: HomeBrowseFeedRow[] =
+      activeSearch.length === 0
+        ? gistRowsFromServer.map((gist) => ({ kind: 'gist' as const, gist }))
+        : [];
+
+    if (requests.length === 0 && projectFeedRows.length === 0 && gistRows.length === 0) return [];
 
     if (sortMode === 'nearest' && activeSearch.length === 0) {
       const projectsByRecency = [...projectFeedRows].sort((a, b) => {
@@ -180,10 +203,17 @@ export function useHomeBrowseFeed(
           new Date(a.project.posted_at ?? 0).getTime()
         );
       });
-      return [...requestRows, ...projectsByRecency];
+      return [...gistRows, ...requestRows, ...projectsByRecency];
     }
 
     const merged: { at: number; row: HomeBrowseFeedRow }[] = [];
+    for (const row of gistRows) {
+      if (row.kind !== 'gist') continue;
+      merged.push({
+        at: row.gist.posted_at ? new Date(row.gist.posted_at).getTime() : 0,
+        row,
+      });
+    }
     for (const row of requestRows) {
       if (row.kind !== 'request') continue;
       merged.push({
@@ -200,7 +230,7 @@ export function useHomeBrowseFeed(
     }
     merged.sort((a, b) => b.at - a.at);
     return merged.map((entry) => entry.row);
-  }, [activeQuery, activeSearch.length, projectRows, sortMode]);
+  }, [activeQuery, activeSearch.length, gistRowsFromServer, projectRows, sortMode]);
 
   const browseNeedsLocation =
     activeSearch.length === 0 &&
@@ -223,7 +253,13 @@ export function useHomeBrowseFeed(
             : openBrowseEnabled
               ? showQuerySkeleton(open)
               : false)) ||
-        (projectsBrowseEnabled && showQuerySkeleton(openProjects)));
+        (projectsBrowseEnabled && showQuerySkeleton(openProjects)) ||
+        (gistsBrowseEnabled &&
+          (sortMode === 'nearest' && position !== null
+            ? showQuerySkeleton(nearbyGists)
+            : sortMode === 'latest'
+              ? showQuerySkeleton(openGists)
+              : false)));
 
   const refetch = useCallback(async () => {
     const tasks: Promise<unknown>[] = [
@@ -231,6 +267,8 @@ export function useHomeBrowseFeed(
       queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenAll }),
       queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenProjectsAll }),
       queryClient.invalidateQueries({ queryKey: queryKeys.requestSearchAll }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenGistsAll }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.browseNearbyGistsAll }),
     ];
     if (hasSession) {
       tasks.push(myRequests.refetch(), myResponses.refetch());
@@ -272,4 +310,5 @@ export function useHomeBrowseFeed(
 
 export type HomeBrowseFeedRow =
   | { kind: 'request'; request: PublicRequest }
-  | { kind: 'project'; project: PublicProject };
+  | { kind: 'project'; project: PublicProject }
+  | { kind: 'gist'; gist: PublicGist };

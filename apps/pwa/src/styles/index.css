@@ -215,6 +215,11 @@
   line-height: 1.75rem;
 }
 
+.gist-prosemirror-readonly {
+  min-height: 0;
+  padding-bottom: 0;
+}
+
 .gist-media-node {
   display: block;
   width: 100%;

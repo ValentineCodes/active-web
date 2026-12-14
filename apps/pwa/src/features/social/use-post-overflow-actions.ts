@@ -9,6 +9,7 @@ import {
   type MarketplaceContentSubjectType,
 } from '@/features/social/map-marketplace-report-reason';
 import {
+  POST_OVERFLOW_REPORT_LABEL,
   POST_OVERFLOW_SHARE_LABEL,
   postOverflowReportPath,
 } from '@/features/social/post-overflow-constants';
@@ -28,6 +29,8 @@ export type PostOverflowInput = {
   authorDisplayName: string | null;
   title: string;
   isOwn: boolean;
+  /** When false, share is omitted from overflow UI (e.g. gist detail bottom bar owns share). */
+  includeShare?: boolean;
   onBlockedAuthor?: (authorUserId: string) => void;
 };
 
@@ -40,7 +43,11 @@ export function usePostOverflowActions(input: PostOverflowInput) {
   const [blockOpen, setBlockOpen] = useState(false);
 
   const subjectType: MarketplaceContentSubjectType =
-    input.entity === 'request' ? 'request' : 'project';
+    input.entity === 'request'
+      ? 'request'
+      : input.entity === 'gist'
+        ? 'gist'
+        : 'project';
 
   const authorLabel = input.authorDisplayName?.trim() || 'this user';
   const authorFirstName = input.authorDisplayName?.trim().split(/\s+/)[0] || 'this user';
@@ -111,17 +118,20 @@ export function usePostOverflowActions(input: PostOverflowInput) {
     [input.entityId, reportContent, subjectType],
   );
 
+  const includeShare = input.includeShare !== false;
+
   const menuActions = useMemo((): OverflowMenuAction[] => {
-    const actions: OverflowMenuAction[] = [
-      {
+    const actions: OverflowMenuAction[] = [];
+    if (includeShare) {
+      actions.push({
         label: POST_OVERFLOW_SHARE_LABEL,
         icon: overflowMenuIcons.share,
         onPress: share,
-      },
-    ];
+      });
+    }
     if (!input.isOwn && hasSession) {
       actions.push({
-        label: 'Report post',
+        label: POST_OVERFLOW_REPORT_LABEL,
         icon: overflowMenuIcons.reportPost,
         onPress: openReport,
       });
@@ -133,7 +143,7 @@ export function usePostOverflowActions(input: PostOverflowInput) {
       });
     } else if (!input.isOwn && !hasSession) {
       actions.push({
-        label: 'Report post',
+        label: POST_OVERFLOW_REPORT_LABEL,
         icon: overflowMenuIcons.reportPost,
         onPress: openReport,
       });
@@ -145,7 +155,7 @@ export function usePostOverflowActions(input: PostOverflowInput) {
       });
     }
     return actions;
-  }, [authorFirstName, hasSession, input.isOwn, openBlockConfirm, openReport, share]);
+  }, [authorFirstName, hasSession, includeShare, input.isOwn, openBlockConfirm, openReport, share]);
 
   return {
     share,

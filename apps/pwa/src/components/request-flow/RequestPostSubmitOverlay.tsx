@@ -12,6 +12,7 @@ type Props = {
   /** 0–100 when length is known; null = indeterminate bar animation */
   progressPercent: number | null;
   label: string;
+  onCancel?: () => void;
 };
 
 function PulsingLoader({ color }: { color: string }) {
@@ -67,7 +68,7 @@ function SlimProgressBar({
   );
 }
 
-export function RequestPostSubmitOverlay({ open, phase, progressPercent, label }: Props) {
+export function RequestPostSubmitOverlay({ open, phase, progressPercent, label, onCancel }: Props) {
   const colors = useColors();
 
   if (!open || typeof document === 'undefined') return null;
@@ -111,6 +112,15 @@ export function RequestPostSubmitOverlay({ open, phase, progressPercent, label }
               />
               {!indeterminate ? (
                 <p className="text-xs tabular-nums text-white/65">{progressPercent}%</p>
+              ) : null}
+              {onCancel ? (
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="text-xs text-white/50 underline-offset-2 transition-colors hover:text-white/75 hover:underline"
+                >
+                  Cancel
+                </button>
               ) : null}
             </>
           ) : (

@@ -20,6 +20,13 @@ export const queryKeys = {
   browseOpen: ['browse-open'] as const,
   browseOpenProjectsAll: ['browse-open-projects'] as const,
   browseOpenProjects: ['browse-open-projects'] as const,
+  browseOpenGistsAll: ['browse-open-gists'] as const,
+  browseOpenGists: ['browse-open-gists'] as const,
+  browseNearbyGistsAll: ['browse-nearby-gists'] as const,
+  browseNearbyGists: ['browse-nearby-gists'] as const,
+  browseGist: (gistId: string, latitude: number | null, longitude: number | null) =>
+    ['browse-gist', gistId, latitude, longitude] as const,
+  browseGistReference: (gistId: string) => ['browse-gist-reference', gistId] as const,
   savedLocations: ['saved-locations'] as const,
   requestSearchAll: ['request-search'] as const,
   requestSearch: (query: string, latitude: number | null, longitude: number | null) =>

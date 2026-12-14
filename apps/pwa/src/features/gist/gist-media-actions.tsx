@@ -27,3 +27,7 @@ export function useGistMediaActions() {
   }
   return value;
 }
+
+export function useOptionalGistMediaActions() {
+  return useContext(GistMediaActionsContext);
+}
