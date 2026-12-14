@@ -243,17 +243,23 @@ export async function buildRequestPostVideoAssetFromFile(
   }
 }
 
-async function pickSingleVideo(options?: { capture?: string }): Promise<RequestPostVideoAsset | null> {
+async function pickRequestPostVideos(
+  slotsLeft: number,
+  options?: { capture?: string },
+): Promise<RequestPostVideoAsset[]> {
+  const limit = Math.max(0, slotsLeft);
+  if (limit === 0) return [];
+
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = `${REQUEST_POST_VIDEO.mimeTypes.join(',')},video/*`;
-    input.multiple = false;
+    input.multiple = limit > 1 && !options?.capture;
     if (options?.capture) input.capture = options.capture;
 
     let settled = false;
     let focusDelayId = 0;
-    const maxOpenId = window.setTimeout(() => finish(null), FILE_PICKER_MAX_OPEN_MS);
+    const maxOpenId = window.setTimeout(() => finish([]), FILE_PICKER_MAX_OPEN_MS);
 
     const cleanup = () => {
       window.removeEventListener('focus', onWindowFocus);
@@ -261,7 +267,7 @@ async function pickSingleVideo(options?: { capture?: string }): Promise<RequestP
       window.clearTimeout(maxOpenId);
     };
 
-    const finish = (result: RequestPostVideoAsset | null, error?: Error) => {
+    const finish = (result: RequestPostVideoAsset[], error?: Error) => {
       if (settled) return;
       settled = true;
       cleanup();
@@ -274,31 +280,62 @@ async function pickSingleVideo(options?: { capture?: string }): Promise<RequestP
       window.clearTimeout(focusDelayId);
       focusDelayId = window.setTimeout(() => {
         if (settled || input.files?.length) return;
-        finish(null);
+        finish([]);
       }, FILE_PICKER_FOCUS_SETTLE_MS);
     };
 
-    input.oncancel = () => finish(null);
+    input.oncancel = () => finish([]);
 
     input.onchange = () => {
       void (async () => {
-        const file = fileFromInput(input);
-        if (!file) {
-          finish(null);
+        const files = input.files ? [...input.files].slice(0, limit) : [];
+        if (files.length === 0) {
+          finish([]);
           return;
         }
-        try {
-          const asset = await buildRequestPostVideoAssetFromFile(file);
-          finish(asset);
-        } catch (error) {
-          finish(null, new Error(mapPostVideoError(error)));
+        if (limit === 1) {
+          const file = files[0];
+          if (!file) {
+            finish([]);
+            return;
+          }
+          try {
+            finish([await buildRequestPostVideoAssetFromFile(file)]);
+          } catch (error) {
+            finish([], new Error(mapPostVideoError(error)));
+          }
+          return;
         }
+        const assets: RequestPostVideoAsset[] = [];
+        for (const file of files) {
+          try {
+            assets.push(await buildRequestPostVideoAssetFromFile(file));
+          } catch {
+            // Skip invalid clips; caller may toast if nothing was added.
+          }
+        }
+        finish(assets);
       })();
     };
 
     window.addEventListener('focus', onWindowFocus);
     input.click();
   });
+}
+
+async function pickSingleVideo(options?: { capture?: string }): Promise<RequestPostVideoAsset | null> {
+  try {
+    const assets = await pickRequestPostVideos(1, options);
+    return assets[0] ?? null;
+  } catch (error) {
+    throw error;
+  }
+}
+
+export async function chooseRequestPostVideosFromLibrary(
+  slotsLeft: number,
+): Promise<RequestPostVideoAsset[]> {
+  return pickRequestPostVideos(slotsLeft);
 }
 
 /** Camera capture via native file picker (fallback when live recorder is unavailable). */

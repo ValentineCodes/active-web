@@ -77,6 +77,11 @@ describe('pending auth actions', () => {
     const createAction = contextualAuthActionForPath('/request/new');
     expect(createAction?.type).toBe('create');
     if (createAction?.type === 'create') expect(createAction.choice).toBe('request');
+    const gistCreate = contextualAuthActionForPath('/gist/new');
+    expect(gistCreate?.type).toBe('create');
+    if (gistCreate?.type === 'create') expect(gistCreate.choice).toBe('gist');
+    expect(savePendingAction({ type: 'create', choice: 'gist' })).toBe(true);
+    expect(consumePendingAction()?.type).toBe('create');
     expect(contextualAuthActionForPath('/wallet')).toBeNull();
   });
 

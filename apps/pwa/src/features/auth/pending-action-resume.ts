@@ -21,6 +21,7 @@ export function buildResumeTarget(action: PendingAction): string {
     case 'create':
       if (action.choice === 'request') return '/request/new';
       if (action.choice === 'project') return '/project/new';
+      if (action.choice === 'gist') return '/gist/new';
       return '/home';
     case 'notifications':
       return '/notifications';

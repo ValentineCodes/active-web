@@ -32,6 +32,7 @@ import { ProjectVoteLegacyRedirect } from '@/views/ProjectVoteLegacyRedirect';
 import { ProjectAssignmentRatePage } from '@/views/ProjectAssignmentRatePage';
 import { ProjectDetailPage } from '@/views/ProjectDetailPage';
 import { ProjectNewPage } from '@/views/ProjectNewPage';
+import { GistNewPage } from '@/views/GistNewPage';
 import { SettingsPage } from '@/views/SettingsPage';
 import { PrivacySettingsPage } from '@/views/settings/PrivacySettingsPage';
 import { BlockedUsersPage } from '@/views/settings/BlockedUsersPage';
@@ -188,6 +189,7 @@ export function AppRoutes() {
             <Route path="/messages/:id" element={<ConversationPage />} />
             <Route path="/request/new" element={<RequestNewPageRoute />} />
             <Route path="/project/new" element={<ProjectNewPage />} />
+            <Route path="/gist/new" element={<GistNewPage />} />
             <Route path="/engagement/:id" element={<EngagementPage />} />
             <Route path="/rate/:id" element={<RatePage />} />
             <Route path="/wallet" element={<WalletPage />} />

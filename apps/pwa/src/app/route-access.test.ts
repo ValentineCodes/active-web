@@ -26,6 +26,7 @@ describe('marketplace route access', () => {
     expect(classifyRoutePath('/notifications')).toBe('protected');
     expect(classifyRoutePath('/request/new')).toBe('protected');
     expect(classifyRoutePath('/project/new')).toBe('protected');
+    expect(classifyRoutePath('/gist/new')).toBe('protected');
     expect(classifyRoutePath('/wallet')).toBe('protected');
     expect(classifyRoutePath('/messages')).toBe('protected');
     expect(classifyRoutePath('/engagement/abc')).toBe('protected');

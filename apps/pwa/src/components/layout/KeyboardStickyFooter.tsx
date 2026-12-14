@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 
 import { cn } from '@/lib/cn';
 import {
@@ -14,13 +14,22 @@ export function KeyboardStickyFooter({
   children,
   footer,
   className,
+  scrollRef,
+  scrollClassName,
+  padForKeyboard = true,
 }: {
   children: ReactNode;
   footer: ReactNode;
   className?: string;
+  scrollRef?: RefObject<HTMLDivElement | null>;
+  /** Extra classes on the scroll container (e.g. flex column for fill-height composers). */
+  scrollClassName?: string;
+  /** When false, skip root padding for keyboard (use a fixed in-screen toolbar instead). */
+  padForKeyboard?: boolean;
 }) {
   const footerRef = useRef<HTMLDivElement>(null);
-  const keyboardInset = useVisualViewportKeyboardInset(footerRef);
+  const keyboardInsetMeasured = useVisualViewportKeyboardInset(footerRef);
+  const keyboardInset = padForKeyboard ? keyboardInsetMeasured : 0;
   const keyboardOpen = keyboardInset > 0;
 
   return (
@@ -29,7 +38,12 @@ export function KeyboardStickyFooter({
       className={cn('flex min-h-[100dvh] flex-col bg-canvas', className)}
       style={keyboardOpen ? { paddingBottom: keyboardInset } : undefined}
     >
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
+      <div
+        ref={scrollRef}
+        className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', scrollClassName)}
+      >
+        {children}
+      </div>
       <div
         ref={footerRef}
         className={cn(

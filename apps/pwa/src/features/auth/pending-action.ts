@@ -60,7 +60,9 @@ export function validatePendingAction(raw: unknown): PendingAction | null {
   }
   if (type === 'create') {
     const choice = record.choice;
-    if (choice !== undefined && choice !== 'request' && choice !== 'project') return null;
+    if (choice !== undefined && choice !== 'request' && choice !== 'project' && choice !== 'gist') {
+      return null;
+    }
     return { type: 'create', choice, savedAt };
   }
   if (type === 'notifications') return { type: 'notifications', savedAt };
@@ -121,6 +123,9 @@ export function contextualAuthActionForPath(pathname: string): PendingActionInpu
   }
   if (pathname === '/project/new' || pathname.startsWith('/project/new/')) {
     return { type: 'create', choice: 'project' };
+  }
+  if (pathname === '/gist/new' || pathname.startsWith('/gist/new/')) {
+    return { type: 'create', choice: 'gist' };
   }
   return null;
 }

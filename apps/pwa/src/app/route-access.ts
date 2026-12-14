@@ -14,6 +14,7 @@ const PROTECTED_PREFIXES = [
   '/messages',
   '/request/new',
   '/project/new',
+  '/gist/new',
   '/engagement',
   '/wallet',
   '/onboarding',

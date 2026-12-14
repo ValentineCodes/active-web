@@ -2,6 +2,16 @@ export { MARKET } from '@/config/market';
 
 export const TITLE_LIMITS = { min: 3, max: 120 } as const;
 export const CREATE_TITLE_LIMITS = { min: TITLE_LIMITS.min, max: 50 } as const;
+export const GIST_TITLE_LIMITS = {
+  min: CREATE_TITLE_LIMITS.min,
+  max: CREATE_TITLE_LIMITS.max,
+} as const;
+
+/** Local gist composer limits (v1 — client only). */
+export const GIST_DRAFT_LIMITS = {
+  maxImages: 20,
+  maxVideos: 10,
+} as const;
 export const DESCRIPTION_LIMITS = { min: 0, max: 1000 } as const;
 export const REQUEST_REQUIRES_FUNDING = true;
 export const SERVICE_FEE_RATE = 0.1;

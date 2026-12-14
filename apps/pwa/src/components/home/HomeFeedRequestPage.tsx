@@ -443,20 +443,20 @@ export function HomeFeedRequestPageSkeleton({ pageHeight }: { pageHeight: number
       className="relative w-full shrink-0 snap-start snap-always overflow-hidden bg-canvas"
       aria-hidden
     >
-      <motionFeedCardSkeletonBackground />
-      <motionFeedCardSkeletonRequesterRow postcardRow={postcardRow} />
-      <motionFeedCardSkeletonOverflowActions postcardRow={postcardRow} />
-      <motionFeedCardSkeletonOpenLabel />
-      <motionFeedCardSkeletonDetails />
+      <MotionFeedCardSkeletonBackground />
+      <MotionFeedCardSkeletonRequesterRow postcardRow={postcardRow} />
+      <MotionFeedCardSkeletonOverflowActions postcardRow={postcardRow} />
+      <MotionFeedCardSkeletonOpenLabel />
+      <MotionFeedCardSkeletonDetails />
     </div>
   );
 }
 
-function motionFeedCardSkeletonBackground() {
+function MotionFeedCardSkeletonBackground() {
   return <SkeletonBlock className="absolute inset-0 rounded-none" />;
 }
 
-function motionFeedCardSkeletonRequesterRow({
+function MotionFeedCardSkeletonRequesterRow({
   postcardRow,
 }: {
   postcardRow: ReturnType<typeof useHomeFeedPostcardRowLayout>;
@@ -480,7 +480,7 @@ function motionFeedCardSkeletonRequesterRow({
   );
 }
 
-function motionFeedCardSkeletonOverflowActions({
+function MotionFeedCardSkeletonOverflowActions({
   postcardRow,
 }: {
   postcardRow: ReturnType<typeof useHomeFeedPostcardRowLayout>;
@@ -509,7 +509,7 @@ function motionFeedCardSkeletonOverflowActions({
   );
 }
 
-function motionFeedCardSkeletonOpenLabel() {
+function MotionFeedCardSkeletonOpenLabel() {
   return (
     <div className="pointer-events-none absolute left-5 z-[2] flex flex-row items-center gap-2" style={{ top: '32%' }}>
       <SkeletonBlock className="h-1.5 w-1.5 rounded-full" />
@@ -518,7 +518,7 @@ function motionFeedCardSkeletonOpenLabel() {
   );
 }
 
-function motionFeedCardSkeletonDetails() {
+function MotionFeedCardSkeletonDetails() {
   return (
     <div className={HOME_FEED_CARD_DETAILS_OVERLAY_CLASS}>
       <div className="flex flex-row flex-wrap items-center gap-2">
@@ -528,12 +528,12 @@ function motionFeedCardSkeletonDetails() {
       <SkeletonBlock className="h-8 w-5/6 rounded-md" />
       <SkeletonBlock className="h-8 w-2/3 rounded-md" />
       <SkeletonBlock className="h-4 w-full rounded-md" />
-      <motionFeedCardSkeletonFooter />
+      <MotionFeedCardSkeletonFooter />
     </div>
   );
 }
 
-function motionFeedCardSkeletonFooter() {
+function MotionFeedCardSkeletonFooter() {
   return (
     <div className="mt-1 flex flex-row items-center justify-between gap-3 border-t border-hairline pt-3">
       <SkeletonBlock className="h-4 w-28 rounded-md" />

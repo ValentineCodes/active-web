@@ -8,7 +8,7 @@ import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useColors } from '@/theme/ThemeProvider';
 
-export type CreateChoice = 'request' | 'project';
+export type CreateChoice = 'request' | 'project' | 'gist';
 
 function FontAwesomeRegularIcon({
   path,
@@ -77,25 +77,33 @@ export function CreateChoiceSheet({
           <div className="mx-auto mb-4 h-1 w-12 rounded-full bg-hairline" aria-hidden />
           <div className="flex flex-col gap-4">
             <h2 className="text-xl font-semibold text-ink">What do you need?</h2>
-            <div className="flex flex-row gap-3">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-row gap-3">
+                <CreateOptionCard
+                  title="Ask for help"
+                  caption="One job, one helper nearby"
+                  icon={
+                    <FontAwesomeRegularIcon
+                      viewBox={handshakeViewBox}
+                      path={handshakePath}
+                      size={22}
+                      color={colors.active}
+                    />
+                  }
+                  onClick={() => onChoose('request')}
+                />
+                <CreateOptionCard
+                  title="Start a project"
+                  caption="Raise money and bring in workers"
+                  icon={<IonIcon icon={ionIcons['people-outline']} size={24} color={colors.active} />}
+                  onClick={() => onChoose('project')}
+                />
+              </div>
               <CreateOptionCard
-                title="Ask for help"
-                caption="One job, one helper nearby"
-                icon={
-                  <FontAwesomeRegularIcon
-                    viewBox={handshakeViewBox}
-                    path={handshakePath}
-                    size={22}
-                    color={colors.active}
-                  />
-                }
-                onClick={() => onChoose('request')}
-              />
-              <CreateOptionCard
-                title="Start a project"
-                caption="Raise money and bring in workers"
-                icon={<IonIcon icon={ionIcons['people-outline']} size={24} color={colors.active} />}
-                onClick={() => onChoose('project')}
+                title="Write a gist"
+                caption="A note with photos and video woven in"
+                icon={<IonIcon icon={ionIcons['document-outline']} size={24} color={colors.active} />}
+                onClick={() => onChoose('gist')}
               />
             </div>
           </div>

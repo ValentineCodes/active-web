@@ -94,7 +94,8 @@ export function CreateComposerProvider({ children }: { children: ReactNode }) {
   const onChoose = useCallback(
     (choice: CreateChoice) => {
       setChoiceOpen(false);
-      const href = choice === 'request' ? '/request/new' : '/project/new';
+      const href =
+        choice === 'request' ? '/request/new' : choice === 'project' ? '/project/new' : '/gist/new';
       // Let the choice sheet release focus before the pushed screen tries to autofocus inputs.
       window.setTimeout(() => router.push(href), 280);
     },

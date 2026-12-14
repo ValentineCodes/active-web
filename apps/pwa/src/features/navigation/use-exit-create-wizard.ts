@@ -10,7 +10,9 @@ function isCreateWizardPath(pathname: string) {
     pathname === '/request/new' ||
     pathname.startsWith('/request/new/') ||
     pathname === '/project/new' ||
-    pathname.startsWith('/project/new/')
+    pathname.startsWith('/project/new/') ||
+    pathname === '/gist/new' ||
+    pathname.startsWith('/gist/new/')
   );
 }
 

@@ -178,3 +178,69 @@
     color: rgb(var(--token-muted));
   }
 }
+
+.gist-editor-shell,
+.gist-editor-content,
+.gist-editor-content .tiptap,
+.gist-prosemirror {
+  overflow: visible;
+}
+
+.gist-editor-shell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.gist-editor-content {
+  flex: 1 1 auto;
+  min-height: 100%;
+}
+
+.gist-editor-content .tiptap {
+  display: block;
+  min-height: 100%;
+}
+
+.gist-prosemirror {
+  display: block;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding-bottom: max(90vh, 28rem);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.75rem;
+}
+
+.gist-media-node {
+  display: block;
+  width: 100%;
+  clear: both;
+  position: relative;
+  /* One blank line above and below (matches .gist-prosemirror line-height). */
+  margin-block: 1.75rem;
+}
+
+.gist-prosemirror p {
+  min-height: 1.5rem;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.gist-prosemirror p + p {
+  margin-top: 0.75rem;
+}
+
+.gist-prosemirror .ProseMirror-selectednode {
+  outline: none;
+}
+
+.gist-floating-toolbar-anchor {
+  transition: bottom 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: bottom;
+}
