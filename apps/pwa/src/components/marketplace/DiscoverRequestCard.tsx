@@ -1,7 +1,7 @@
 import Link from '@/components/AppLink';
 
 import type { PublicRequest } from '@/features/requests/browse-api';
-import { formatMoney, formatProximityHome, formatWhenHome } from '@/lib/format';
+import { formatDetailDeadlineRelative, formatMoney, formatProximityHome } from '@/lib/format';
 
 type Props = {
   request: PublicRequest;
@@ -24,7 +24,7 @@ export function DiscoverRequestCard({
     positionLat != null && positionLng != null ? `?lat=${positionLat}&lng=${positionLng}` : ''
   }`;
 
-  const whenLabel = formatWhenHome(request.scheduled_for);
+  const whenLabel = formatDetailDeadlineRelative(request.scheduled_for);
   const proximity =
     distanceM != null ? formatProximityHome(distanceM) : request.location_label ?? 'Nearby';
   const amount =

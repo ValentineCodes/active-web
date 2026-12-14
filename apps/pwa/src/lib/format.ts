@@ -1,10 +1,15 @@
 import {
+  differenceInCalendarDays,
+  differenceInCalendarMonths,
+  differenceInHours,
+  differenceInMinutes,
   format,
   formatDistanceToNowStrict,
   isThisYear,
   isToday,
   isTomorrow,
   isYesterday,
+  startOfDay,
 } from 'date-fns';
 
 import { MARKET } from '@/config';
@@ -183,6 +188,148 @@ export function formatWhen(scheduledFor: string | null): string {
 
 export function formatAgo(iso: string): string {
   return `${formatDistanceToNowStrict(new Date(iso))} ago`;
+}
+
+const DEADLINE_COUNT_WORDS = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+] as const;
+
+function deadlineCountWord(n: number): string {
+  const word = DEADLINE_COUNT_WORDS[n];
+  if (word !== undefined) return word;
+  return String(n);
+}
+
+function deadlineInPhrase(count: number, singular: string, plural: string): string {
+  if (count === 1) return `in a ${singular}`;
+  return `in ${deadlineCountWord(count)} ${plural}`;
+}
+
+function deadlineAgoPhrase(count: number, singular: string, plural: string): string {
+  if (count === 1) return `a ${singular} ago`;
+  return `${deadlineCountWord(count)} ${plural} ago`;
+}
+
+type DeadlineRelativeParts = { future: boolean; phrase: string };
+
+function capitalizeDeadlinePhrase(phrase: string): string {
+  if (!phrase) return phrase;
+  return phrase.charAt(0).toUpperCase() + phrase.slice(1);
+}
+
+/** Core relative deadline phrase without “Due” / “Deadline was” qualifiers. */
+export function formatDeadlineRelativePlain(
+  deadlineIso: string | null | undefined,
+  now = new Date(),
+): string {
+  if (!deadlineIso) return capitalizeDeadlinePhrase('today');
+
+  const date = new Date(deadlineIso);
+  if (Number.isNaN(date.getTime())) return capitalizeDeadlinePhrase('not set');
+
+  return capitalizeDeadlinePhrase(deadlineRelativeParts(date, now).phrase);
+}
+
+/** Detail cards and feeds — bare relative phrase (label “Deadline” is separate). */
+export function formatDetailDeadlineRelative(
+  deadlineIso: string | null | undefined,
+  now = new Date(),
+): string {
+  return formatDeadlineRelativePlain(deadlineIso, now);
+}
+
+/** For “respond by …” / “until …” copy — avoids “by in five days”. */
+export function formatDeadlineRespondByPhrase(
+  deadlineIso: string | null | undefined,
+  now = new Date(),
+): string {
+  const plain = formatDeadlineRelativePlain(deadlineIso, now);
+  if (plain === 'not set') return plain;
+  if (plain.startsWith('in ') || plain.startsWith('next ')) return plain;
+  return `by ${plain}`;
+}
+
+function deadlineRelativeParts(date: Date, now: Date): DeadlineRelativeParts {
+  const calendarDays = differenceInCalendarDays(startOfDay(date), startOfDay(now));
+
+  if (calendarDays === 0) {
+    if (date.getTime() >= now.getTime()) {
+      return { future: true, phrase: 'today' };
+    }
+    const hours = differenceInHours(now, date);
+    if (hours < 1) {
+      const minutes = Math.max(1, differenceInMinutes(now, date));
+      return {
+        future: false,
+        phrase:
+          minutes === 1 ? 'one minute ago' : `${deadlineCountWord(minutes)} minutes ago`,
+      };
+    }
+    return {
+      future: false,
+      phrase: hours === 1 ? 'one hour ago' : `${deadlineCountWord(hours)} hours ago`,
+    };
+  }
+
+  if (calendarDays === 1) {
+    return { future: true, phrase: 'tomorrow' };
+  }
+
+  if (calendarDays === -1) {
+    return { future: false, phrase: 'yesterday' };
+  }
+
+  if (calendarDays >= 2 && calendarDays <= 6) {
+    return { future: true, phrase: `next ${format(date, 'EEEE')}` };
+  }
+
+  if (calendarDays <= -2 && calendarDays >= -6) {
+    return { future: false, phrase: `last ${format(date, 'EEEE')}` };
+  }
+
+  const absDays = Math.abs(calendarDays);
+  const future = calendarDays > 0;
+
+  if (absDays < 14) {
+    const phrase = future
+      ? deadlineInPhrase(absDays, 'day', 'days')
+      : deadlineAgoPhrase(absDays, 'day', 'days');
+    return { future, phrase };
+  }
+
+  const weeks = Math.round(absDays / 7);
+  if (absDays < 60) {
+    const phrase = future
+      ? deadlineInPhrase(weeks, 'week', 'weeks')
+      : deadlineAgoPhrase(weeks, 'week', 'weeks');
+    return { future, phrase };
+  }
+
+  const months = Math.max(1, Math.abs(differenceInCalendarMonths(date, now)));
+  if (months < 12) {
+    const phrase = future
+      ? deadlineInPhrase(months, 'month', 'months')
+      : deadlineAgoPhrase(months, 'month', 'months');
+    return { future, phrase };
+  }
+
+  const years = Math.max(1, Math.round(months / 12));
+  const phrase = future
+    ? deadlineInPhrase(years, 'year', 'years')
+    : deadlineAgoPhrase(years, 'year', 'years');
+  return { future, phrase };
 }
 
 /** Centered day label in the chat timeline (Today, Yesterday, weekday, …). */

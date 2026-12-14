@@ -5443,6 +5443,7 @@ export type Database = {
           p_longitude?: number
           p_min_contribution_major?: number
           p_min_funding_target_major?: number
+          p_source_project_id?: string
           p_tag_ids?: string[]
           p_title: string
           p_video_duration_ms?: number

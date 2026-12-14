@@ -37,6 +37,17 @@ export function myCreatedProjectContributorCountLine(contributorCount: number | 
   return `${count} contributors`;
 }
 
+export function isProjectFundingUnsuccessfulView(input: {
+  status: ProjectStatus;
+  funding_status: ProjectFundingStatus;
+}): boolean {
+  if (input.status === 'funding_unsuccessful') {
+    return true;
+  }
+
+  return input.funding_status === 'unsuccessful';
+}
+
 export function projectDetailBadge(input: {
   status: ProjectStatus;
   funding_status: ProjectFundingStatus;

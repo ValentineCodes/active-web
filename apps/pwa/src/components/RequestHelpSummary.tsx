@@ -14,8 +14,7 @@ import {
   formatAgo,
   formatMoney,
   formatRequestOfferLocationLabel,
-  formatWhenHome,
-  formatWhenRequestCard,
+  formatDetailDeadlineRelative,
 } from '@/lib/format';
 
 type Props = {
@@ -68,8 +67,8 @@ export function RequestHelpSummary({
       {amount ? (
         <RequestOfferWhenCard
           amount={amount}
-          whenLabel={formatWhenRequestCard(request.scheduled_for)}
-          whenDetail={formatWhenHome(request.scheduled_for)}
+          whenLabel={formatDetailDeadlineRelative(request.scheduled_for)}
+          whenDetail={formatDetailDeadlineRelative(request.scheduled_for)}
           locationLabel={formatRequestOfferLocationLabel(request.location_label, request.distance_m)}
         />
       ) : null}

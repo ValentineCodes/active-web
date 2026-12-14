@@ -49,7 +49,7 @@ import { overflowMenuIcons } from '@/features/social/overflow-menu-actions';
 import { REQUEST_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { projectAssignmentRateHref } from '@/lib/project-assignment-rating-navigation';
-import { formatMoney, formatWhenHome } from '@/lib/format';
+import { formatDetailDeadlineRelative, formatMoney } from '@/lib/format';
 import { useRouter } from '@/lib/navigation';
 import { useRouteParam } from '@/lib/route-param';
 import { toUserMessage } from '@/lib/supabase/errors';
@@ -374,7 +374,7 @@ export function ProjectAssignmentDetailPage() {
                       {milestone.status.replaceAll('_', ' ')} ·{' '}
                       {formatMoney(koboToMajor(milestone.amount_kobo), MARKET.currency)}
                       {row.status !== 'completed' && milestone.due_at
-                        ? ` · due ${formatWhenHome(milestone.due_at)}`
+                        ? ` · ${formatDetailDeadlineRelative(milestone.due_at)}`
                         : ''}
                     </p>
                   </li>

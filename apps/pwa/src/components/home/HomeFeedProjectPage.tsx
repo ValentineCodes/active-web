@@ -10,7 +10,12 @@ import type { PublicProject } from '@/features/projects/project-browse-api';
 import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 import { requestOutcomeDescription } from '@/features/requests/outcome';
 import { MARKET } from '@/config';
-import { formatAgo, formatCoarseLocationLabel, formatMoney, formatWhenHome } from '@/lib/format';
+import {
+  formatAgo,
+  formatCoarseLocationLabel,
+  formatDetailDeadlineRelative,
+  formatMoney,
+} from '@/lib/format';
 import {
   HOME_FEED_CARD_DETAILS_OVERLAY_CLASS,
   HOME_FEED_CARD_TOUCH_BOTTOM_CLASS,
@@ -75,7 +80,7 @@ export function HomeFeedProjectPage({
   const postedLabel = project.posted_at ? formatAgo(project.posted_at) : null;
   const budgetMajor = project.budget_total_kobo / 100;
   const fundingDeadlineLabel = project.funding_deadline_at
-    ? formatWhenHome(project.funding_deadline_at)
+    ? formatDetailDeadlineRelative(project.funding_deadline_at)
     : null;
   const locationLabel = locationLabelForProject(project);
   const titleClass = lightCopy

@@ -22,6 +22,7 @@ import { RequestMetaRow } from '@/components/request-flow/RequestMetaRow';
 import { RequestPersonCard } from '@/components/request-flow/RequestPersonCard';
 import { RequestTagsLine } from '@/components/request-flow/RequestTagsLine';
 import { RequestTitleSection } from '@/components/request-flow/RequestTitleSection';
+import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { ProjectDetailSkeleton } from '@/components/ui/content-skeletons';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
@@ -60,10 +61,15 @@ import {
 } from '@/features/projects/project-responses-api';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { useProjectDetailBack } from '@/lib/project-detail-navigation';
-import { projectDetailBadge, projectShowsFundingRaised } from '@/features/projects/project-status';
+import {
+  isProjectFundingUnsuccessfulView,
+  projectDetailBadge,
+  projectShowsFundingRaised,
+} from '@/features/projects/project-status';
 import {
   formatCoarseLocationLabel,
   formatMoney,
+  formatDetailDeadlineRelative,
   formatWhenHome,
 } from '@/lib/format';
 import { useRouteParam } from '@/lib/route-param';
@@ -75,7 +81,10 @@ import { usePostOverflowActions } from '@/features/social/use-post-overflow-acti
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { PostOverflowModals } from '@/components/social/PostOverflowModals';
 import { isPostOverflowShareAction } from '@/features/social/post-overflow-constants';
-import { overflowMenuIcons } from '@/features/social/overflow-menu-actions';
+import {
+  overflowMenuIcons,
+  type OverflowMenuAction,
+} from '@/features/social/overflow-menu-actions';
 
 function koboToMajor(kobo: number) {
   return kobo / 100;
@@ -383,10 +392,10 @@ export function ProjectDetailPage() {
     status: detail.status,
     funding_status: detail.funding_status,
   });
-  const metaTime = detail.funding_opened_at
-    ? formatWhenHome(detail.funding_opened_at)
-    : detail.funding_deadline_at
-      ? formatWhenHome(detail.funding_deadline_at)
+  const metaTime = detail.funding_deadline_at
+    ? formatDetailDeadlineRelative(detail.funding_deadline_at)
+    : detail.funding_opened_at
+      ? formatWhenHome(detail.funding_opened_at)
       : 'Recently';
 
   const locationLabel = detail.location_label
@@ -413,28 +422,43 @@ export function ProjectDetailPage() {
       is_editable: detail.is_editable,
     });
 
-  const creatorMenuActions = canEditProject
-    ? [
-        {
-          label: 'Edit',
-          icon: overflowMenuIcons.edit,
-          onPress: () => router.push(`/project/new?edit=${id}`),
-        },
-        {
-          label: 'Cancel',
-          icon: overflowMenuIcons.cancel,
-          destructive: true as const,
-          onPress: confirmCancelProject,
-        },
-      ]
-    : undefined;
+  const fundingUnsuccessful = isProjectFundingUnsuccessfulView({
+    status: detail.status,
+    funding_status: detail.funding_status,
+  });
+  const showCreatorRepost = detail.viewer_is_creator && fundingUnsuccessful;
+
+  const creatorMenuActions: OverflowMenuAction[] = [];
+
+  if (canEditProject) {
+    creatorMenuActions.push(
+      {
+        label: 'Edit',
+        icon: overflowMenuIcons.edit,
+        onPress: () => router.push(`/project/new?edit=${id}`),
+      },
+      {
+        label: 'Cancel',
+        icon: overflowMenuIcons.cancel,
+        destructive: true,
+        onPress: confirmCancelProject,
+      },
+    );
+  } else if (detail.viewer_is_creator && fundingUnsuccessful) {
+    creatorMenuActions.push({
+      label: 'Cancel',
+      icon: overflowMenuIcons.cancel,
+      destructive: true,
+      onPress: confirmCancelProject,
+    });
+  }
 
   const headerMenuActions = detail.viewer_is_creator
-  ? [
-      ...postOverflow.menuActions.filter(isPostOverflowShareAction),
-      ...(creatorMenuActions ?? []),
-    ]
-  : postOverflow.menuActions;
+    ? [
+        ...postOverflow.menuActions.filter(isPostOverflowShareAction),
+        ...creatorMenuActions,
+      ]
+    : postOverflow.menuActions;
 
   return (
     <Screen className="relative flex min-h-0 flex-1 flex-col">
@@ -474,7 +498,7 @@ export function ProjectDetailPage() {
                 minTargetMet={progress.metMin}
                 whenLabel={
                   detail.funding_deadline_at
-                    ? formatWhenHome(detail.funding_deadline_at)
+                    ? formatDetailDeadlineRelative(detail.funding_deadline_at)
                     : 'Not set'
                 }
                 locationLabel={locationLabel}
@@ -516,6 +540,14 @@ export function ProjectDetailPage() {
                 completionPercent={creatorProfile.completionPercent}
                 identityVerified={creatorProfile.identityVerified}
                 onPress={() => setCreatorProfilePreview(personProfileFromProjectDetail(detail))}
+              />
+            ) : null}
+
+            {showCreatorRepost ? (
+              <Button
+                label="Repost"
+                size="lg"
+                onClick={() => router.push(`/project/new?from=${id}`)}
               />
             ) : null}
 

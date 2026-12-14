@@ -80,6 +80,7 @@ import {
   isProjectEditLockedError,
   showProjectEditLockedToast,
 } from '@/features/projects/project-edit-locked';
+import type { ReuseProjectSeed } from '@/features/projects/reuse';
 import { useUserId } from '@/features/auth/use-user-id';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { toUserMessage } from '@/lib/supabase/errors';
@@ -141,10 +142,12 @@ export function ProjectCreateWizard({
   onClose,
   onSuccess,
   editProjectId,
+  reuseSeed,
 }: {
   onClose: () => void;
   onSuccess: (href: string) => void;
   editProjectId?: string;
+  reuseSeed?: ReuseProjectSeed;
 }) {
   const isEdit = Boolean(editProjectId);
   const userId = useUserId();
@@ -155,6 +158,7 @@ export function ProjectCreateWizard({
   const existing = useProject(editProjectId);
   const tagsQuery = useTagCatalogue();
   const seededEditRef = useRef(false);
+  const seededReuseRef = useRef(false);
   const savedLocations = useMySavedLocations();
   const touchSavedLocation = useTouchSavedLocation();
   const upsertSavedLocation = useUpsertSavedLocation();
@@ -242,6 +246,25 @@ export function ProjectCreateWizard({
       setTags(resolvedTags);
     }
   }, [existing.data, isEdit, tagsQuery.data]);
+
+  useEffect(() => {
+    if (isEdit || !reuseSeed || seededReuseRef.current || !tagsQuery.data) return;
+    seededReuseRef.current = true;
+    setTitle(reuseSeed.title);
+    setDescription(reuseSeed.description ?? '');
+    setBudget(String(reuseSeed.budgetTotalMajor));
+    setMinTarget(String(reuseSeed.minFundingTargetMajor));
+    setMinContribution(String(reuseSeed.minContributionMajor));
+    setVisibility(reuseSeed.fundingVisibility);
+    setPosition({ latitude: reuseSeed.latitude, longitude: reuseSeed.longitude });
+    setAreaLabel(reuseSeed.locationLabel);
+    setFundingMode('today');
+    setFundingDeadlineAt(defaultFutureExpiryDate());
+    const resolvedTags = resolveRequestTagsFromApiLabels(reuseSeed.tagSlugs, tagsQuery.data);
+    if (resolvedTags.length > 0) {
+      setTags(resolvedTags);
+    }
+  }, [isEdit, reuseSeed, tagsQuery.data]);
 
   const trimmedTitle = title.trim();
   const parsedBudget = parseMajor(budget);
@@ -504,7 +527,10 @@ export function ProjectCreateWizard({
         onSuccess(`/project/${editProjectId}`);
         return true;
       }
-      const projectId = await create.mutateAsync(payload);
+      const projectId = await create.mutateAsync({
+        ...payload,
+        sourceProjectId: reuseSeed?.sourceProjectId,
+      });
       toast.success('Project published');
       onSuccess(`/project/${projectId}`);
       return true;

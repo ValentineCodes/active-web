@@ -14,7 +14,7 @@ import type { Position } from '@/lib/geolocation';
 import {
   formatAgo,
   formatMoney,
-  formatWhenHome,
+  formatDetailDeadlineRelative,
 } from '@/lib/format';
 import {
   HOME_FEED_CARD_DETAILS_OVERLAY_CLASS,
@@ -330,7 +330,7 @@ function RequestDetails({
         {formatMoney(request.offered_amount!, request.currency!)}
       </span>
       <span className={whenChipClass}>
-        <span className={whenTextClass}>{formatWhenHome(request.scheduled_for)}</span>
+        <span className={whenTextClass}>{formatDetailDeadlineRelative(request.scheduled_for)}</span>
       </span>
     </div>
 

@@ -68,9 +68,8 @@ import {
   formatCommitmentDayLabel,
   formatMoney,
   formatRequestOfferLocationLabel,
-  formatWhen,
-  formatWhenHome,
-  formatWhenRequestCard,
+  formatDeadlineRespondByPhrase,
+  formatDetailDeadlineRelative,
 } from '@/lib/format';
 import { useRouter } from '@/lib/navigation';
 import { queryKeys } from '@/lib/query/keys';
@@ -456,8 +455,8 @@ export function EngagementPage() {
             {offerAmount ? (
               <RequestOfferWhenCard
                 amount={offerAmount}
-                whenLabel={formatWhenRequestCard(data.scheduled_for)}
-                whenDetail={formatWhenHome(data.scheduled_for)}
+                whenLabel={formatDetailDeadlineRelative(data.scheduled_for)}
+                whenDetail={formatDetailDeadlineRelative(data.scheduled_for)}
                 locationLabel={offerLocationLabel}
               />
             ) : null}
@@ -553,7 +552,7 @@ export function EngagementPage() {
                 <p className="text-sm text-muted">Confirm only if the work was done as agreed.</p>
                 {data.completion_confirm_by ? (
                   <p className="text-sm text-muted">
-                    If you don&apos;t respond by {formatWhen(data.completion_confirm_by)}, this request
+                    If you don&apos;t respond {formatDeadlineRespondByPhrase(data.completion_confirm_by)}, this request
                     will complete automatically.
                   </p>
                 ) : null}
@@ -587,7 +586,7 @@ export function EngagementPage() {
                     {data.service_problem_respond_by ? (
                       <>
                         {' '}
-                        If they do not respond by {formatWhen(data.service_problem_respond_by)}, the app
+                        If they do not respond {formatDeadlineRespondByPhrase(data.service_problem_respond_by)}, the app
                         will resolve this automatically.
                       </>
                     ) : null}
@@ -598,7 +597,7 @@ export function EngagementPage() {
                     {data.service_problem_respond_by ? (
                       <>
                         {' '}
-                        You have until {formatWhen(data.service_problem_respond_by)} before an automatic
+                        You have until {formatDeadlineRespondByPhrase(data.service_problem_respond_by)} before an automatic
                         outcome.
                       </>
                     ) : null}

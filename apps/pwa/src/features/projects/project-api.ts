@@ -58,6 +58,7 @@ export function useCreateProject() {
       latitude: number;
       longitude: number;
       locationLabel: string;
+      sourceProjectId?: string;
     }) => {
       const trimmedDescription = input.description.trim();
       if (trimmedDescription.length > DESCRIPTION_LIMITS.max) {
@@ -94,6 +95,7 @@ export function useCreateProject() {
         p_latitude: input.latitude,
         p_longitude: input.longitude,
         p_location_label: input.locationLabel.trim(),
+        p_source_project_id: input.sourceProjectId,
       });
 
       if (error) throw error;

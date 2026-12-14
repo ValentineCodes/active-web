@@ -62,8 +62,7 @@ import {
   formatAgo,
   formatMoney,
   formatRequestOfferLocationLabel,
-  formatWhenHome,
-  formatWhenRequestCard,
+  formatDetailDeadlineRelative,
 } from '@/lib/format';
 import { useRouteParam } from '@/lib/route-param';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
@@ -77,7 +76,10 @@ import {
 import { resolveAcceptMilestonePlan } from '@/features/requests/milestone-negotiation';
 import { PostOverflowModals } from '@/components/social/PostOverflowModals';
 import { isPostOverflowShareAction } from '@/features/social/post-overflow-constants';
-import { overflowMenuIcons } from '@/features/social/overflow-menu-actions';
+import {
+  overflowMenuIcons,
+  type OverflowMenuAction,
+} from '@/features/social/overflow-menu-actions';
 import { useUserId } from '@/features/auth/use-user-id';
 import { usePostOverflowActions } from '@/features/social/use-post-overflow-actions';
 
@@ -326,38 +328,59 @@ export function RequestDetailPage() {
     is_editable: data.is_editable,
   });
 
+  const showRequestReport =
+    data.status === 'completed' || data.status === 'cancelled' || isExpiredRequest;
+  const shareMenuActions = ownerOverflow.menuActions.filter(isPostOverflowShareAction);
+
+  const appendReportIssue = (actions: OverflowMenuAction[]) => {
+    if (!showRequestReport) return actions;
+    return [
+      ...actions,
+      {
+        label: 'Report',
+        icon: overflowMenuIcons.reportIssue,
+        onPress: () => setReportIssueOpen(true),
+      },
+    ];
+  };
+
+  const menuActionsFrom = (actions: OverflowMenuAction[]) =>
+    actions.length > 0 ? actions : undefined;
+
   const menuActions = isOpen
-    ? [
-        ...ownerOverflow.menuActions.filter(isPostOverflowShareAction),
-        ...(canEdit
-          ? [
-              {
-                label: 'Edit',
-                icon: overflowMenuIcons.edit,
-                onPress: () => router.push(`/request/new?edit=${id}`),
-              },
-            ]
-          : []),
-        {
-          label: 'Cancel',
-          icon: overflowMenuIcons.cancel,
-          destructive: true as const,
-          onPress: confirmCancel,
-        },
-      ]
-    : isAwaitingReview
-      ? [
-          ...ownerOverflow.menuActions.filter(isPostOverflowShareAction),
+    ? menuActionsFrom(
+        appendReportIssue([
+          ...shareMenuActions,
+          ...(canEdit
+            ? [
+                {
+                  label: 'Edit',
+                  icon: overflowMenuIcons.edit,
+                  onPress: () => router.push(`/request/new?edit=${id}`),
+                },
+              ]
+            : []),
           {
             label: 'Cancel',
             icon: overflowMenuIcons.cancel,
             destructive: true as const,
             onPress: confirmCancel,
           },
-        ]
-      : ownerOverflow.menuActions.length > 0
-        ? ownerOverflow.menuActions.filter(isPostOverflowShareAction)
-        : undefined;
+        ]),
+      )
+    : isAwaitingReview
+      ? menuActionsFrom(
+          appendReportIssue([
+            ...shareMenuActions,
+            {
+              label: 'Cancel',
+              icon: overflowMenuIcons.cancel,
+              destructive: true as const,
+              onPress: confirmCancel,
+            },
+          ]),
+        )
+      : menuActionsFrom(appendReportIssue([...shareMenuActions]));
 
   const openExtendDeadline = () => {
     setExtendDeadlineAt(addHours(new Date(), REQUEST_MAX_LIFETIME_HOURS));
@@ -521,8 +544,8 @@ export function RequestDetailPage() {
         {amount ? (
           <RequestOfferWhenCard
             amount={amount}
-            whenLabel={formatWhenRequestCard(data.scheduled_for)}
-            whenDetail={formatWhenHome(data.scheduled_for)}
+            whenLabel={formatDetailDeadlineRelative(data.scheduled_for)}
+            whenDetail={formatDetailDeadlineRelative(data.scheduled_for)}
             locationLabel={formatRequestOfferLocationLabel(data.location_label, null)}
           />
         ) : null}
@@ -594,16 +617,6 @@ export function RequestDetailPage() {
             variant={data.status === 'completed' ? 'secondary' : 'primary'}
             onClick={() => router.push(`/request/new?from=${id}`)}
           />
-        ) : null}
-
-        {data.status === 'completed' || data.status === 'cancelled' || isExpiredRequest ? (
-          <button
-            type="button"
-            className="py-2 text-center text-base font-semibold text-danger"
-            onClick={() => setReportIssueOpen(true)}
-          >
-            Report an issue
-          </button>
         ) : null}
 
         {isAwaitingReview ? (

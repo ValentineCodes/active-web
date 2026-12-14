@@ -23,7 +23,7 @@ import {
   projectVoteWeightPercents,
   type ProjectVoteDecisionRow,
 } from '@/features/projects/project-vote-presentation';
-import { formatMoney, formatWhenHome } from '@/lib/format';
+import { formatDeadlineRelativePlain, formatMoney } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { toast } from 'sonner';
 
@@ -150,7 +150,7 @@ function DecisionCard({
   };
 
   const deliveryLabel = row.proposed_delivery_at
-    ? formatWhenHome(row.proposed_delivery_at)
+    ? formatDeadlineRelativePlain(row.proposed_delivery_at)
     : null;
 
   const oppositeVote = row.viewer_ballot === true ? false : true;
@@ -183,7 +183,7 @@ function DecisionCard({
         <Badge label="Vote" tone="warning" />
         <VoteWeightBar yesPct={weights.yesPct} noPct={weights.noPct} />
         <p className="text-xs leading-relaxed text-muted">
-          Closes {formatWhenHome(row.closes_at)}. Contributors who do not vote count as yes.
+          Closes {formatDeadlineRelativePlain(row.closes_at)}. Contributors who do not vote count as yes.
         </p>
       </div>
 

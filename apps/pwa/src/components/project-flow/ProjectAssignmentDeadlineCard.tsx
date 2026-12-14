@@ -10,7 +10,7 @@ import {
   type DeliveryDurationUnit,
 } from '@/features/requests/delivery-duration';
 import { formatDeliveryInstantLabel } from '@/features/requests/engagement-lifecycle';
-import { formatWhenHome } from '@/lib/format';
+import { formatDetailDeadlineRelative } from '@/lib/format';
 
 export function ProjectAssignmentDeadlineCard({
   dueAt,
@@ -71,7 +71,7 @@ export function ProjectAssignmentDeadlineCard({
         {showLiveCountdown && countdown ? (
           <p className="text-sm font-semibold text-ink">{countdown}</p>
         ) : (
-          <p className="text-sm text-ink">Due {formatWhenHome(dueAt)}</p>
+          <p className="text-sm text-ink">{formatDetailDeadlineRelative(dueAt)}</p>
         )}
         {status === 'commenced' && calendarLabel ? (
           <p className="text-sm text-muted">{calendarLabel}</p>

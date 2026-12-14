@@ -63,6 +63,7 @@ import {
 import { resolveRequestExpiresAtIso } from '@/features/requests/request-expiry';
 import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 import { useCreateRequest, useMyRequest, useUpdateRequest } from '@/features/requests/requester-api';
+import type { ReuseRequestSeed } from '@/features/requests/reuse';
 import {
   MAX_REQUEST_TAGS,
   resolveRequestTagsFromApiLabels,
@@ -79,7 +80,7 @@ import {
   type Position,
 } from '@/lib/geolocation';
 import { cn } from '@/lib/cn';
-import { formatMoney, formatWhenHome } from '@/lib/format';
+import { formatDetailDeadlineRelative, formatMoney } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { toast } from 'sonner';
 import { useUserId } from '@/features/auth/use-user-id';
@@ -98,8 +99,8 @@ function isFutureSchedule(at: Date) {
 }
 
 function whenSummary(mode: WhenMode, laterAt: Date): string {
-  if (mode === 'now') return 'Today';
-  return formatWhenHome(laterAt.toISOString());
+  if (mode === 'now') return 'today';
+  return formatDetailDeadlineRelative(laterAt.toISOString());
 }
 
 function toDateInputValue(date: Date): string {
@@ -124,7 +125,7 @@ function LaterScheduleEditor({
 }) {
   const dateInputRef = useRef<HTMLInputElement>(null);
   const timeInputRef = useRef<HTMLInputElement>(null);
-  const reviewWhen = formatWhenHome(laterAt.toISOString());
+  const reviewWhen = formatDetailDeadlineRelative(laterAt.toISOString());
   const minDate = toDateInputValue(new Date());
   const maxDate = toDateInputValue(addHours(new Date(), 24 * 30));
 
@@ -236,10 +237,12 @@ export function RequestCreateWizard({
   onClose,
   onSuccess,
   editRequestId,
+  reuseSeed,
 }: {
   onClose: () => void;
   onSuccess: (href: string) => void;
   editRequestId?: string;
+  reuseSeed?: ReuseRequestSeed;
 }) {
   const isEdit = Boolean(editRequestId);
   const userId = useUserId();
@@ -248,6 +251,7 @@ export function RequestCreateWizard({
   const existing = useMyRequest(editRequestId ?? '');
   const tagsQuery = useTagCatalogue();
   const seededEditRef = useRef(false);
+  const seededReuseRef = useRef(false);
   const wallet = useMyWallet();
   const savedLocations = useMySavedLocations();
   const touchSavedLocation = useTouchSavedLocation();
@@ -338,6 +342,17 @@ export function RequestCreateWizard({
       setSelectedTags(tags);
     }
   }, [existing.data, isEdit, tagsQuery.data]);
+
+  useEffect(() => {
+    if (isEdit || !reuseSeed || seededReuseRef.current) return;
+    seededReuseRef.current = true;
+    setTitle(reuseSeed.title);
+    setDescription(reuseSeed.description ?? '');
+    setAmount(String(reuseSeed.offeredAmount));
+    setPosition({ latitude: reuseSeed.latitude, longitude: reuseSeed.longitude });
+    setAreaLabel(reuseSeed.locationLabel);
+    setWhenMode('now');
+  }, [isEdit, reuseSeed]);
 
   const trimmedTitle = title.trim();
   const trimmedDescription = description.trim();
@@ -682,6 +697,7 @@ export function RequestCreateWizard({
         tags: selectedTags,
         paymentStructure,
         milestones: paymentStructure === 'milestone' ? milestonePayload : undefined,
+        sourceRequestId: reuseSeed?.sourceRequestId,
       });
       toast.success('Request posted.');
       onSuccess(`/request/${requestId}`);
