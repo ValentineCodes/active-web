@@ -240,6 +240,22 @@
   margin-top: 0.75rem;
 }
 
+.gist-prosemirror strong {
+  font-weight: 700;
+}
+
+.gist-prosemirror em {
+  font-style: italic;
+}
+
+.gist-prosemirror u {
+  text-decoration: underline;
+}
+
+.gist-prosemirror s {
+  text-decoration: line-through;
+}
+
 .gist-prosemirror .ProseMirror-selectednode {
   outline: none;
 }
@@ -247,4 +263,15 @@
 .gist-floating-toolbar-anchor {
   transition: bottom 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: bottom;
+}
+
+.gist-floating-toolbar-scroll {
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.gist-floating-toolbar-scroll::-webkit-scrollbar {
+  display: none;
 }

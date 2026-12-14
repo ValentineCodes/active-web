@@ -22,6 +22,7 @@ export function IconButton({
   iconSize,
   iconClassName,
   disabled = false,
+  preventFocusOnPointerDown = false,
 }: {
   icon: IonIconName;
   onClick: () => void;
@@ -31,6 +32,8 @@ export function IconButton({
   iconSize?: number;
   iconClassName?: string;
   disabled?: boolean;
+  /** Keeps the prior focused element (e.g. Tiptap) when tapping the control. */
+  preventFocusOnPointerDown?: boolean;
 }) {
   const colors = useColors();
   const glyph = ionIcons[icon];
@@ -45,6 +48,7 @@ export function IconButton({
       type="button"
       aria-label={accessibilityLabel}
       disabled={disabled}
+      onPointerDown={preventFocusOnPointerDown ? (event) => event.preventDefault() : undefined}
       onClick={onClick}
       style={{ width: size, height: size, borderRadius: size / 2 }}
       className={cn(

@@ -66,6 +66,16 @@ import {
   logOutOutline,
 } from 'ionicons/icons';
 
+/** Outline-style formatting glyphs (Ionicons set has no B/I/U/S; paths match ionicon stroke weight). */
+const gistBoldOutline =
+  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' class='ionicon'><path d='M216 112h80a56 56 0 0 1 0 112h-80m0 0h96a56 56 0 0 1 0 112H168V112h48z' stroke-linecap='round' stroke-linejoin='round' stroke-miterlimit='10' class='ionicon-fill-none ionicon-stroke-width'/></svg>";
+const gistItalicOutline =
+  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' class='ionicon'><path d='M288 112H400M112 400h112M316 112 196 400' stroke-linecap='round' stroke-linejoin='round' stroke-miterlimit='10' class='ionicon-fill-none ionicon-stroke-width'/></svg>";
+const gistUnderlineOutline =
+  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' class='ionicon'><path d='M160 112v120a96 96 0 0 0 192 0V112M128 400h256' stroke-linecap='round' stroke-linejoin='round' stroke-miterlimit='10' class='ionicon-fill-none ionicon-stroke-width'/></svg>";
+const gistStrikethroughOutline =
+  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' class='ionicon'><path d='M112 256h288M184 168c0-28 22-48 72-48s72 20 72 48M328 344c0 28-22 48-72 48s-72-20-72-48' stroke-linecap='round' stroke-linejoin='round' stroke-miterlimit='10' class='ionicon-fill-none ionicon-stroke-width'/></svg>";
+
 /** Maps mobile Ionicons glyph names to ionicons v8 data-URI SVG strings. */
 export const ionIcons = {
   add,
@@ -104,6 +114,10 @@ export const ionIcons = {
   'redo-outline': arrowRedoOutline,
   'undo-outline': arrowUndoOutline,
   'attach-outline': attachOutline,
+  'bold-outline': gistBoldOutline,
+  'italic-outline': gistItalicOutline,
+  'underline-outline': gistUnderlineOutline,
+  'strikethrough-outline': gistStrikethroughOutline,
   'time-outline': timeOutline,
   'information-circle-outline': informationCircleOutline,
   send: sendOutline,

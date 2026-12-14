@@ -1,7 +1,8 @@
 'use client';
 
 import type { Editor } from '@tiptap/core';
-import { useCallback, useState, type RefObject } from 'react';
+import { useEditorState } from '@tiptap/react';
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { toast } from 'sonner';
 
 import { GIST_DRAFT_LIMITS } from '@/config/index';
@@ -296,7 +297,10 @@ export function useGistMediaInsertHandlers(
   };
 }
 
+const GIST_FLOATING_TOOLBAR_ICON_SIZE = 32;
+
 export function GistComposerFloatingToolbar({
+  editor,
   toolbarRef,
   canUndo,
   canRedo,
@@ -307,6 +311,7 @@ export function GistComposerFloatingToolbar({
   onChoosePhotos,
   onChooseVideos,
 }: {
+  editor: Editor | null;
   toolbarRef: RefObject<HTMLDivElement | null>;
   canUndo: boolean;
   canRedo: boolean;
@@ -319,6 +324,46 @@ export function GistComposerFloatingToolbar({
 }) {
   const bottomOffset = useGistFloatingToolbarBottomPx();
   const [mediaSheetOpen, setMediaSheetOpen] = useState(false);
+  const formatScrollRef = useRef<HTMLDivElement>(null);
+  const boldAnchorRef = useRef<HTMLSpanElement>(null);
+  const formatState = useEditorState({
+    editor,
+    selector: ({ editor: active }) => {
+      if (!active) {
+        return {
+          canFormat: false,
+          hasTextSelection: false,
+          bold: false,
+          italic: false,
+          underline: false,
+          strike: false,
+        };
+      }
+      const hasTextSelection = !active.state.selection.empty;
+      const canFormat =
+        active.isFocused || (hasTextSelection && active.isEditable);
+      return {
+        canFormat,
+        hasTextSelection,
+        bold: active.isActive('bold'),
+        italic: active.isActive('italic'),
+        underline: active.isActive('underline'),
+        strike: active.isActive('strike'),
+      };
+    },
+  });
+  const canFormat = formatState?.canFormat ?? false;
+
+  useLayoutEffect(() => {
+    if (!formatState?.hasTextSelection) return;
+    const row = formatScrollRef.current;
+    const anchor = boldAnchorRef.current;
+    if (!row || !anchor) return;
+    const rowRect = row.getBoundingClientRect();
+    const anchorRect = anchor.getBoundingClientRect();
+    if (anchorRect.left >= rowRect.left && anchorRect.right <= rowRect.right) return;
+    anchor.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  }, [formatState?.hasTextSelection, formatState?.bold, formatState?.italic, formatState?.underline, formatState?.strike]);
 
   return (
     <>
@@ -330,31 +375,74 @@ export function GistComposerFloatingToolbar({
       >
         <div
           className={cn(
-            'gist-floating-toolbar-inner pointer-events-auto flex w-[90%] max-w-lg flex-row items-center justify-center gap-4',
-            'rounded-full border border-hairline bg-elevated px-4 py-1 shadow-lg',
+            'gist-floating-toolbar-inner pointer-events-auto w-[90%] max-w-lg overflow-hidden',
+            'rounded-full border border-hairline bg-elevated shadow-lg',
           )}
         >
-          <IconButton
-            icon="undo-outline"
-            iconSize={32}
-            accessibilityLabel="Undo"
-            disabled={!canUndo}
-            onClick={onUndo}
-          />
-          <IconButton
-            icon="redo-outline"
-            iconSize={32}
-            accessibilityLabel="Redo"
-            disabled={!canRedo}
-            onClick={onRedo}
-          />
-          <IconButton
-            icon="attach-outline"
-            iconSize={32}
-            iconClassName="rotate-45"
-            accessibilityLabel="Add photo or video"
-            onClick={() => setMediaSheetOpen(true)}
-          />
+          <div
+            ref={formatScrollRef}
+            className="gist-floating-toolbar-scroll flex flex-row flex-nowrap items-center gap-4 px-4 py-1"
+          >
+            <IconButton
+              icon="undo-outline"
+              iconSize={GIST_FLOATING_TOOLBAR_ICON_SIZE}
+              accessibilityLabel="Undo"
+              disabled={!canUndo}
+              onClick={onUndo}
+            />
+            <IconButton
+              icon="redo-outline"
+              iconSize={GIST_FLOATING_TOOLBAR_ICON_SIZE}
+              accessibilityLabel="Redo"
+              disabled={!canRedo}
+              onClick={onRedo}
+            />
+            <IconButton
+              icon="attach-outline"
+              iconSize={GIST_FLOATING_TOOLBAR_ICON_SIZE}
+              iconClassName="rotate-45"
+              accessibilityLabel="Add photo or video"
+              onClick={() => setMediaSheetOpen(true)}
+            />
+            <span ref={boldAnchorRef} className="inline-flex shrink-0">
+              <IconButton
+                icon="bold-outline"
+                iconSize={GIST_FLOATING_TOOLBAR_ICON_SIZE}
+                variant={formatState?.bold ? 'brand' : 'ghost'}
+                accessibilityLabel="Bold"
+                disabled={!canFormat}
+                preventFocusOnPointerDown
+                onClick={() => editor?.chain().focus().toggleBold().run()}
+              />
+            </span>
+            <IconButton
+              icon="italic-outline"
+              iconSize={GIST_FLOATING_TOOLBAR_ICON_SIZE}
+              variant={formatState?.italic ? 'brand' : 'ghost'}
+              accessibilityLabel="Italic"
+              disabled={!canFormat}
+              preventFocusOnPointerDown
+              onClick={() => editor?.chain().focus().toggleItalic().run()}
+            />
+            <IconButton
+              icon="underline-outline"
+              iconSize={GIST_FLOATING_TOOLBAR_ICON_SIZE}
+              variant={formatState?.underline ? 'brand' : 'ghost'}
+              accessibilityLabel="Underline"
+              disabled={!canFormat}
+              preventFocusOnPointerDown
+              onClick={() => editor?.chain().focus().toggleUnderline().run()}
+            />
+            <IconButton
+              icon="strikethrough-outline"
+              iconSize={GIST_FLOATING_TOOLBAR_ICON_SIZE}
+              variant={formatState?.strike ? 'brand' : 'ghost'}
+              accessibilityLabel="Strikethrough"
+              disabled={!canFormat}
+              preventFocusOnPointerDown
+              onClick={() => editor?.chain().focus().toggleStrike().run()}
+            />
+          </div>
         </div>
       </div>
       <GistMediaSourceSheet

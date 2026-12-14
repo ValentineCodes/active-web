@@ -215,6 +215,7 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
         footer={null}
       >
         <GistComposerFloatingToolbar
+          editor={editor}
           toolbarRef={floatingToolbarRef}
           canUndo={unifiedHistory.canUndo}
           canRedo={unifiedHistory.canRedo}
