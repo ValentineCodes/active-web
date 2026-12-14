@@ -5,7 +5,7 @@ import { useLayoutEffect, type RefObject } from 'react';
 
 import { scrollGistSelectionIntoView } from '@/features/gist/gist-editor-commands';
 
-const GIST_KEYBOARD_SCROLL_TRACK_MS = 450;
+export const GIST_KEYBOARD_SCROLL_TRACK_MS = 450;
 
 export function scheduleGistSelectionScrollIntoView(
   editor: Editor,
@@ -13,6 +13,8 @@ export function scheduleGistSelectionScrollIntoView(
   toolbarEl: HTMLElement | null = null,
 ) {
   if (!scrollRoot) return;
+  const suppressScrollUntil = editor.storage.gistListInputFocus?.suppressCaretScrollUntil ?? 0;
+  if (suppressScrollUntil > Date.now()) return;
 
   const tick = () => {
     scrollGistSelectionIntoView(editor, scrollRoot, toolbarEl);
@@ -23,7 +25,8 @@ export function scheduleGistSelectionScrollIntoView(
 
   const started = performance.now();
   const trackFrames = () => {
-    tick();
+    const suppressedUntil = editor.storage.gistListInputFocus?.suppressCaretScrollUntil ?? 0;
+    if (suppressedUntil <= Date.now()) tick();
     if (performance.now() - started < GIST_KEYBOARD_SCROLL_TRACK_MS) {
       requestAnimationFrame(trackFrames);
     }
@@ -103,6 +106,7 @@ export function useGistComposerTitleFocusAfterEditor(
 ) {
   useLayoutEffect(() => {
     if (!editor || !isBlankDraft) return;
+    if (editor.isFocused) return;
 
     editor.commands.blur();
 

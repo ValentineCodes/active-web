@@ -14,6 +14,7 @@ import { ReactNodeViewRenderer } from '@tiptap/react';
 
 import { GistImageNodeView } from '@/components/gist/GistImageNodeView';
 import { GistVideoNodeView } from '@/components/gist/GistVideoNodeView';
+import { createGistListExtensions } from '@/features/gist/gist-list-extensions';
 
 export const GistImage = Node.create({
   name: 'gistImage',
@@ -91,6 +92,7 @@ export function createGistEditorExtensions() {
     History,
     Dropcursor,
     Gapcursor,
+    ...createGistListExtensions(),
     GistImage,
     GistVideo,
   ];

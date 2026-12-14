@@ -40,4 +40,35 @@ describe('parseGistDraft', () => {
     expect(draft.body.content).toEqual([{ type: 'paragraph' }]);
     expect(emptyGistDraft().title).toBe('');
   });
+
+  it('parses list blocks in the body', () => {
+    const draft = parseGistDraft({
+      title: 'Lists',
+      body: {
+        type: 'doc',
+        content: [
+          {
+            type: 'gistDashList',
+            content: [
+              {
+                type: 'listItem',
+                content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Dash item' }] }],
+              },
+            ],
+          },
+          {
+            type: 'orderedList',
+            content: [
+              {
+                type: 'listItem',
+                content: [{ type: 'paragraph', content: [{ type: 'text', text: 'One' }] }],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(draft.body.content?.[0]?.type).toBe('gistDashList');
+    expect(draft.body.content?.[1]?.type).toBe('orderedList');
+  });
 });

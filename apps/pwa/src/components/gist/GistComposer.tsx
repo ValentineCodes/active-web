@@ -13,6 +13,7 @@ import {
   useGistComposerTitleFocusAfterEditor,
   useGistComposerTitleMountFocus,
 } from '@/features/gist/gist-editor-focus';
+import { shouldSuppressGistCaretScroll } from '@/features/gist/gist-list-input-focus';
 import { GistMediaActionsProvider } from '@/features/gist/gist-media-actions';
 import {
   gistEditorLinkHrefFromTarget,
@@ -51,6 +52,14 @@ function focusGistTitleAtEnd(titleEl: HTMLTextAreaElement | null) {
   titleEl.focus();
   const end = titleEl.value.length;
   titleEl.setSelectionRange(end, end);
+}
+
+function isSelectionInListItem(view: Editor['view']) {
+  const { $from } = view.state.selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    if ($from.node(depth).type.name === 'listItem') return true;
+  }
+  return false;
 }
 
 function focusGistEditorBody(editor: Editor) {
@@ -107,6 +116,7 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
         if (event.key !== 'Backspace') return false;
         const { selection } = view.state;
         if (!selection.empty) return false;
+        if (isSelectionInListItem(view)) return false;
         const { $from } = selection;
         if ($from.index(0) !== 0 || $from.parentOffset !== 0) return false;
         if ($from.parent.type.name !== 'paragraph') return false;
@@ -117,9 +127,11 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
       },
     },
     onSelectionUpdate: ({ editor: active }) => {
+      if (shouldSuppressGistCaretScroll(active)) return;
       scheduleGistSelectionScrollIntoView(active, scrollRootRef.current, floatingToolbarRef.current);
     },
     onFocus: ({ editor: active }) => {
+      if (shouldSuppressGistCaretScroll(active)) return;
       scheduleGistSelectionScrollIntoView(active, scrollRootRef.current, floatingToolbarRef.current);
     },
     onTransaction: ({ transaction }) => {

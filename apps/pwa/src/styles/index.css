@@ -240,6 +240,71 @@
   margin-top: 0.75rem;
 }
 
+.gist-prosemirror {
+  --gist-list-inset-from-edge: 0.85rem;
+  --gist-list-level-indent: 1.35rem;
+}
+
+.gist-prosemirror ul.gist-list-bullet,
+.gist-prosemirror ul.gist-list-dash,
+.gist-prosemirror ol.gist-list-ordered {
+  margin: 0;
+  margin-left: var(--gist-list-inset-from-edge);
+  padding-inline-start: var(--gist-list-level-indent);
+  padding-block: 0;
+}
+
+.gist-prosemirror ul.gist-list-bullet {
+  list-style-type: disc;
+}
+
+.gist-prosemirror ul.gist-list-bullet ul {
+  list-style-type: disc;
+}
+
+.gist-prosemirror ol.gist-list-ordered ol {
+  list-style-type: decimal;
+}
+
+.gist-prosemirror ul.gist-list-dash {
+  list-style: none;
+}
+
+.gist-prosemirror ul.gist-list-dash > li {
+  position: relative;
+}
+
+.gist-prosemirror ul.gist-list-dash > li::before {
+  position: absolute;
+  left: -1rem;
+  content: '-';
+}
+
+.gist-prosemirror ol.gist-list-ordered {
+  list-style-type: decimal;
+}
+
+.gist-prosemirror li {
+  margin: 0;
+  padding-left: 0.15rem;
+}
+
+.gist-prosemirror li + li {
+  margin-top: 0.35rem;
+}
+
+.gist-prosemirror li > p {
+  min-height: 1.5rem;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.gist-prosemirror li > p + p {
+  margin-top: 0.35rem;
+}
+
 .gist-prosemirror strong {
   font-weight: 700;
 }

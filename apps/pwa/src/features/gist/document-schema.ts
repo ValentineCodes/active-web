@@ -113,12 +113,51 @@ function parseInlineContent(nodes: unknown[]): JSONContent[] {
   return content;
 }
 
+const GIST_LIST_WRAPPER_TYPES = new Set(['bulletList', 'orderedList', 'gistDashList']);
+
+function parseListItemNode(node: Record<string, unknown>): JSONContent {
+  const raw = node.content;
+  if (!Array.isArray(raw)) throw new Error('Invalid gist draft: list item content must be an array.');
+  const content: JSONContent[] = [];
+  for (const child of raw) {
+    if (!isRecord(child) || typeof child.type !== 'string') {
+      throw new Error('Invalid gist draft: list item child must be an object.');
+    }
+    if (child.type === 'paragraph') {
+      const paragraphContent = Array.isArray(child.content) ? parseInlineContent(child.content) : [];
+      content.push({ type: 'paragraph', content: paragraphContent });
+      continue;
+    }
+    if (GIST_LIST_WRAPPER_TYPES.has(child.type)) {
+      content.push(parseBlockNode(child));
+      continue;
+    }
+    throw new Error(`Invalid gist draft: unknown list item child type "${child.type}".`);
+  }
+  if (content.length === 0) {
+    return { type: 'listItem', content: [{ type: 'paragraph' }] };
+  }
+  return { type: 'listItem', content };
+}
+
 function parseBlockNode(node: Record<string, unknown>): JSONContent {
   const type = node.type;
   if (type === 'paragraph') {
     const raw = node.content;
     const content = Array.isArray(raw) ? parseInlineContent(raw) : [];
     return { type: 'paragraph', content };
+  }
+  if (GIST_LIST_WRAPPER_TYPES.has(String(type))) {
+    const raw = node.content;
+    if (!Array.isArray(raw)) throw new Error('Invalid gist draft: list content must be an array.');
+    const content: JSONContent[] = [];
+    for (const item of raw) {
+      if (!isRecord(item) || item.type !== 'listItem') {
+        throw new Error('Invalid gist draft: list may only contain list items.');
+      }
+      content.push(parseListItemNode(item));
+    }
+    return { type: String(type), content };
   }
   if (type === 'gistImage') {
     const attrs = isRecord(node.attrs) ? parseImageAttrs(node.attrs) : parseImageAttrs({});
