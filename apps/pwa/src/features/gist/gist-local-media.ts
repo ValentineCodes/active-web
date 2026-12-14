@@ -1,4 +1,7 @@
+import { toast } from 'sonner';
+
 import { GIST_DRAFT_LIMITS } from '@/config/index';
+import { gistImagesOverPickMessage } from '@/features/gist/gist-media-cap-messages';
 import { pickRequestPhotos, type RequestPhotoAsset } from '@/features/requests/request-media';
 import {
   chooseGistVideosFromLibrary,
@@ -67,11 +70,17 @@ export function gistVideoSlotsRemaining(currentVideoCount: number) {
   return Math.max(0, GIST_DRAFT_LIMITS.maxVideos - currentVideoCount);
 }
 
-/** Library picker — `multiple` when more than one image slot remains (max 4 per pick, request flow parity). */
+/** Library picker — multiple selection capped to remaining gist slots (up to {@link GIST_DRAFT_LIMITS.maxImages}). */
 export async function pickGistPhotosFromLibrary(currentImageCount: number): Promise<RequestPhotoAsset[]> {
   const slotsLeft = gistImageSlotsRemaining(currentImageCount);
   if (slotsLeft <= 0) return [];
-  return pickRequestPhotos(slotsLeft);
+  return pickRequestPhotos(slotsLeft, {
+    maxPerPick: GIST_DRAFT_LIMITS.maxImages,
+    rejectOverSelection: true,
+    onSelectionOverCap: (_selectedCount, allowedCount) => {
+      toast.message(gistImagesOverPickMessage(allowedCount));
+    },
+  });
 }
 
 /** Library picker — `multiple` when more than one video slot remains. */

@@ -301,7 +301,7 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
                 focusBodyFromTitle();
               }
             }}
-            placeholder="Title"
+            placeholder="What's the latest?"
             maxLength={CREATE_TITLE_LIMITS.max}
             className="gist-title-field block w-full shrink-0 resize-none overflow-x-hidden border-none bg-transparent px-5 py-4 text-2xl font-bold leading-tight text-ink outline-none placeholder:text-subtle"
           />

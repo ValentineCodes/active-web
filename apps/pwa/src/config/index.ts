@@ -9,8 +9,14 @@ export const GIST_TITLE_LIMITS = {
 
 /** Local gist composer limits (v1 — client only). */
 export const GIST_DRAFT_LIMITS = {
-  maxImages: 20,
-  maxVideos: 10,
+  maxImages: 5,
+  maxVideos: 1,
+  maxVideoDurationMs: 3 * 60 * 1000,
+} as const;
+
+export const GIST_VIDEO_ERRORS = {
+  tooLong: 'Video must be 3 minutes or less.',
+  unreadable: 'Could not read this video.',
 } as const;
 export const DESCRIPTION_LIMITS = { min: 0, max: 1000 } as const;
 export const REQUEST_REQUIRES_FUNDING = true;

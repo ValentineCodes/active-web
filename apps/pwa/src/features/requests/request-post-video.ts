@@ -1,4 +1,4 @@
-import { REQUEST_POST_VIDEO } from '@/config/index';
+import { GIST_DRAFT_LIMITS, GIST_VIDEO_ERRORS, REQUEST_POST_VIDEO } from '@/config/index';
 import {
   contentTypeForAsset,
   extensionForMime,
@@ -206,7 +206,7 @@ function resolvePostVideoDurationMs(
   return measuredMs > max ? max : measuredMs;
 }
 
-/** Gist composer v1 — local preview only; skip request post duration/size caps. */
+/** Gist composer v1 — local preview; enforces gist duration cap, not request 10s post limit. */
 export async function buildGistComposerVideoAssetFromFile(file: File): Promise<RequestPostVideoAsset> {
   const uri = URL.createObjectURL(file);
   try {
@@ -222,14 +222,20 @@ export async function buildGistComposerVideoAssetFromFile(file: File): Promise<R
       measuredMs = await withTimeout(
         readVideoDurationMsFromUri(uri),
         METADATA_TIMEOUT_MS,
-        'Could not read this video.',
+        GIST_VIDEO_ERRORS.unreadable,
       );
     } catch {
       measuredMs = Number.NaN;
     }
 
-    const durationMs =
-      Number.isFinite(measuredMs) && measuredMs > 0 ? Math.round(measuredMs) : 1;
+    if (!Number.isFinite(measuredMs) || measuredMs <= 0) {
+      throw new Error(GIST_VIDEO_ERRORS.unreadable);
+    }
+    if (measuredMs > GIST_DRAFT_LIMITS.maxVideoDurationMs) {
+      throw new Error(GIST_VIDEO_ERRORS.tooLong);
+    }
+
+    const durationMs = Math.round(measuredMs);
 
     return {
       uri,
@@ -380,10 +386,28 @@ export async function chooseRequestPostVideosFromLibrary(
   return pickRequestPostVideos(slotsLeft);
 }
 
+export function mapGistVideoPickerError(error: unknown): string {
+  if (error instanceof Error) {
+    const message = error.message.trim();
+    if (
+      message === GIST_VIDEO_ERRORS.tooLong ||
+      message === GIST_VIDEO_ERRORS.unreadable ||
+      message === REQUEST_POST_VIDEO_ERRORS.unsupportedType
+    ) {
+      return message;
+    }
+  }
+  return GIST_VIDEO_ERRORS.unreadable;
+}
+
 export async function chooseGistVideosFromLibrary(
   slotsLeft: number,
 ): Promise<RequestPostVideoAsset[]> {
-  return pickRequestPostVideos(slotsLeft, { buildAsset: buildGistComposerVideoAssetFromFile });
+  try {
+    return await pickRequestPostVideos(slotsLeft, { buildAsset: buildGistComposerVideoAssetFromFile });
+  } catch (error) {
+    throw new Error(mapGistVideoPickerError(error));
+  }
 }
 
 export async function recordGistVideoFromCamera(): Promise<RequestPostVideoAsset | null> {
@@ -394,7 +418,7 @@ export async function recordGistVideoFromCamera(): Promise<RequestPostVideoAsset
     });
     return assets[0] ?? null;
   } catch (error) {
-    throw error;
+    throw new Error(mapGistVideoPickerError(error));
   }
 }
 
@@ -403,7 +427,7 @@ export async function chooseGistVideoFromLibrary(): Promise<RequestPostVideoAsse
     const assets = await pickRequestPostVideos(1, { buildAsset: buildGistComposerVideoAssetFromFile });
     return assets[0] ?? null;
   } catch (error) {
-    throw error;
+    throw new Error(mapGistVideoPickerError(error));
   }
 }
 

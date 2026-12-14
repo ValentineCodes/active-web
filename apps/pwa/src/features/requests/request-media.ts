@@ -59,8 +59,19 @@ export async function uploadRequestPhoto(
   return path;
 }
 
-export async function pickRequestPhotos(slotsLeft: number): Promise<RequestPhotoAsset[]> {
-  const limit = Math.min(slotsLeft, REQUEST_PHOTO_LIMIT);
+export async function pickRequestPhotos(
+  slotsLeft: number,
+  options?: {
+    maxPerPick?: number;
+    /** When true, return no assets if the user selects more than the allowed count. */
+    rejectOverSelection?: boolean;
+    onSelectionOverCap?: (selectedCount: number, allowedCount: number) => void;
+  },
+): Promise<RequestPhotoAsset[]> {
+  const perPickCap = options?.maxPerPick ?? REQUEST_PHOTO_LIMIT;
+  const limit = Math.min(slotsLeft, perPickCap);
+  if (limit <= 0) return [];
+
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -68,6 +79,17 @@ export async function pickRequestPhotos(slotsLeft: number): Promise<RequestPhoto
     input.multiple = limit > 1;
     input.onchange = () => {
       const files = input.files ? [...input.files] : [];
+      if (files.length === 0) {
+        resolve([]);
+        return;
+      }
+      if (files.length > limit) {
+        options?.onSelectionOverCap?.(files.length, limit);
+        if (options?.rejectOverSelection) {
+          resolve([]);
+          return;
+        }
+      }
       resolve(files.slice(0, limit).map(assetFromFile));
     };
     input.click();

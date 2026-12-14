@@ -6,6 +6,10 @@ import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from '
 import { toast } from 'sonner';
 
 import { GIST_DRAFT_LIMITS } from '@/config/index';
+import {
+  gistImageAtCapMessage,
+  gistVideoAtCapMessage,
+} from '@/features/gist/gist-media-cap-messages';
 import { countGistMedia } from '@/features/gist/document-schema';
 import {
   deleteGistBlockAt,
@@ -92,7 +96,11 @@ function GistMediaSourceSheet({
         <h2 className="pr-10 text-xl font-bold text-ink">Add media</h2>
         <p className="mb-2 text-sm text-muted">Take a photo or video, or choose from your library.</p>
         <GistMediaSourceRow icon="camera-outline" label="Take photo" onClick={() => run(onTakePhoto)} />
-        <GistMediaSourceRow icon="videocam-outline" label="Take video" onClick={() => run(onTakeVideo)} />
+        <GistMediaSourceRow
+          icon="videocam-outline"
+          label={GIST_DRAFT_LIMITS.maxVideos === 1 ? 'Take video' : 'Take videos'}
+          onClick={() => run(onTakeVideo)}
+        />
         <p className="pt-2 text-sm font-medium text-muted">From library</p>
         <GistMediaSourceRow
           icon="images-outline"
@@ -101,7 +109,7 @@ function GistMediaSourceSheet({
         />
         <GistMediaSourceRow
           icon="play-circle-outline"
-          label="Choose videos"
+          label={GIST_DRAFT_LIMITS.maxVideos === 1 ? 'Choose video' : 'Choose videos'}
           onClick={() => run(onChooseVideos)}
         />
       </div>
@@ -132,11 +140,11 @@ export function useGistMediaInsertHandlers(
       const currentImages = countGistMedia(editor.getJSON()).images;
       const room = gistImageSlotsRemaining(currentImages);
       if (room <= 0) {
-        toast.message(`You can add up to ${GIST_DRAFT_LIMITS.maxImages} images.`);
+        toast.message(gistImageAtCapMessage());
         return;
       }
       const accepted = uris.slice(0, room);
-      if (accepted.length < uris.length) {
+      if (uris.length > room) {
         toast.message(`Only ${room} more image${room === 1 ? '' : 's'} fit in this gist.`);
       }
       insertGistMediaBlocks(
@@ -165,13 +173,19 @@ export function useGistMediaInsertHandlers(
       const currentVideos = countGistMedia(editor.getJSON()).videos;
       const room = gistVideoSlotsRemaining(currentVideos);
       if (room <= 0) {
-        toast.message(`You can add up to ${GIST_DRAFT_LIMITS.maxVideos} videos.`);
+        toast.message(gistVideoAtCapMessage());
         return;
       }
-      const accepted = assets.slice(0, room);
+      const accepted = assets
+        .filter(
+          (asset) =>
+            asset.durationMs > 0 && asset.durationMs <= GIST_DRAFT_LIMITS.maxVideoDurationMs,
+        )
+        .slice(0, room);
       if (accepted.length < assets.length) {
         toast.message(`Only ${room} more video${room === 1 ? '' : 's'} fit in this gist.`);
       }
+      if (accepted.length === 0 && assets.length > 0) return;
       try {
         const blocks: Array<{
           type: 'gistVideo';
@@ -257,35 +271,58 @@ export function useGistMediaInsertHandlers(
   const pickImageFromLibrary = useCallback(async () => {
     if (!editor) return;
     const currentImages = countGistMedia(editor.getJSON()).images;
+    if (gistImageSlotsRemaining(currentImages) <= 0) {
+      toast.message(gistImageAtCapMessage());
+      return;
+    }
     const assets = await pickGistPhotosFromLibrary(currentImages);
     if (assets.length === 0) return;
     insertImageUris(assets.map((asset) => asset.uri));
   }, [editor, insertImageUris]);
 
   const pickImageFromCamera = useCallback(async () => {
+    if (!editor) return;
+    const currentImages = countGistMedia(editor.getJSON()).images;
+    if (gistImageSlotsRemaining(currentImages) <= 0) {
+      toast.message(gistImageAtCapMessage());
+      return;
+    }
     const asset = await takeRequestPhoto();
     if (!asset) return;
     insertImageUris([asset.uri]);
-  }, [insertImageUris]);
+  }, [editor, insertImageUris]);
 
   const pickVideoFromLibrary = useCallback(async () => {
     if (!editor) return;
     const currentVideos = countGistMedia(editor.getJSON()).videos;
-    const assets = await pickGistVideosFromLibrary(currentVideos);
-    if (assets.length === 0) {
-      if (gistVideoSlotsRemaining(currentVideos) > 0) {
-        toast.error('Could not add the selected videos.');
-      }
+    if (gistVideoSlotsRemaining(currentVideos) <= 0) {
+      toast.message(gistVideoAtCapMessage());
       return;
     }
-    await insertVideoAssets(assets);
+    try {
+      const assets = await pickGistVideosFromLibrary(currentVideos);
+      if (assets.length === 0) return;
+      await insertVideoAssets(assets);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not add the selected video.');
+    }
   }, [editor, insertVideoAssets]);
 
   const pickVideoFromCamera = useCallback(async () => {
-    const asset = await recordGistVideoFromCamera();
-    if (!asset) return;
-    await insertVideoAssets([asset]);
-  }, [insertVideoAssets]);
+    if (!editor) return;
+    const currentVideos = countGistMedia(editor.getJSON()).videos;
+    if (gistVideoSlotsRemaining(currentVideos) <= 0) {
+      toast.message(gistVideoAtCapMessage());
+      return;
+    }
+    try {
+      const asset = await recordGistVideoFromCamera();
+      if (!asset) return;
+      await insertVideoAssets([asset]);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not add the selected video.');
+    }
+  }, [editor, insertVideoAssets]);
 
   return {
     beginReplaceImage,
