@@ -256,6 +256,17 @@
   text-decoration: line-through;
 }
 
+.gist-prosemirror a,
+.gist-prosemirror a.gist-editor-link {
+  color: var(--color-active);
+  text-decoration: underline;
+}
+
+.gist-prosemirror a:visited,
+.gist-prosemirror a.gist-editor-link:visited {
+  color: var(--color-active);
+}
+
 .gist-prosemirror .ProseMirror-selectednode {
   outline: none;
 }

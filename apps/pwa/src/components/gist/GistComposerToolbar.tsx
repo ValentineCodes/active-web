@@ -29,6 +29,8 @@ import {
   chooseGistVideoFromLibrary,
   recordGistVideoFromCamera,
 } from '@/features/requests/request-post-video';
+import { GistEditorLinkSheet } from '@/components/gist/GistEditorLinkSheet';
+import { useGistEditorLinkSheet } from '@/features/gist/gist-editor-link';
 import { useGistFloatingToolbarBottomPx } from '@/features/gist/gist-floating-toolbar-layout';
 import { IconButton } from '@/components/ui/IconButton';
 import { IonIcon } from '@/components/ui/IonIcon';
@@ -324,6 +326,7 @@ export function GistComposerFloatingToolbar({
 }) {
   const bottomOffset = useGistFloatingToolbarBottomPx();
   const [mediaSheetOpen, setMediaSheetOpen] = useState(false);
+  const linkSheet = useGistEditorLinkSheet(editor);
   const formatScrollRef = useRef<HTMLDivElement>(null);
   const boldAnchorRef = useRef<HTMLSpanElement>(null);
   const formatState = useEditorState({
@@ -337,22 +340,29 @@ export function GistComposerFloatingToolbar({
           italic: false,
           underline: false,
           strike: false,
+          link: false,
         };
       }
       const hasTextSelection = !active.state.selection.empty;
+      const onLinkMark = active.isActive('link');
       const canFormat =
         active.isFocused || (hasTextSelection && active.isEditable);
+      const canLink =
+        active.isEditable && (active.isFocused || hasTextSelection || onLinkMark);
       return {
         canFormat,
+        canLink,
         hasTextSelection,
         bold: active.isActive('bold'),
         italic: active.isActive('italic'),
         underline: active.isActive('underline'),
         strike: active.isActive('strike'),
+        link: onLinkMark,
       };
     },
   });
   const canFormat = formatState?.canFormat ?? false;
+  const canLink = formatState?.canLink ?? false;
 
   useLayoutEffect(() => {
     if (!formatState?.hasTextSelection) return;
@@ -442,9 +452,31 @@ export function GistComposerFloatingToolbar({
               preventFocusOnPointerDown
               onClick={() => editor?.chain().focus().toggleStrike().run()}
             />
+            <IconButton
+              icon="link-outline"
+              iconSize={GIST_FLOATING_TOOLBAR_ICON_SIZE}
+              accessibilityLabel="Link"
+              disabled={!canLink}
+              preventFocusOnPointerDown
+              onClick={linkSheet.openSheet}
+            />
           </div>
         </div>
       </div>
+      <GistEditorLinkSheet
+        open={linkSheet.open}
+        url={linkSheet.url}
+        name={linkSheet.name}
+        urlInputRef={linkSheet.urlInputRef}
+        canApply={linkSheet.canApply}
+        canRemove={linkSheet.showRemove}
+        onUrlChange={linkSheet.setUrl}
+        onNameChange={linkSheet.setName}
+        onCancel={linkSheet.cancel}
+        onApply={linkSheet.apply}
+        onRemove={linkSheet.remove}
+        onClearName={() => linkSheet.setName('')}
+      />
       <GistMediaSourceSheet
         open={mediaSheetOpen}
         onClose={() => setMediaSheetOpen(false)}

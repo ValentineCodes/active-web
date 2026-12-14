@@ -14,6 +14,10 @@ import {
   useGistComposerTitleMountFocus,
 } from '@/features/gist/gist-editor-focus';
 import { GistMediaActionsProvider } from '@/features/gist/gist-media-actions';
+import {
+  gistEditorLinkHrefFromTarget,
+  openGistEditorLinkHref,
+} from '@/features/gist/gist-editor-link';
 import { useGistComposerUnifiedHistory } from '@/features/gist/gist-composer-unified-history';
 import { useDiscardGistDraftOnLeave } from '@/features/gist/use-discard-gist-draft';
 import {
@@ -79,10 +83,17 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
         class: 'gist-prosemirror outline-none',
       },
       transformPastedHTML: () => '',
-      handleClick(_view, _pos, event) {
+      handleClick(view, _pos, event) {
         const target = event.target as HTMLElement;
         if (target.closest('[data-gist-media]')) return false;
         if (isComposerEmptyRef.current) return false;
+        const href = gistEditorLinkHrefFromTarget(view.dom, event.target);
+        if (href) {
+          event.preventDefault();
+          event.stopPropagation();
+          openGistEditorLinkHref(href);
+          return true;
+        }
         return false;
       },
       handleKeyDown(view, event) {

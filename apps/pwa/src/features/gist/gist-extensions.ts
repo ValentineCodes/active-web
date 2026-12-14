@@ -4,6 +4,7 @@ import Dropcursor from '@tiptap/extension-dropcursor';
 import Gapcursor from '@tiptap/extension-gapcursor';
 import History from '@tiptap/extension-history';
 import Italic from '@tiptap/extension-italic';
+import Link from '@tiptap/extension-link';
 import Paragraph from '@tiptap/extension-paragraph';
 import Strike from '@tiptap/extension-strike';
 import Text from '@tiptap/extension-text';
@@ -76,6 +77,17 @@ export function createGistEditorExtensions() {
     Italic,
     Underline,
     Strike,
+    Link.configure({
+      openOnClick: false,
+      enableClickSelection: false,
+      autolink: true,
+      linkOnPaste: true,
+      HTMLAttributes: {
+        class: 'gist-editor-link',
+        rel: 'noopener noreferrer',
+        target: '_blank',
+      },
+    }),
     History,
     Dropcursor,
     Gapcursor,

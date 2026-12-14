@@ -72,6 +72,31 @@ function parseVideoAttrs(attrs: Record<string, unknown>): GistVideoAttrs {
   };
 }
 
+const GIST_INLINE_MARK_TYPES = new Set(['bold', 'italic', 'underline', 'strike', 'link']);
+
+function parseInlineMarks(value: unknown): JSONContent['marks'] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const marks: NonNullable<JSONContent['marks']> = [];
+  for (const mark of value) {
+    if (!isRecord(mark) || typeof mark.type !== 'string') {
+      throw new Error('Invalid gist draft: invalid inline mark.');
+    }
+    if (!GIST_INLINE_MARK_TYPES.has(mark.type)) {
+      throw new Error(`Invalid gist draft: unknown mark type "${mark.type}".`);
+    }
+    if (mark.type === 'link') {
+      const attrs = mark.attrs;
+      if (!isRecord(attrs) || typeof attrs.href !== 'string' || attrs.href.length === 0) {
+        throw new Error('Invalid gist draft: link mark requires href.');
+      }
+      marks.push({ type: 'link', attrs: { href: attrs.href } });
+      continue;
+    }
+    marks.push({ type: mark.type });
+  }
+  return marks.length > 0 ? marks : undefined;
+}
+
 function parseInlineContent(nodes: unknown[]): JSONContent[] {
   const content: JSONContent[] = [];
   for (const item of nodes) {
@@ -80,7 +105,10 @@ function parseInlineContent(nodes: unknown[]): JSONContent[] {
     }
     const text = item.text;
     if (typeof text !== 'string') throw new Error('Invalid gist draft: text node missing text.');
-    content.push({ type: 'text', text });
+    const node: JSONContent = { type: 'text', text };
+    const marks = parseInlineMarks(item.marks);
+    if (marks) node.marks = marks;
+    content.push(node);
   }
   return content;
 }
