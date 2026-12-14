@@ -25,6 +25,9 @@ import {
   GistComposerFloatingToolbar,
   useGistMediaInsertHandlers,
 } from '@/components/gist/GistComposerToolbar';
+import { GistPostFeelSheet } from '@/components/gist/GistPostFeelSheet';
+import { DEFAULT_GIST_POST_FEEL } from '@/features/gist/gist-post-feel';
+import type { GistPostFeel } from '@/features/gist/gist-post-feel';
 import { KeyboardStickyFooter } from '@/components/layout/KeyboardStickyFooter';
 import { IconButton } from '@/components/ui/IconButton';
 import { IonIcon } from '@/components/ui/IonIcon';
@@ -74,6 +77,8 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
   const colors = useColors();
   const discardGistDraft = useDiscardGistDraftOnLeave();
   const [title, setTitle] = useState('');
+  const [postFeelSheetOpen, setPostFeelSheetOpen] = useState(false);
+  const [postFeel, setPostFeel] = useState<GistPostFeel>(DEFAULT_GIST_POST_FEEL);
   const [, setBodyRevision] = useState(0);
   const scrollRootRef = useRef<HTMLDivElement>(null);
   const floatingToolbarRef = useRef<HTMLDivElement>(null);
@@ -228,6 +233,31 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
     void picker();
   };
 
+  const openPostFeelSheet = useCallback(() => {
+    if (!canPostGist) return;
+    setPostFeel(DEFAULT_GIST_POST_FEEL);
+    setPostFeelSheetOpen(true);
+  }, [canPostGist]);
+
+  const closePostFeelSheet = useCallback(() => {
+    setPostFeelSheetOpen(false);
+  }, []);
+
+  const submitGistPost = useCallback(
+    (feel: GistPostFeel) => {
+      setPostFeelSheetOpen(false);
+      // v1: posting API not wired yet — feel is chosen before submit when backend lands.
+      void feel;
+      discardGistDraft();
+      onClose();
+    },
+    [discardGistDraft, onClose],
+  );
+
+  const confirmPostFromSheet = useCallback(() => {
+    submitGistPost(postFeel);
+  }, [postFeel, submitGistPost]);
+
   return (
     <GistMediaActionsProvider value={mediaActions}>
       <KeyboardStickyFooter
@@ -266,6 +296,7 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
               type="button"
               disabled={!canPostGist}
               aria-label="Post gist"
+              onClick={openPostFeelSheet}
               className={cn(
                 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full active:opacity-70 disabled:opacity-40',
                 canPostGist ? 'bg-active-soft' : 'bg-surface',
@@ -311,6 +342,13 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
           </div>
         </div>
       </KeyboardStickyFooter>
+      <GistPostFeelSheet
+        open={postFeelSheetOpen}
+        selectedFeel={postFeel}
+        onSelectFeel={setPostFeel}
+        onClose={closePostFeelSheet}
+        onConfirm={confirmPostFromSheet}
+      />
     </GistMediaActionsProvider>
   );
 }
