@@ -24,9 +24,9 @@ import {
 import { chooseRequestPhotoFromLibrary, takeRequestPhoto } from '@/features/requests/request-media';
 import {
   canUseLivePostVideoRecorder,
-  chooseRequestPostVideoFromLibrary,
   captureVideoPosterUri,
-  recordRequestPostVideo,
+  chooseGistVideoFromLibrary,
+  recordGistVideoFromCamera,
 } from '@/features/requests/request-post-video';
 import { useGistFloatingToolbarBottomPx } from '@/features/gist/gist-floating-toolbar-layout';
 import { IconButton } from '@/components/ui/IconButton';
@@ -155,7 +155,7 @@ export function useGistMediaInsertHandlers(
     async (pos: number) => {
       if (!editor) return;
       try {
-        const asset = await chooseRequestPostVideoFromLibrary();
+        const asset = await chooseGistVideoFromLibrary();
         if (!asset) return;
         const posterUri = asset.posterUri ?? (await captureVideoPosterUri(asset.uri));
         const localMediaId = registerGistLocalMedia(asset.uri);
@@ -205,7 +205,7 @@ export function useGistMediaInsertHandlers(
   }, [editor, insertVideoAssets]);
 
   const pickVideoFromCamera = useCallback(async () => {
-    const asset = await recordRequestPostVideo();
+    const asset = await recordGistVideoFromCamera();
     if (!asset) return;
     await insertVideoAssets([asset]);
   }, [insertVideoAssets]);

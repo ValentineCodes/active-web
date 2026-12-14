@@ -54,13 +54,21 @@ export function useGistFloatingToolbarBottomPx(): number {
   return bottomPx;
 }
 
+function gistLayoutViewportBottom(): number {
+  const vv = window.visualViewport;
+  if (!vv) return window.innerHeight;
+  return vv.offsetTop + vv.height;
+}
+
+/** Lowest Y (client coords) where the caret may sit — above keyboard and floating pill. */
 export function gistScrollVisibleBottom(
   scrollRoot: HTMLElement,
   toolbarEl: HTMLElement | null,
 ): number {
   const rootRect = scrollRoot.getBoundingClientRect();
-  if (!toolbarEl) return rootRect.bottom - 16;
+  const layoutBottom = Math.min(rootRect.bottom, gistLayoutViewportBottom());
+  if (!toolbarEl) return layoutBottom - 16;
   const toolbarRect = toolbarEl.getBoundingClientRect();
-  if (toolbarRect.height <= 0) return rootRect.bottom - 80;
-  return Math.min(rootRect.bottom, toolbarRect.top) - 12;
+  if (toolbarRect.height <= 0) return layoutBottom - 80;
+  return Math.min(layoutBottom, toolbarRect.top) - 12;
 }

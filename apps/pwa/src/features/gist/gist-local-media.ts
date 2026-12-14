@@ -1,7 +1,7 @@
 import { GIST_DRAFT_LIMITS } from '@/config/index';
 import { pickRequestPhotos, type RequestPhotoAsset } from '@/features/requests/request-media';
 import {
-  chooseRequestPostVideosFromLibrary,
+  chooseGistVideosFromLibrary,
   type RequestPostVideoAsset,
 } from '@/features/requests/request-post-video';
 
@@ -80,5 +80,5 @@ export async function pickGistVideosFromLibrary(
 ): Promise<RequestPostVideoAsset[]> {
   const slotsLeft = gistVideoSlotsRemaining(currentVideoCount);
   if (slotsLeft <= 0) return [];
-  return chooseRequestPostVideosFromLibrary(slotsLeft);
+  return chooseGistVideosFromLibrary(slotsLeft);
 }

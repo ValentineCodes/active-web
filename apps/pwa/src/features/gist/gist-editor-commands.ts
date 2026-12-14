@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core';
-import { TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 
 import type { GistImageAttrs, GistVideoAttrs } from '@/features/gist/document-schema';
 import { gistScrollVisibleBottom } from '@/features/gist/gist-floating-toolbar-layout';
@@ -19,15 +19,20 @@ function focusCaretInTrailingParagraph(editor: Editor) {
   editor.view.focus();
 }
 
+function gistTrailingInsertPos(doc: Editor['state']['doc']) {
+  const lastChild = doc.lastChild;
+  if (lastChild?.type.name === 'paragraph' && lastChild.content.size === 0) {
+    return doc.content.size - lastChild.nodeSize;
+  }
+  return doc.content.size;
+}
+
 function insertBlocksWithTrailingParagraph(
   editor: Editor,
   blocks: Array<{ type: string; attrs?: Record<string, unknown> }>,
 ) {
-  editor
-    .chain()
-    .focus()
-    .insertContent([...blocks, { type: 'paragraph' }])
-    .run();
+  const insertAt = gistTrailingInsertPos(editor.state.doc);
+  editor.commands.insertContentAt(insertAt, [...blocks, { type: 'paragraph' }]);
   focusCaretInTrailingParagraph(editor);
 }
 
@@ -88,6 +93,12 @@ export function deleteGistBlockAt(editor: Editor, pos: number): string | undefin
     })
     .run();
   return localMediaId ?? undefined;
+}
+
+export function selectGistMediaNodeWithoutEditorFocus(editor: Editor, pos: number) {
+  const { view, state } = editor;
+  view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pos)));
+  view.dom.blur();
 }
 
 export function scrollGistSelectionIntoView(

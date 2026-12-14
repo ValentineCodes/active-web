@@ -10,6 +10,7 @@ import {
   assertPostVideoDurationMs,
   assertPostVideoMime,
   mapPostVideoError,
+  normalizePostVideoMime,
   REQUEST_POST_VIDEO_ERRORS,
 } from '@/features/requests/request-post-video-policy';
 import { REQUEST_MEDIA_BUCKET } from '@/features/requests/request-media';
@@ -205,6 +206,44 @@ function resolvePostVideoDurationMs(
   return measuredMs > max ? max : measuredMs;
 }
 
+/** Gist composer v1 — local preview only; skip request post duration/size caps. */
+export async function buildGistComposerVideoAssetFromFile(file: File): Promise<RequestPostVideoAsset> {
+  const uri = URL.createObjectURL(file);
+  try {
+    let mimeType = normalizePostVideoMime(
+      file.type || contentTypeForAsset({ uri: file.name, mimeType: file.type }, 'video'),
+    );
+    if (!mimeType.startsWith('video/')) {
+      throw new Error(REQUEST_POST_VIDEO_ERRORS.unsupportedType);
+    }
+
+    let measuredMs = Number.NaN;
+    try {
+      measuredMs = await withTimeout(
+        readVideoDurationMsFromUri(uri),
+        METADATA_TIMEOUT_MS,
+        'Could not read this video.',
+      );
+    } catch {
+      measuredMs = Number.NaN;
+    }
+
+    const durationMs =
+      Number.isFinite(measuredMs) && measuredMs > 0 ? Math.round(measuredMs) : 1;
+
+    return {
+      uri,
+      mimeType,
+      file,
+      durationMs,
+      posterUri: null,
+    };
+  } catch (error) {
+    URL.revokeObjectURL(uri);
+    throw error;
+  }
+}
+
 export async function buildRequestPostVideoAssetFromFile(
   file: File,
   options?: { durationMsFallback?: number },
@@ -243,10 +282,13 @@ export async function buildRequestPostVideoAssetFromFile(
   }
 }
 
+type PostVideoAssetBuilder = (file: File) => Promise<RequestPostVideoAsset>;
+
 async function pickRequestPostVideos(
   slotsLeft: number,
-  options?: { capture?: string },
+  options?: { capture?: string; buildAsset?: PostVideoAssetBuilder },
 ): Promise<RequestPostVideoAsset[]> {
+  const buildAsset = options?.buildAsset ?? buildRequestPostVideoAssetFromFile;
   const limit = Math.max(0, slotsLeft);
   if (limit === 0) return [];
 
@@ -300,7 +342,7 @@ async function pickRequestPostVideos(
             return;
           }
           try {
-            finish([await buildRequestPostVideoAssetFromFile(file)]);
+            finish([await buildAsset(file)]);
           } catch (error) {
             finish([], new Error(mapPostVideoError(error)));
           }
@@ -309,7 +351,7 @@ async function pickRequestPostVideos(
         const assets: RequestPostVideoAsset[] = [];
         for (const file of files) {
           try {
-            assets.push(await buildRequestPostVideoAssetFromFile(file));
+            assets.push(await buildAsset(file));
           } catch {
             // Skip invalid clips; caller may toast if nothing was added.
           }
@@ -336,6 +378,33 @@ export async function chooseRequestPostVideosFromLibrary(
   slotsLeft: number,
 ): Promise<RequestPostVideoAsset[]> {
   return pickRequestPostVideos(slotsLeft);
+}
+
+export async function chooseGistVideosFromLibrary(
+  slotsLeft: number,
+): Promise<RequestPostVideoAsset[]> {
+  return pickRequestPostVideos(slotsLeft, { buildAsset: buildGistComposerVideoAssetFromFile });
+}
+
+export async function recordGistVideoFromCamera(): Promise<RequestPostVideoAsset | null> {
+  try {
+    const assets = await pickRequestPostVideos(1, {
+      capture: 'environment',
+      buildAsset: buildGistComposerVideoAssetFromFile,
+    });
+    return assets[0] ?? null;
+  } catch (error) {
+    throw error;
+  }
+}
+
+export async function chooseGistVideoFromLibrary(): Promise<RequestPostVideoAsset | null> {
+  try {
+    const assets = await pickRequestPostVideos(1, { buildAsset: buildGistComposerVideoAssetFromFile });
+    return assets[0] ?? null;
+  } catch (error) {
+    throw error;
+  }
 }
 
 /** Camera capture via native file picker (fallback when live recorder is unavailable). */

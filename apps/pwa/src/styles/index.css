@@ -224,6 +224,10 @@
   margin-block: 1.75rem;
 }
 
+.gist-media-node-selected {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-canvas) 72%, var(--color-hairline));
+}
+
 .gist-prosemirror p {
   min-height: 1.5rem;
   margin: 0;

@@ -7,7 +7,11 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEven
 import { CREATE_TITLE_LIMITS } from '@/config/index';
 import { countGistMedia, EMPTY_GIST_BODY } from '@/features/gist/document-schema';
 import { createGistEditorExtensions } from '@/features/gist/gist-extensions';
-import { scrollGistSelectionIntoView } from '@/features/gist/gist-editor-commands';
+import {
+  scheduleGistSelectionScrollIntoView,
+  useGistComposerTitleFocusAfterEditor,
+  useGistComposerTitleMountFocus,
+} from '@/features/gist/gist-editor-focus';
 import { GistMediaActionsProvider } from '@/features/gist/gist-media-actions';
 import { useDiscardGistDraftOnLeave } from '@/features/gist/use-discard-gist-draft';
 import {
@@ -30,6 +34,10 @@ function gistBodyHasContent(editor: Editor | null) {
   if (editor.getText().trim().length > 0) return true;
   const media = countGistMedia(editor.getJSON());
   return media.images + media.videos > 0;
+}
+
+function gistComposerIsEmpty(title: string, editor: Editor | null) {
+  return title.trim().length === 0 && !gistBodyHasContent(editor);
 }
 
 function focusGistTitleAtEnd(titleEl: HTMLTextAreaElement | null) {
@@ -55,6 +63,7 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
   const scrollRootRef = useRef<HTMLDivElement>(null);
   const floatingToolbarRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLTextAreaElement>(null);
+  const isComposerEmptyRef = useRef(true);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -66,10 +75,10 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
         class: 'gist-prosemirror outline-none',
       },
       transformPastedHTML: () => '',
-      handleClick(view, _pos, event) {
+      handleClick(_view, _pos, event) {
         const target = event.target as HTMLElement;
         if (target.closest('[data-gist-media]')) return false;
-        if (!view.hasFocus()) view.focus();
+        if (isComposerEmptyRef.current) return false;
         return false;
       },
       handleKeyDown(view, event) {
@@ -86,19 +95,26 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
       },
     },
     onSelectionUpdate: ({ editor: active }) => {
-      scrollGistSelectionIntoView(active, scrollRootRef.current, floatingToolbarRef.current);
+      scheduleGistSelectionScrollIntoView(active, scrollRootRef.current, floatingToolbarRef.current);
     },
     onFocus: ({ editor: active }) => {
-      window.requestAnimationFrame(() => {
-        scrollGistSelectionIntoView(active, scrollRootRef.current, floatingToolbarRef.current);
-      });
+      scheduleGistSelectionScrollIntoView(active, scrollRootRef.current, floatingToolbarRef.current);
     },
     onUpdate: () => {
       setBodyRevision((revision) => revision + 1);
     },
+    onCreate: ({ editor: created }) => {
+      created.commands.blur();
+    },
   });
 
+  const isBlankDraft = gistComposerIsEmpty(title, editor);
+  isComposerEmptyRef.current = isBlankDraft;
+
   const canPostGist = title.trim().length > 0 && gistBodyHasContent(editor);
+
+  useGistComposerTitleMountFocus(titleInputRef);
+  useGistComposerTitleFocusAfterEditor(editor, titleInputRef, isBlankDraft);
 
   const mediaHandlers = useGistMediaInsertHandlers(editor, scrollRootRef, floatingToolbarRef);
 
@@ -121,7 +137,7 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
     titleInputRef.current?.blur();
     if (!editor) return;
     focusGistEditorBody(editor);
-    scrollGistSelectionIntoView(editor, scrollRootRef.current, floatingToolbarRef.current);
+    scheduleGistSelectionScrollIntoView(editor, scrollRootRef.current, floatingToolbarRef.current);
   }, [editor]);
 
   const handleClose = () => {
@@ -132,7 +148,7 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
   const focusEditorEnd = useCallback(() => {
     if (!editor) return;
     focusGistEditorEnd(editor);
-    scrollGistSelectionIntoView(editor, scrollRootRef.current, floatingToolbarRef.current);
+    scheduleGistSelectionScrollIntoView(editor, scrollRootRef.current, floatingToolbarRef.current);
   }, [editor]);
 
   const handleBodySurfaceClick = useCallback(
@@ -141,9 +157,14 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
       if (target.closest('[data-gist-skip-focus]')) return;
       if (target.closest('[data-gist-media]')) return;
       if (target.closest('.gist-floating-toolbar-inner')) return;
+      if (target.closest('.gist-editor-shell')) return;
+      if (gistComposerIsEmpty(title, editor)) {
+        focusGistTitleAtEnd(titleInputRef.current);
+        return;
+      }
       focusEditorEnd();
     },
-    [focusEditorEnd],
+    [editor, focusEditorEnd, title],
   );
 
   const mediaActions = useMemo(
@@ -208,6 +229,7 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
 
           <textarea
             ref={titleInputRef}
+            autoFocus
             data-gist-skip-focus=""
             enterKeyHint="next"
             value={title}
