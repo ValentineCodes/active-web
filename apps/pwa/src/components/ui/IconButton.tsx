@@ -20,6 +20,8 @@ export function IconButton({
   variant = 'ghost',
   size = 40,
   iconSize,
+  iconClassName,
+  disabled = false,
 }: {
   icon: IonIconName;
   onClick: () => void;
@@ -27,6 +29,8 @@ export function IconButton({
   variant?: Variant;
   size?: number;
   iconSize?: number;
+  iconClassName?: string;
+  disabled?: boolean;
 }) {
   const colors = useColors();
   const glyph = ionIcons[icon];
@@ -40,11 +44,20 @@ export function IconButton({
     <button
       type="button"
       aria-label={accessibilityLabel}
+      disabled={disabled}
       onClick={onClick}
       style={{ width: size, height: size, borderRadius: size / 2 }}
-      className={cn('inline-flex items-center justify-center active:opacity-70', containers[variant])}
+      className={cn(
+        'inline-flex items-center justify-center active:opacity-70 disabled:opacity-40',
+        containers[variant],
+      )}
     >
-      <IonIcon icon={glyph} size={iconSize ?? Math.round(size * 0.55)} color={foregrounds[variant]} />
+      <IonIcon
+        icon={glyph}
+        size={iconSize ?? Math.round(size * 0.55)}
+        color={foregrounds[variant]}
+        className={iconClassName}
+      />
     </button>
   );
 }

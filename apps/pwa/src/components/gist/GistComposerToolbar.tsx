@@ -1,7 +1,7 @@
 'use client';
 
 import type { Editor } from '@tiptap/core';
-import { useCallback, type RefObject } from 'react';
+import { useCallback, useState, type RefObject } from 'react';
 import { toast } from 'sonner';
 
 import { GIST_DRAFT_LIMITS } from '@/config/index';
@@ -30,7 +30,81 @@ import {
 } from '@/features/requests/request-post-video';
 import { useGistFloatingToolbarBottomPx } from '@/features/gist/gist-floating-toolbar-layout';
 import { IconButton } from '@/components/ui/IconButton';
+import { IonIcon } from '@/components/ui/IonIcon';
+import { ionIcons, type IonIconName } from '@/components/ui/ion-icons';
+import { VaulSheet } from '@/components/ui/VaulSheet';
 import { cn } from '@/lib/cn';
+import { useColors } from '@/theme/ThemeProvider';
+
+function GistMediaSourceRow({
+  label,
+  icon,
+  onClick,
+}: {
+  label: string;
+  icon: IonIconName;
+  onClick: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full flex-row items-center gap-4 rounded-2xl py-3 text-left active:opacity-80"
+    >
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-active-soft">
+        <IonIcon icon={ionIcons[icon]} size={22} color={colors.active} />
+      </span>
+      <span className="text-base font-semibold text-ink">{label}</span>
+    </button>
+  );
+}
+
+function GistMediaSourceSheet({
+  open,
+  onClose,
+  onTakePhoto,
+  onTakeVideo,
+  onChoosePhotos,
+  onChooseVideos,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onTakePhoto: () => void;
+  onTakeVideo: () => void;
+  onChoosePhotos: () => void;
+  onChooseVideos: () => void;
+}) {
+  const run = (action: () => void) => {
+    onClose();
+    action();
+  };
+
+  return (
+    <VaulSheet open={open} onClose={onClose} elevated>
+      <div className="relative flex flex-col gap-1 pb-2">
+        <div className="absolute right-0 top-0">
+          <IconButton icon="close" accessibilityLabel="Close" onClick={onClose} size={36} iconSize={22} />
+        </div>
+        <h2 className="pr-10 text-xl font-bold text-ink">Add media</h2>
+        <p className="mb-2 text-sm text-muted">Take a photo or video, or choose from your library.</p>
+        <GistMediaSourceRow icon="camera-outline" label="Take photo" onClick={() => run(onTakePhoto)} />
+        <GistMediaSourceRow icon="videocam-outline" label="Take video" onClick={() => run(onTakeVideo)} />
+        <p className="pt-2 text-sm font-medium text-muted">From library</p>
+        <GistMediaSourceRow
+          icon="images-outline"
+          label="Choose photos"
+          onClick={() => run(onChoosePhotos)}
+        />
+        <GistMediaSourceRow
+          icon="play-circle-outline"
+          label="Choose videos"
+          onClick={() => run(onChooseVideos)}
+        />
+      </div>
+    </VaulSheet>
+  );
+}
 
 export function useGistMediaInsertHandlers(
   editor: Editor | null,
@@ -224,49 +298,73 @@ export function useGistMediaInsertHandlers(
 
 export function GistComposerFloatingToolbar({
   toolbarRef,
-  onPickImageLibrary,
-  onPickImageCamera,
-  onPickVideoLibrary,
-  onPickVideoCamera,
-  canRecordVideo,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  onTakePhoto,
+  onTakeVideo,
+  onChoosePhotos,
+  onChooseVideos,
 }: {
   toolbarRef: RefObject<HTMLDivElement | null>;
-  onPickImageLibrary: () => void;
-  onPickImageCamera: () => void;
-  onPickVideoLibrary: () => void;
-  onPickVideoCamera: () => void;
-  canRecordVideo: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  onTakePhoto: () => void;
+  onTakeVideo: () => void;
+  onChoosePhotos: () => void;
+  onChooseVideos: () => void;
 }) {
   const bottomOffset = useGistFloatingToolbarBottomPx();
+  const [mediaSheetOpen, setMediaSheetOpen] = useState(false);
 
   return (
-    <div
-      ref={toolbarRef}
-      data-gist-skip-focus=""
-      className="gist-floating-toolbar-anchor pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4"
-      style={{ bottom: bottomOffset }}
-    >
+    <>
       <div
-        className={cn(
-          'gist-floating-toolbar-inner pointer-events-auto flex w-[90%] max-w-lg flex-row items-center justify-center gap-1',
-          'rounded-full border border-hairline bg-elevated px-3 py-2 shadow-lg',
-        )}
+        ref={toolbarRef}
+        data-gist-skip-focus=""
+        className="gist-floating-toolbar-anchor pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4"
+        style={{ bottom: bottomOffset }}
       >
-        <IconButton
-          icon="image-outline"
-          accessibilityLabel="Add image from library"
-          onClick={onPickImageLibrary}
-        />
-        <IconButton icon="camera-outline" accessibilityLabel="Take photo" onClick={onPickImageCamera} />
-        <IconButton
-          icon="videocam-outline"
-          accessibilityLabel="Add video from library"
-          onClick={onPickVideoLibrary}
-        />
-        {canRecordVideo ? (
-          <IconButton icon="videocam" accessibilityLabel="Record video" onClick={onPickVideoCamera} />
-        ) : null}
+        <div
+          className={cn(
+            'gist-floating-toolbar-inner pointer-events-auto flex w-[90%] max-w-lg flex-row items-center justify-center gap-4',
+            'rounded-full border border-hairline bg-elevated px-4 py-1 shadow-lg',
+          )}
+        >
+          <IconButton
+            icon="undo-outline"
+            iconSize={32}
+            accessibilityLabel="Undo"
+            disabled={!canUndo}
+            onClick={onUndo}
+          />
+          <IconButton
+            icon="redo-outline"
+            iconSize={32}
+            accessibilityLabel="Redo"
+            disabled={!canRedo}
+            onClick={onRedo}
+          />
+          <IconButton
+            icon="attach-outline"
+            iconSize={32}
+            iconClassName="rotate-45"
+            accessibilityLabel="Add photo or video"
+            onClick={() => setMediaSheetOpen(true)}
+          />
+        </div>
       </div>
-    </div>
+      <GistMediaSourceSheet
+        open={mediaSheetOpen}
+        onClose={() => setMediaSheetOpen(false)}
+        onTakePhoto={onTakePhoto}
+        onTakeVideo={onTakeVideo}
+        onChoosePhotos={onChoosePhotos}
+        onChooseVideos={onChooseVideos}
+      />
+    </>
   );
 }

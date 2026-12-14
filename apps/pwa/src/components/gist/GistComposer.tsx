@@ -1,6 +1,7 @@
 'use client';
 
 import type { Editor } from '@tiptap/core';
+import type { Transaction } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 
@@ -13,6 +14,7 @@ import {
   useGistComposerTitleMountFocus,
 } from '@/features/gist/gist-editor-focus';
 import { GistMediaActionsProvider } from '@/features/gist/gist-media-actions';
+import { useGistComposerUnifiedHistory } from '@/features/gist/gist-composer-unified-history';
 import { useDiscardGistDraftOnLeave } from '@/features/gist/use-discard-gist-draft';
 import {
   GistComposerFloatingToolbar,
@@ -64,6 +66,8 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
   const floatingToolbarRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLTextAreaElement>(null);
   const isComposerEmptyRef = useRef(true);
+  const recordBodyTransactionRef = useRef<(transaction: Transaction) => void>(() => {});
+  const unifiedHistoryRef = useRef({ undo: () => {}, redo: () => {} });
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -82,6 +86,13 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
         return false;
       },
       handleKeyDown(view, event) {
+        const mod = event.metaKey || event.ctrlKey;
+        if (mod && event.key.toLowerCase() === 'z') {
+          event.preventDefault();
+          if (event.shiftKey) unifiedHistoryRef.current.redo();
+          else unifiedHistoryRef.current.undo();
+          return true;
+        }
         if (event.key !== 'Backspace') return false;
         const { selection } = view.state;
         if (!selection.empty) return false;
@@ -100,6 +111,9 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
     onFocus: ({ editor: active }) => {
       scheduleGistSelectionScrollIntoView(active, scrollRootRef.current, floatingToolbarRef.current);
     },
+    onTransaction: ({ transaction }) => {
+      recordBodyTransactionRef.current(transaction);
+    },
     onUpdate: () => {
       setBodyRevision((revision) => revision + 1);
     },
@@ -107,6 +121,15 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
       created.commands.blur();
     },
   });
+
+  const unifiedHistory = useGistComposerUnifiedHistory({
+    editor,
+    title,
+    setTitle,
+    titleInputRef,
+  });
+  recordBodyTransactionRef.current = unifiedHistory.recordBodyTransaction;
+  unifiedHistoryRef.current = { undo: unifiedHistory.undo, redo: unifiedHistory.redo };
 
   const isBlankDraft = gistComposerIsEmpty(title, editor);
   isComposerEmptyRef.current = isBlankDraft;
@@ -126,7 +149,9 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
   }, []);
 
   const onTitleChange = (value: string) => {
-    setTitle(value.replace(/\r?\n/g, '').slice(0, CREATE_TITLE_LIMITS.max));
+    const nextTitle = value.replace(/\r?\n/g, '').slice(0, CREATE_TITLE_LIMITS.max);
+    unifiedHistory.recordTitleChange(title, nextTitle);
+    setTitle(nextTitle);
   };
 
   useLayoutEffect(() => {
@@ -191,11 +216,14 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
       >
         <GistComposerFloatingToolbar
           toolbarRef={floatingToolbarRef}
-          onPickImageLibrary={wrapPick(mediaHandlers.pickImageFromLibrary)}
-          onPickImageCamera={wrapPick(mediaHandlers.pickImageFromCamera)}
-          onPickVideoLibrary={wrapPick(mediaHandlers.pickVideoFromLibrary)}
-          onPickVideoCamera={wrapPick(mediaHandlers.pickVideoFromCamera)}
-          canRecordVideo={mediaHandlers.canRecordVideo}
+          canUndo={unifiedHistory.canUndo}
+          canRedo={unifiedHistory.canRedo}
+          onUndo={unifiedHistory.undo}
+          onRedo={unifiedHistory.redo}
+          onTakePhoto={wrapPick(mediaHandlers.pickImageFromCamera)}
+          onTakeVideo={wrapPick(mediaHandlers.pickVideoFromCamera)}
+          onChoosePhotos={wrapPick(mediaHandlers.pickImageFromLibrary)}
+          onChooseVideos={wrapPick(mediaHandlers.pickVideoFromLibrary)}
         />
 
         <div className="flex min-h-full flex-1 flex-col pb-28" onClick={handleBodySurfaceClick}>
@@ -234,8 +262,16 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
             enterKeyHint="next"
             value={title}
             rows={1}
+            onPaste={() => unifiedHistory.noteTitlePaste()}
             onChange={(event) => onTitleChange(event.target.value)}
             onKeyDown={(event) => {
+              const mod = event.metaKey || event.ctrlKey;
+              if (mod && event.key.toLowerCase() === 'z') {
+                event.preventDefault();
+                if (event.shiftKey) unifiedHistory.redo();
+                else unifiedHistory.undo();
+                return;
+              }
               if (event.key === 'Enter') {
                 event.preventDefault();
                 focusBodyFromTitle();
