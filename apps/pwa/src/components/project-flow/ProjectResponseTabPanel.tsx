@@ -50,6 +50,7 @@ export function ProjectResponseTabPanel({
           currency={MARKET.currency}
           quotedAmount={existingResponse.quotedAmount}
           requesterOffer={budgetMajor}
+          createdAt={existingResponse.createdAt}
           message={existingResponse.message}
           proposedDeliveryDurationValue={existingResponse.proposedDeliveryDurationValue}
           proposedDeliveryDurationUnit={existingResponse.proposedDeliveryDurationUnit}

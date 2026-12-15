@@ -12,13 +12,14 @@ import {
   proposedDeliveryLabelFromRow,
 } from '@/features/requests/delivery-duration';
 import { formatDeliveryInstantLabel } from '@/features/requests/engagement-lifecycle';
-import { formatMoney } from '@/lib/format';
+import { formatAgo, formatMoney } from '@/lib/format';
 import { useColors } from '@/theme/ThemeProvider';
 
 type Props = {
   currency: string;
   quotedAmount: number | null;
   requesterOffer: number | null;
+  createdAt?: string | null;
   message: string | null;
   onEdit: () => void;
   onCancel: () => void;
@@ -29,16 +30,24 @@ type Props = {
   proposedDeliveryDurationUnit?: DeliveryDurationUnit | null;
   proposedDeliveryAt?: string | null;
   proposedDeliveryTimezone?: string | null;
-  /** Pending status as a badge only (no explainer banner). */
   compactPendingStatus?: boolean;
   pendingStatusLabel?: string;
 };
 
-/** Pending response the helper already sent — offer preview and edit / withdraw actions. */
+function isCounterOffer(
+  quotedAmount: number | null,
+  requesterOffer: number | null,
+): boolean {
+  if (quotedAmount == null || requesterOffer == null) return false;
+  return quotedAmount !== requesterOffer;
+}
+
+/** Pending response the helper already sent — preview and edit / withdraw actions. */
 export function ExistingResponseCard({
   currency,
   quotedAmount,
   requesterOffer,
+  createdAt,
   message,
   onEdit,
   onCancel,
@@ -53,11 +62,10 @@ export function ExistingResponseCard({
   pendingStatusLabel = 'Awaiting acceptance',
 }: Props) {
   const colors = useColors();
-  const offerLabel =
-    quotedAmount !== null ? formatMoney(quotedAmount, currency) : '—';
-  const requestLabel =
-    requesterOffer !== null ? formatMoney(requesterOffer, currency) : '—';
   const trimmedMessage = message?.trim() ?? '';
+  const counterOffer = isCounterOffer(quotedAmount, requesterOffer);
+  const counterLabel =
+    counterOffer && quotedAmount != null ? formatMoney(quotedAmount, currency) : null;
   const proposedDeliveryLabel = proposedDeliveryLabelFromRow({
     proposed_delivery_duration_value: proposedDeliveryDurationValue ?? null,
     proposed_delivery_duration_unit: proposedDeliveryDurationUnit ?? null,
@@ -65,11 +73,21 @@ export function ExistingResponseCard({
     proposed_delivery_timezone: proposedDeliveryTimezone ?? null,
     formatCalendar: formatDeliveryInstantLabel,
   });
+  const showMilestones =
+    proposedMilestones != null && proposedMilestones.length >= 2;
+  const showDetails =
+    Boolean(createdAt) ||
+    Boolean(trimmedMessage) ||
+    counterOffer ||
+    showMilestones ||
+    Boolean(proposedDeliveryLabel);
 
   return (
-    <section className="shadow-card overflow-hidden rounded-3xl border border-hairline bg-elevated">
-      {compactPendingStatus ? null : (
-        <header className="flex flex-row items-start gap-3 border-b border-hairline bg-warning-soft px-5 py-4">
+    <section className="shadow-card flex flex-col gap-4 overflow-hidden rounded-2xl border border-hairline bg-elevated p-4">
+      {compactPendingStatus ? (
+        <Badge label={pendingStatusLabel} tone="warning" />
+      ) : (
+        <header className="flex flex-row items-start gap-3 rounded-2xl border border-hairline bg-warning-soft px-4 py-3">
           <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-warning/15">
             <IonIcon icon={ionIcons['time-outline']} size={20} color={colors.warning} />
           </span>
@@ -85,75 +103,60 @@ export function ExistingResponseCard({
         </header>
       )}
 
-      <div className="flex flex-col gap-5 px-5 py-5">
-        {compactPendingStatus ? (
-          <Badge label={pendingStatusLabel} tone="warning" />
-        ) : null}
-        <div className="flex flex-row items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-subtle">Your offer</p>
-            <p className="mt-1 text-3xl font-bold tracking-tight text-ink tabular-nums">
-              {offerLabel}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs font-medium text-subtle">They offered</p>
-            <p className="mt-1 text-base font-semibold text-muted tabular-nums">{requestLabel}</p>
-          </div>
-        </div>
-
-        {trimmedMessage ? (
-          <div className="rounded-2xl border border-hairline bg-surface px-4 py-3">
-            <p className="text-xs font-medium text-subtle">Message</p>
-            <div className="mt-1">
-              <ExpandableText
-                text={trimmedMessage}
-                modalTitle="Message"
-                className="whitespace-pre-wrap text-sm leading-6 text-ink"
-              />
+      {showDetails ? (
+        <section className="flex flex-col gap-4 rounded-2xl border border-hairline bg-surface px-4 py-4">
+          {createdAt || counterLabel ? (
+            <div className="flex flex-row items-center">
+              {createdAt ? <p className="text-sm text-muted">{formatAgo(createdAt)}</p> : null}
+              {counterLabel ? (
+                <p className="ml-auto text-lg font-semibold tabular-nums text-ink">{counterLabel}</p>
+              ) : null}
             </div>
-          </div>
-        ) : (
-          <p className="text-sm italic text-subtle">No message with your response.</p>
-        )}
+          ) : null}
+          {trimmedMessage ? (
+            <ExpandableText
+              text={trimmedMessage}
+              modalTitle="Your response"
+              className="whitespace-pre-wrap text-base leading-6 text-ink"
+            />
+          ) : null}
+          {showMilestones ? (
+            <MilestonePlanCard
+              paymentStructure="milestone"
+              totalMajor={proposedMilestoneTotalMajor ?? requesterOffer ?? 0}
+              milestones={proposedMilestones}
+              currency={currency}
+              heading="Your proposed milestones"
+              variant="proposed"
+            />
+          ) : null}
+          {proposedDeliveryLabel ? (
+            <div className="flex flex-col gap-1 border-t border-hairline pt-4">
+              <p className="text-xs font-medium text-subtle">Delivery</p>
+              <p className="text-sm leading-6 text-ink">{proposedDeliveryLabel}</p>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
-        {proposedMilestones && proposedMilestones.length >= 2 ? (
-          <MilestonePlanCard
-            paymentStructure="milestone"
-            totalMajor={proposedMilestoneTotalMajor ?? requesterOffer ?? 0}
-            milestones={proposedMilestones}
-            currency={currency}
-            heading="Your proposed milestones"
-            variant="proposed"
-          />
-        ) : null}
-
-        {proposedDeliveryLabel ? (
-          <div className="rounded-2xl border border-hairline bg-surface px-4 py-3">
-            <p className="text-xs font-medium text-subtle">Proposed delivery</p>
-            <p className="mt-1 text-sm leading-6 text-ink">{proposedDeliveryLabel}</p>
-          </div>
-        ) : null}
-
-        <div className="flex flex-row gap-3 pt-1">
-          <Button
-            label="Cancel"
-            variant="danger"
-            size="lg"
-            corner="2xl"
-            className="min-w-0 flex-1"
-            onClick={onCancel}
-            loading={cancelLoading}
-          />
-          <Button
-            label="Edit"
-            variant="secondary"
-            size="lg"
-            corner="2xl"
-            className="min-w-0 flex-1"
-            onClick={onEdit}
-          />
-        </div>
+      <div className="flex flex-row gap-3">
+        <Button
+          label="Cancel"
+          variant="danger"
+          size="lg"
+          corner="2xl"
+          className="min-w-0 flex-1"
+          onClick={onCancel}
+          loading={cancelLoading}
+        />
+        <Button
+          label="Edit"
+          variant="secondary"
+          size="lg"
+          corner="2xl"
+          className="min-w-0 flex-1"
+          onClick={onEdit}
+        />
       </div>
     </section>
   );

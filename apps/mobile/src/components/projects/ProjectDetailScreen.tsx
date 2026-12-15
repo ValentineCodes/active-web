@@ -421,6 +421,7 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
           <ProjectResponsesPanel
             responses={projectResponses}
             allowDiscuss={Boolean(detail.viewer_is_creator)}
+            requesterOffer={budgetMajor}
           />
         ) : null}
       </View>

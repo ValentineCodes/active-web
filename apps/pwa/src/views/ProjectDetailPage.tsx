@@ -594,6 +594,7 @@ export function ProjectDetailPage() {
                   allowDiscuss={Boolean(detail.viewer_is_creator)}
                   allowReview={Boolean(detail.viewer_is_creator)}
                   projectId={id}
+                  requesterOffer={budgetMajor}
                 />
               ) : null}
               {tab === 'decisions' && showDecisionsTab ? (

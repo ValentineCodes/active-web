@@ -468,6 +468,16 @@ export function RespondPage() {
   const workerDiscussConversationId =
     existingResponse && preHandshakeConversation.data ? preHandshakeConversation.data : null;
 
+  const showRespondFab =
+    participationVisible &&
+    !declinedParticipation &&
+    !existingResponse &&
+    hasSession &&
+    respondAllowed;
+
+  const scrollBottomPadding =
+    workerDiscussConversationId || showRespondFab ? 'pb-32' : 'pb-12';
+
   return (
     <div className="relative flex min-h-0 flex-1 flex-col bg-canvas">
       <RequestFlowHeader
@@ -476,9 +486,7 @@ export function RespondPage() {
         menuActions={request ? postOverflow.menuActions : undefined}
       />
 
-      <div
-        className={`min-h-0 flex-1 overflow-y-auto p-5 ${workerDiscussConversationId ? 'pb-28' : 'pb-12'}`}
-      >
+      <div className={`min-h-0 flex-1 overflow-y-auto p-5 ${scrollBottomPadding}`}>
         <div className="flex flex-col gap-6">
           <RequestHelpSummary
             request={request}
@@ -508,13 +516,6 @@ export function RespondPage() {
                     : 'Someone else was chosen for this request.')}
               </p>
             </RequestCallout>
-          ) : participationVisible && !respondAllowed && !existingResponse ? (
-            <RequestCallout tone="warning" title="Too far away to respond">
-              <p className="text-sm text-muted">
-                You can read this request, but only helpers within the local discovery area can send a
-                response.
-              </p>
-            </RequestCallout>
           ) : null}
 
           {participationVisible && !declinedParticipation && existingResponse ? (
@@ -522,6 +523,7 @@ export function RespondPage() {
               currency={request.currency}
               quotedAmount={existingResponse.quotedAmount}
               requesterOffer={requesterOffer}
+              createdAt={existingResponse.createdAt}
               message={existingResponse.message}
               compactPendingStatus
               pendingStatusLabel="Awaiting review"
@@ -537,7 +539,7 @@ export function RespondPage() {
               onCancel={confirmWithdraw}
               cancelLoading={withdrawResponse.isPending}
             />
-          ) : participationVisible && (respondAllowed || needsLocation) ? (
+          ) : participationVisible && respondAllowed ? (
             <div className="flex flex-row items-start gap-3 rounded-2xl bg-surface p-4">
               <IonIcon icon={ionIcons['lock-closed-outline']} size={18} color={colors.muted} />
               <p className="flex-1 text-sm text-muted">
@@ -561,20 +563,22 @@ export function RespondPage() {
               onClick={() => contextualAuth.requestAuth({ type: 'respond', requestId: id })}
             />
           ) : null}
-          {participationVisible &&
-          !declinedParticipation &&
-          !existingResponse &&
-          (respondAllowed || needsLocation) ? (
+        </div>
+      </div>
+
+      {showRespondFab ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="pointer-events-auto w-full max-w-lg shadow-card">
             <Button
-              label="Respond to request"
+              label="Respond"
               variant="active"
               size="lg"
               corner="2xl"
               onClick={tryBeginFlow}
             />
-          ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <PersonProfileSheet
         open={requesterProfileOpen}

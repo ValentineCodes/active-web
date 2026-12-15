@@ -44,7 +44,8 @@ export function IonIcon({ icon, size = 24, color = 'currentColor', className, la
   const html = svgMarkupFromDataUri(icon, size, color);
   return (
     <span
-      className={cn('inline-flex shrink-0 items-center justify-center', className)}
+      className={cn('inline-flex shrink-0 items-center justify-center leading-none [&_svg]:block', className)}
+      style={{ width: size, height: size }}
       aria-hidden={label ? undefined : true}
       aria-label={label}
       dangerouslySetInnerHTML={{ __html: html }}

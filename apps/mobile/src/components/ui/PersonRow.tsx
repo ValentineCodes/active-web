@@ -28,7 +28,6 @@ export function PersonRow({
   ratingAverage?: number | null;
   ratingCount?: number | null;
   meta?: string;
-  /** Shown on the rating line after a dot (e.g. "98% completion"). */
   inlineStat?: string;
   identityVerified?: boolean;
   size?: 'sm' | 'md';
@@ -39,18 +38,12 @@ export function PersonRow({
   const showRating = ratingAverage !== undefined && hasRatings;
   const showInlineStat = Boolean(inlineStat);
   const showMeta = Boolean(meta && !inlineStat);
-  const contentBelowName = showRating || showInlineStat || showMeta;
 
   const row = (
-    <View
-      className={cn(
-        'w-full min-w-0 flex-row gap-3',
-        contentBelowName ? 'items-start' : 'items-center',
-      )}
-    >
+    <View className={cn('w-full min-w-0 flex-row items-center gap-3', size === 'sm' && 'gap-2.5')}>
       <Avatar path={avatarPath} name={name} size={size} />
       <View className="min-w-0 flex-1 gap-0.5">
-        <View className="max-w-full flex-row items-center gap-1">
+        <View className="flex-row flex-wrap items-center gap-1">
           <Text className="shrink text-base font-semibold text-ink" numberOfLines={1}>
             {name}
           </Text>

@@ -79,6 +79,7 @@ export function useProjectForRespond(projectId: string) {
   const existingResponse: ExistingResponse | null = myResponse.data
     ? {
         responseId: myResponse.data.assignment_id,
+        createdAt: null,
         message: myResponse.data.message,
         quotedAmount: myResponse.data.compensation_major,
         proposedDeliveryDurationValue: myResponse.data.proposed_delivery_duration_value,

@@ -16,9 +16,11 @@ export function RequestPersonCard({
   onPress,
   onDiscussPress,
   discussLoading,
+  avatarSize = 'md',
 }: {
   avatarPath: string | null | undefined;
   name: string | null;
+  avatarSize?: 'sm' | 'md';
   ratingAverage?: number | null;
   ratingCount?: number | null;
   completionPercent?: number | null;
@@ -38,13 +40,14 @@ export function RequestPersonCard({
       ratingCount={ratingCount}
       inlineStat={inlineStat}
       identityVerified={identityVerified}
+      size={avatarSize}
       trailing={
-        <div className="flex shrink-0 flex-row items-center gap-1 self-center">
+        <>
           {onDiscussPress ? (
             <PreHandshakeDiscussButton compact onPress={onDiscussPress} loading={discussLoading} />
           ) : null}
           <IonIcon icon={ionIcons['chevron-forward']} size={18} color={colors.subtle} />
-        </div>
+        </>
       }
     />
   );

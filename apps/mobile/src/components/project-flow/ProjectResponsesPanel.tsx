@@ -24,9 +24,11 @@ import { showAppToast } from '@/lib/toast';
 export function ProjectResponsesPanel({
   responses,
   allowDiscuss,
+  requesterOffer,
 }: {
   responses: UseQueryResult<ProjectResponseListRow[]>;
   allowDiscuss?: boolean;
+  requesterOffer?: number | null;
 }) {
   const openProjectChat = useOpenProjectPreHandshakeConversation();
   const [filter, setFilter] = useState<ProjectResponseFilter>('all');
@@ -112,6 +114,7 @@ export function ProjectResponsesPanel({
                 }}
                 message={row.message}
                 quotedAmount={row.quoted_amount}
+                requesterOffer={requesterOffer}
                 currency={MARKET.currency}
                 createdAt={row.created_at}
                 responderAvailable={Boolean(row.responder_available)}

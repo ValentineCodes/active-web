@@ -464,6 +464,7 @@ export function RequestDetailPage() {
         }
         message={response.message}
         quotedAmount={response.quoted_amount}
+        requesterOffer={data.offered_amount}
         currency={data.currency}
         createdAt={response.created_at}
         responderAvailable={Boolean(response.responder_available)}

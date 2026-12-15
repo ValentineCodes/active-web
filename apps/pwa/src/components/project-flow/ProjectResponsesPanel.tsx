@@ -53,12 +53,15 @@ export function ProjectResponsesPanel({
   allowDiscuss,
   allowReview,
   projectId,
+  requesterOffer,
 }: {
   responses: UseQueryResult<ProjectResponseListRow[]>;
   allowDiscuss?: boolean;
   /** Creator-only accept/reject in the response sheet */
   allowReview?: boolean;
   projectId: string;
+  /** Project budget (major units) for counter-offer detection */
+  requesterOffer?: number | null;
 }) {
   const router = useRouter();
   const openProjectChat = useOpenProjectPreHandshakeConversation();
@@ -217,6 +220,7 @@ export function ProjectResponsesPanel({
                 }
                 message={row.message}
                 quotedAmount={row.quoted_amount}
+                requesterOffer={requesterOffer}
                 currency={MARKET.currency}
                 createdAt={row.created_at}
                 responderAvailable={Boolean(row.responder_available)}

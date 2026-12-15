@@ -15,6 +15,14 @@ import { formatAgo, formatMoney } from '@/lib/format';
 
 type BadgeTone = 'neutral' | 'brand' | 'active' | 'danger' | 'warning' | 'info';
 
+function isCounterOffer(
+  quotedAmount: number | null,
+  requesterOffer: number | null | undefined,
+): boolean {
+  if (quotedAmount == null || requesterOffer == null) return false;
+  return quotedAmount !== requesterOffer;
+}
+
 export function ResponseCard({
   displayName,
   avatarPath,
@@ -24,6 +32,7 @@ export function ResponseCard({
   onViewProfile,
   message,
   quotedAmount,
+  requesterOffer,
   currency,
   createdAt,
   responderAvailable,
@@ -47,6 +56,8 @@ export function ResponseCard({
   onViewProfile: () => void;
   message: string | null;
   quotedAmount: number | null;
+  /** Request budget or posted offer — used to show counter-offer only when quoted differs. */
+  requesterOffer?: number | null;
   currency: string;
   createdAt: string;
   responderAvailable: boolean;
@@ -62,7 +73,10 @@ export function ResponseCard({
   proposedDeliveryAt?: string | null;
   proposedDeliveryTimezone?: string | null;
 }) {
-  const offerLabel = quotedAmount !== null ? formatMoney(quotedAmount, currency) : null;
+  const trimmedMessage = message?.trim() ?? '';
+  const counterOffer = isCounterOffer(quotedAmount, requesterOffer);
+  const counterLabel =
+    counterOffer && quotedAmount != null ? formatMoney(quotedAmount, currency) : null;
   const proposedDeliveryLabel = proposedDeliveryLabelFromRow({
     proposed_delivery_duration_value: proposedDeliveryDurationValue ?? null,
     proposed_delivery_duration_unit: proposedDeliveryDurationUnit ?? null,
@@ -70,12 +84,19 @@ export function ResponseCard({
     proposed_delivery_timezone: proposedDeliveryTimezone ?? null,
     formatCalendar: formatDeliveryInstantLabel,
   });
+  const showMilestones =
+    proposedMilestones != null &&
+    proposedMilestones.length >= 2 &&
+    proposedMilestoneTotalMajor != null;
+  const showDetails =
+    Boolean(trimmedMessage) || counterOffer || showMilestones || Boolean(proposedDeliveryLabel);
 
   return (
     <article className="shadow-card flex flex-col gap-4 rounded-2xl border border-hairline bg-elevated p-4">
       <div className="flex flex-col gap-2">
         {statusLabel ? <Badge label={statusLabel} tone={statusTone ?? 'neutral'} /> : null}
         <RequestPersonCard
+          avatarSize="sm"
           avatarPath={avatarPath}
           name={displayName}
           ratingAverage={ratingAverage}
@@ -87,23 +108,22 @@ export function ResponseCard({
         />
       </div>
 
-      {message ||
-      offerLabel ||
-      proposedDeliveryLabel ||
-      (proposedMilestones && proposedMilestones.length >= 2) ? (
-        <div className="flex flex-col gap-2 rounded-2xl bg-surface p-3">
-          <div className="flex flex-row items-center justify-between gap-2">
+      {showDetails ? (
+        <section className="flex flex-col gap-4 rounded-2xl border border-hairline bg-surface px-4 py-4">
+          <div className="flex flex-row items-center">
             <p className="text-sm text-muted">{formatAgo(createdAt)}</p>
-            {offerLabel ? <p className="text-base font-bold text-active">{offerLabel}</p> : null}
+            {counterLabel ? (
+              <p className="ml-auto text-lg font-semibold tabular-nums text-ink">{counterLabel}</p>
+            ) : null}
           </div>
-          {message ? (
+          {trimmedMessage ? (
             <ExpandableText
-              text={message}
-              modalTitle="Message"
+              text={trimmedMessage}
+              modalTitle="Response"
               className="whitespace-pre-wrap text-base leading-6 text-ink"
             />
           ) : null}
-          {proposedMilestones && proposedMilestones.length >= 2 && proposedMilestoneTotalMajor != null ? (
+          {showMilestones ? (
             <MilestonePlanCard
               paymentStructure="milestone"
               totalMajor={proposedMilestoneTotalMajor}
@@ -114,15 +134,15 @@ export function ResponseCard({
             />
           ) : null}
           {proposedDeliveryLabel ? (
-            <div className="flex flex-col gap-1 pt-1">
-              <p className="text-xs font-bold uppercase tracking-widest text-subtle">
-                Proposed delivery
-              </p>
-              <p className="text-sm leading-5 text-ink">{proposedDeliveryLabel}</p>
+            <div className="flex flex-col gap-1 border-t border-hairline pt-4">
+              <p className="text-xs font-medium text-subtle">Delivery</p>
+              <p className="text-sm leading-6 text-ink">{proposedDeliveryLabel}</p>
             </div>
           ) : null}
-        </div>
-      ) : null}
+        </section>
+      ) : (
+        <p className="text-sm text-muted">{formatAgo(createdAt)}</p>
+      )}
 
       <ResponderScheduleAvailability available={responderAvailable} />
 

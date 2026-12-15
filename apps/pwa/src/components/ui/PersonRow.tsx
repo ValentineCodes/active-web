@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { IdentityVerifiedBadge } from '@/components/profile/IdentityVerifiedBadge';
 import { Avatar } from '@/components/ui/Avatar';
 import { StarRating } from '@/components/ui/Stars';
+import { cn } from '@/lib/cn';
 
 export function PersonRow({
   avatarPath,
@@ -36,12 +37,15 @@ export function PersonRow({
   const showMeta = Boolean(meta && !inlineStat);
 
   const row = (
-    <div className="flex w-full min-w-0 flex-row items-center gap-3">
-      <span className="shrink-0">
-        <Avatar path={avatarPath} name={name} size={size} />
-      </span>
+    <div
+      className={cn(
+        'flex w-full min-w-0 flex-row items-center gap-3',
+        size === 'sm' && 'gap-2.5',
+      )}
+    >
+      <Avatar path={avatarPath} name={name} size={size} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex max-w-full min-w-0 flex-row items-center gap-1">
+        <div className="flex min-w-0 flex-row flex-wrap items-center gap-1">
           <p className="min-w-0 truncate text-base font-semibold text-ink">{name ?? 'Helper'}</p>
           {username ? (
             <>

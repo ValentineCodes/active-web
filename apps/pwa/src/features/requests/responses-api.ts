@@ -23,6 +23,9 @@ import type { Nullable, RpcRow } from '@/lib/supabase/types';
 import { normalizeRequestStatus } from '@/features/domain/transitions';
 import { normalizeRequestTagSlugs } from '@/features/requests/tags';
 
+/** Browse RPC `respond_allowed` is distance-based; enable when foreground location gates respond. */
+const enforceRespondDistanceGate = false;
+
 type Functions = Database['public']['Functions'];
 
 type MyResponse = Nullable<
@@ -120,7 +123,7 @@ function fromBrowseRequest(row: BrowseRequestDetail): RespondableRequest {
     video_duration_ms: row.video_duration_ms,
     tag_slugs: normalizeRequestTagSlugs(row.tag_slugs),
     posted_at: row.posted_at,
-    respond_allowed: row.respond_allowed,
+    respond_allowed: enforceRespondDistanceGate ? row.respond_allowed : true,
   };
 }
 
@@ -159,6 +162,7 @@ function fromMyResponse(row: MyResponse): RespondableRequest {
 
 export type ExistingResponse = {
   responseId: string;
+  createdAt: string | null;
   message: string | null;
   quotedAmount: number | null;
   proposedDeliveryDurationValue: number | null;
@@ -212,6 +216,7 @@ export function useRequestForResponse(requestId: string, position: Position | nu
   const existing: ExistingResponse | null = pendingRow
     ? {
         responseId: pendingRow.response_id,
+        createdAt: pendingRow.created_at,
         message: pendingRow.message,
         quotedAmount: pendingRow.quoted_amount,
         proposedDeliveryDurationValue: pendingRow.proposed_delivery_duration_value ?? null,
@@ -234,7 +239,8 @@ export function useRequestForResponse(requestId: string, position: Position | nu
     existingResponse: existing,
     pendingResponseRow: pendingRow ?? null,
     declinedParticipation,
-    needsLocation: !isGuest && browseEnabled && position === null,
+    needsLocation:
+      enforceRespondDistanceGate && !isGuest && browseEnabled && position === null,
     isFetchingMatch: browse.isFetching,
     browseConfirmedClosed:
       !isGuest &&

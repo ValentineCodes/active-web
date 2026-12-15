@@ -551,6 +551,7 @@ export default function RequestDetailScreen() {
         }
         message={response.message}
         quotedAmount={response.quoted_amount}
+        requesterOffer={data.offered_amount}
         currency={data.currency}
         createdAt={response.created_at}
         responderAvailable={response.responder_available}

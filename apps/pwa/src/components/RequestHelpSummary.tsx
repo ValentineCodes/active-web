@@ -91,6 +91,7 @@ export function RequestHelpSummary({
 
       {request.requester_display_name ? (
         <RequestPersonCard
+          avatarSize="sm"
           avatarPath={request.requester_avatar_path}
           name={request.requester_display_name}
           ratingAverage={request.requester_rating_average}

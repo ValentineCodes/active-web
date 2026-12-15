@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
@@ -63,6 +64,7 @@ type PendingSubmit = {
 
 export default function RespondScreen() {
   const colors = useColors();
+  const safeInsets = useSafeAreaInsets();
   const { id, lat, lng, start } = useLocalSearchParams<{
     id: string;
     lat?: string;
@@ -407,6 +409,10 @@ export default function RespondScreen() {
   const workerDiscussConversationId =
     existingResponse && preHandshakeConversation.data ? preHandshakeConversation.data : null;
 
+  const showRespondFab = !declinedParticipation && !existingResponse && respondAllowed;
+  const scrollBottomPadding =
+    workerDiscussConversationId || showRespondFab ? 'pb-32' : 'pb-12';
+
   return (
     <Screen className="relative flex-1" edges={['top', 'bottom']}>
       <RequestFlowHeader
@@ -416,7 +422,7 @@ export default function RespondScreen() {
       />
 
       <ScrollView
-        contentContainerClassName={`gap-6 p-5 ${workerDiscussConversationId ? 'pb-28' : 'pb-12'}`}
+        contentContainerClassName={`gap-6 p-5 ${scrollBottomPadding}`}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl refreshing={pullRefreshing} onRefresh={() => void onPullRefresh()} />
@@ -453,13 +459,6 @@ export default function RespondScreen() {
               </Text>
             )}
           </RequestCallout>
-        ) : !respondAllowed && !existingResponse ? (
-          <RequestCallout tone="warning" title="Too far away to respond">
-            <Text className="text-sm text-muted">
-              You can read this request, but only helpers within the local discovery area can send a
-              response.
-            </Text>
-          </RequestCallout>
         ) : null}
 
         {declinedParticipation ? null : existingResponse ? (
@@ -467,6 +466,7 @@ export default function RespondScreen() {
             currency={request.currency}
             quotedAmount={existingResponse.quotedAmount}
             requesterOffer={requesterOffer}
+            createdAt={existingResponse.createdAt}
             message={existingResponse.message}
             compactPendingStatus
             pendingStatusLabel="Awaiting review"
@@ -495,16 +495,16 @@ export default function RespondScreen() {
         {respond.isError ? <InlineError error={respond.error} /> : null}
         {withdrawResponse.isError ? <InlineError error={withdrawResponse.error} /> : null}
 
-        {!declinedParticipation && !existingResponse && respondAllowed ? (
-          <Button
-            label="Respond to request"
-            variant="active"
-            size="lg"
-            corner="2xl"
-            onPress={beginFlow}
-          />
-        ) : null}
       </ScrollView>
+
+      {showRespondFab ? (
+        <View
+          className="absolute bottom-0 left-0 right-0 z-40 px-5 pt-3"
+          style={{ paddingBottom: Math.max(safeInsets.bottom, 16) }}
+        >
+          <Button label="Respond" variant="active" size="lg" corner="2xl" onPress={beginFlow} />
+        </View>
+      ) : null}
 
       <PersonProfileBottomSheet
         key={request.requester_id}
