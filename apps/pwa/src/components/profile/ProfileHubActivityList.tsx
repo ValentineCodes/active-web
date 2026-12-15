@@ -199,24 +199,27 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
     [loadMore, onPersistScroll],
   );
 
-  const listFilter = (
-    <>
-      {showRequestFilter ? (
-        <ActivityStatusFilter
-          value={requestFilter}
-          options={MY_REQUEST_ACTIVITY_FILTER_OPTIONS}
-          onChange={setRequestFilter}
-        />
-      ) : null}
-      {showResponseFilter ? (
-        <ActivityStatusFilter
-          value={responseFilter}
-          options={MY_RESPONSE_ACTIVITY_FILTER_OPTIONS}
-          onChange={setResponseFilter}
-        />
-      ) : null}
-    </>
-  );
+  const listFilter =
+    showRequestFilter || showResponseFilter ? (
+      <div className="-mx-5 -mt-2">
+        {showRequestFilter ? (
+          <ActivityStatusFilter
+            value={requestFilter}
+            options={MY_REQUEST_ACTIVITY_FILTER_OPTIONS}
+            onChange={setRequestFilter}
+            className="pt-1"
+          />
+        ) : null}
+        {showResponseFilter ? (
+          <ActivityStatusFilter
+            value={responseFilter}
+            options={MY_RESPONSE_ACTIVITY_FILTER_OPTIONS}
+            onChange={setResponseFilter}
+            className="pt-1"
+          />
+        ) : null}
+      </div>
+    ) : null;
 
   const emptyContent = useMemo(() => {
     if (activeTab === 'gists') {
@@ -432,7 +435,6 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
   return (
     <div
       ref={scrollRef}
-      key={activeTab}
       className="h-full overflow-y-auto px-5"
       style={{ paddingBottom: scrollPadding }}
       onScroll={onScroll}

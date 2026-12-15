@@ -9,13 +9,20 @@ export function ActivityStatusFilter<T extends string>({
   value,
   options,
   onChange,
+  className,
 }: {
   value: T;
   options: readonly Option<T>[];
   onChange: (next: T) => void;
+  className?: string;
 }) {
   return (
-    <div className="flex gap-1.5 overflow-x-auto px-5 pb-2 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div
+      className={cn(
+        'flex gap-1.5 overflow-x-auto px-5 pb-2 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        className,
+      )}
+    >
       {options.map((option) => {
         const selected = value === option.value;
         return (
