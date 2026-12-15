@@ -20,6 +20,7 @@ import { queryKeys } from '@/lib/query/keys';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import {
   DEFAULT_HOME_FEED_FILTER,
+  homeFeedFilterQueryKey,
   homeFeedServiceFilterLabels,
   type HomeFeedFilterState,
   type HomeFeedSortMode,
@@ -51,9 +52,12 @@ export function useHomeBrowseFeed(
   const filter = options?.filter ?? DEFAULT_HOME_FEED_FILTER;
   const sortMode = options?.sortMode ?? filter.sort;
   const seedPosition = options?.seedPosition ?? null;
+  const filterQueryKey = useMemo(() => homeFeedFilterQueryKey(filter), [filter]);
+  const [settledFilterKey, setSettledFilterKey] = useState(filterQueryKey);
   const serviceLabels = useMemo(
-    () => homeFeedServiceFilterLabels(filter.selectedServices),
-    [filter.selectedServices],
+    () =>
+      filter.showRequests ? homeFeedServiceFilterLabels(filter.selectedServices) : [],
+    [filter.selectedServices, filter.showRequests],
   );
   const hasSession = useHasSession();
   const queryClient = useQueryClient();
@@ -82,7 +86,7 @@ export function useHomeBrowseFeed(
   const openProjects = useBrowseOpenProjectsInfinite({ enabled: projectsBrowseEnabled });
   const myRequests = useMyRequests();
   const myResponses = useMyResponses();
-  const gistsBrowseEnabled = activeSearch.length === 0;
+  const gistsBrowseEnabled = activeSearch.length === 0 && filter.showGists;
   const openGists = useBrowseOpenGistsInfinite({
     enabled: gistsBrowseEnabled && sortMode === 'latest',
   });
@@ -95,6 +99,84 @@ export function useHomeBrowseFeed(
     () => (gistPages ?? []).flat(),
     [gistPages],
   );
+
+  const browseFilterBusy = useMemo(() => {
+    if (activeSearch.length > 0) {
+      return showQuerySkeleton(search) || search.isFetching;
+    }
+
+    const requests =
+      requestsBrowseEnabled &&
+      (nearbyBrowseEnabled
+        ? showQuerySkeleton(nearby) || nearby.isFetching
+        : openBrowseEnabled
+          ? showQuerySkeleton(open) || open.isFetching
+          : false);
+    const projects =
+      projectsBrowseEnabled && (showQuerySkeleton(openProjects) || openProjects.isFetching);
+    const gists =
+      gistsBrowseEnabled &&
+      (sortMode === 'nearest' && position !== null
+        ? showQuerySkeleton(nearbyGists) || nearbyGists.isFetching
+        : sortMode === 'latest'
+          ? showQuerySkeleton(openGists) || openGists.isFetching
+          : false);
+
+    return requests || projects || gists;
+  }, [
+    activeSearch.length,
+    gistsBrowseEnabled,
+    nearby,
+    nearby.isFetching,
+    nearbyBrowseEnabled,
+    nearbyGists,
+    nearbyGists.isFetching,
+    open,
+    open.isFetching,
+    openBrowseEnabled,
+    openGists,
+    openGists.isFetching,
+    openProjects,
+    openProjects.isFetching,
+    position,
+    projectsBrowseEnabled,
+    requestsBrowseEnabled,
+    search,
+    search.isFetching,
+    sortMode,
+  ]);
+
+  const filterTransitioning = filterQueryKey !== settledFilterKey;
+
+  useEffect(() => {
+    if (filterQueryKey === settledFilterKey) return;
+
+    const browseNeedsLocationNow =
+      activeSearch.length === 0 && sortMode === 'nearest' && position === null;
+    if (browseNeedsLocationNow && (locating || sortingNearest)) return;
+
+    const anyBrowseEnabled = requestsBrowseEnabled || projectsBrowseEnabled || gistsBrowseEnabled;
+    if (!anyBrowseEnabled) {
+      setSettledFilterKey(filterQueryKey);
+      return;
+    }
+
+    if (!browseFilterBusy && !locating && !sortingNearest) {
+      setSettledFilterKey(filterQueryKey);
+    }
+  }, [
+    activeSearch.length,
+    browseFilterBusy,
+    filterQueryKey,
+    gistsBrowseEnabled,
+    locating,
+    position,
+    projectsBrowseEnabled,
+    requestsBrowseEnabled,
+    settledFilterKey,
+    sortMode,
+    sortingNearest,
+  ]);
 
   const syncLocationAccess = useCallback(async () => {
     const permission = await readForegroundPermission();
@@ -178,18 +260,24 @@ export function useHomeBrowseFeed(
   }, [openProjects.data?.pages, projectsBrowseEnabled]);
 
   const rows = useMemo((): HomeBrowseFeedRow[] => {
+    if (filterTransitioning) return [];
+
     const requests = activeQuery?.data?.pages.flat() ?? [];
-    const requestRows: HomeBrowseFeedRow[] = requests.map((request) => ({
-      kind: 'request',
-      request,
-    }));
-    const projectFeedRows: HomeBrowseFeedRow[] = projectRows.map((project) => ({
-      kind: 'project',
-      project,
-    }));
+    const requestRows: HomeBrowseFeedRow[] = filter.showRequests
+      ? requests.map((request) => ({
+          kind: 'request',
+          request,
+        }))
+      : [];
+    const projectFeedRows: HomeBrowseFeedRow[] = filter.showProjects
+      ? projectRows.map((project) => ({
+          kind: 'project',
+          project,
+        }))
+      : [];
 
     const gistRows: HomeBrowseFeedRow[] =
-      activeSearch.length === 0
+      activeSearch.length === 0 && filter.showGists
         ? gistRowsFromServer.map((gist) => ({ kind: 'gist' as const, gist }))
         : [];
 
@@ -230,7 +318,17 @@ export function useHomeBrowseFeed(
     }
     merged.sort((a, b) => b.at - a.at);
     return merged.map((entry) => entry.row);
-  }, [activeQuery, activeSearch.length, gistRowsFromServer, projectRows, sortMode]);
+  }, [
+    activeQuery,
+    activeSearch.length,
+    filter.showGists,
+    filter.showProjects,
+    filter.showRequests,
+    filterTransitioning,
+    gistRowsFromServer,
+    projectRows,
+    sortMode,
+  ]);
 
   const browseNeedsLocation =
     activeSearch.length === 0 &&
@@ -288,6 +386,7 @@ export function useHomeBrowseFeed(
 
   return {
     rows,
+    filterTransitioning,
     position,
     loading,
     error: activeQuery?.error ?? openProjects.error ?? null,

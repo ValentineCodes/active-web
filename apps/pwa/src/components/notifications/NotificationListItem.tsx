@@ -1,6 +1,6 @@
 import { MARKET } from '@/config/index';
 import { IonIcon } from '@/components/ui/IonIcon';
-import { SkeletonBlock } from '@/components/ui/Skeleton';
+import { SkeletonBlock, SkeletonCircle, SkeletonLine } from '@/components/ui/Skeleton';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { formatInboxRelativeTime, notificationVisual } from '@/features/notifications/presentation';
 import type { InboxNotification } from '@/features/notifications/types';
@@ -60,12 +60,12 @@ export function NotificationListItemSkeleton() {
 function SkelRow() {
   return (
     <div className="flex flex-row gap-3 py-4" aria-hidden>
-      <SkeletonBlock className="h-11 w-11 rounded-full" />
+      <SkeletonCircle className="h-11 w-11" />
       <div className="flex min-w-0 flex-1 flex-col gap-2 pr-2">
-        <SkeletonBlock className="h-4 w-4/5 rounded-md" />
+        <SkeletonLine className="w-4/5" />
         <SkeletonBlock className="h-10 w-full rounded-md" />
       </div>
-      <SkeletonBlock className="h-3 w-10 rounded-md" />
+      <SkeletonLine className="h-3 w-10" />
     </div>
   );
 }

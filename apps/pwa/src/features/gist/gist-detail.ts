@@ -7,6 +7,34 @@ export type GistDetail = PublicGist & {
   body: JSONContent;
 };
 
+/** Cached on feed→detail navigation until `browse_gist` returns the real document. */
+export const GIST_DETAIL_BODY_LOADING_PLACEHOLDER: JSONContent = { type: 'doc', content: [] };
+
+export function isGistDetailBodyLoadingPlaceholder(body: JSONContent): boolean {
+  return body === GIST_DETAIL_BODY_LOADING_PLACEHOLDER;
+}
+
+export function parseGistDetailBody(raw: unknown): JSONContent {
+  if (typeof raw === 'string') {
+    try {
+      return parseGistDetailBody(JSON.parse(raw) as unknown);
+    } catch {
+      return { type: 'doc', content: [] };
+    }
+  }
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    return raw as JSONContent;
+  }
+  return { type: 'doc', content: [] };
+}
+
+export function gistDetailPreviewFromFeed(gist: PublicGist): GistDetail {
+  return {
+    ...gist,
+    body: GIST_DETAIL_BODY_LOADING_PLACEHOLDER,
+  };
+}
+
 export function gistDetailFromBrowseRow(row: {
   gist_id: string;
   author_id: string;
@@ -26,10 +54,7 @@ export function gistDetailFromBrowseRow(row: {
   distance_m: number | null;
   body: unknown;
 }): GistDetail {
-  const body =
-    row.body && typeof row.body === 'object' && !Array.isArray(row.body)
-      ? (row.body as JSONContent)
-      : { type: 'doc', content: [] };
+  const body = parseGistDetailBody(row.body);
 
   return {
     gist_id: row.gist_id,

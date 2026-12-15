@@ -10,7 +10,11 @@ export function useRouter() {
   const navigate = useNavigate();
   return useMemo(
     () => ({
-      push: (href: string) => {
+      push: (href: string, options?: { state?: unknown }) => {
+        if (options?.state !== undefined) {
+          navigate(href, { state: options.state });
+          return;
+        }
         navigate(href);
       },
       replace: (href: string) => {

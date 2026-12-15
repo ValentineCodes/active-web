@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_HOME_FEED_FILTER,
   homeFeedServiceFilterLabels,
+  homeFeedFilterQueryKey,
+  homeFeedShowsOnlyGists,
   parsePersistedHomeFeedFilter,
   requestMatchesServiceFilter,
 } from '@/features/home/home-feed-filter';
@@ -23,12 +25,14 @@ describe('home feed filters', () => {
         sort: 'nearest',
         showRequests: true,
         showProjects: false,
+        showGists: false,
         selectedServices: [plumbing],
       }),
     ).toEqual({
       sort: 'nearest',
       showRequests: true,
       showProjects: false,
+      showGists: false,
       selectedServices: [plumbing],
     });
   });
@@ -45,5 +49,43 @@ describe('home feed filters', () => {
     expect(requestMatchesServiceFilter(['Plumbing'], [])).toBe(true);
     expect(DEFAULT_HOME_FEED_FILTER.showRequests).toBe(true);
     expect(DEFAULT_HOME_FEED_FILTER.showProjects).toBe(true);
+    expect(DEFAULT_HOME_FEED_FILTER.showGists).toBe(true);
+  });
+
+  it('defaults showGists when missing from persisted JSON', () => {
+    const parsed = parsePersistedHomeFeedFilter({
+      sort: 'latest',
+      showRequests: true,
+      showProjects: true,
+      selectedServices: [],
+    });
+    expect(parsed?.showGists).toBe(true);
+  });
+
+  it('builds stable filter query keys', () => {
+    const keyA = homeFeedFilterQueryKey(DEFAULT_HOME_FEED_FILTER);
+    const keyB = homeFeedFilterQueryKey({
+      ...DEFAULT_HOME_FEED_FILTER,
+      showRequests: false,
+      showProjects: false,
+    });
+    expect(keyA).not.toBe(keyB);
+  });
+
+  it('detects gists-only filter for services UI', () => {
+    expect(
+      homeFeedShowsOnlyGists({
+        ...DEFAULT_HOME_FEED_FILTER,
+        showRequests: false,
+        showProjects: false,
+        showGists: true,
+      }),
+    ).toBe(true);
+    expect(
+      homeFeedShowsOnlyGists({
+        ...DEFAULT_HOME_FEED_FILTER,
+        showGists: true,
+      }),
+    ).toBe(false);
   });
 });

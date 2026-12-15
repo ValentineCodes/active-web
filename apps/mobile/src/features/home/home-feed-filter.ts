@@ -6,6 +6,7 @@ export type HomeFeedFilterState = {
   sort: HomeFeedSortMode;
   showRequests: boolean;
   showProjects: boolean;
+  showGists: boolean;
   selectedServices: RequestTag[];
 };
 
@@ -13,6 +14,7 @@ export const DEFAULT_HOME_FEED_FILTER: HomeFeedFilterState = {
   sort: 'latest',
   showRequests: true,
   showProjects: true,
+  showGists: true,
   selectedServices: [],
 };
 
@@ -23,6 +25,7 @@ export function parsePersistedHomeFeedFilter(value: unknown): HomeFeedFilterStat
   if (typeof record.showRequests !== 'boolean' || typeof record.showProjects !== 'boolean') {
     return null;
   }
+  const showGists = typeof record.showGists === 'boolean' ? record.showGists : true;
   if (!Array.isArray(record.selectedServices)) return null;
 
   const selectedServices: RequestTag[] = [];
@@ -50,6 +53,7 @@ export function parsePersistedHomeFeedFilter(value: unknown): HomeFeedFilterStat
     sort: record.sort,
     showRequests: record.showRequests,
     showProjects: record.showProjects,
+    showGists,
     selectedServices,
   };
 }
@@ -59,6 +63,7 @@ export function homeFeedFilterIsDefault(filter: HomeFeedFilterState): boolean {
     filter.sort === DEFAULT_HOME_FEED_FILTER.sort &&
     filter.showRequests === DEFAULT_HOME_FEED_FILTER.showRequests &&
     filter.showProjects === DEFAULT_HOME_FEED_FILTER.showProjects &&
+    filter.showGists === DEFAULT_HOME_FEED_FILTER.showGists &&
     filter.selectedServices.length === 0
   );
 }

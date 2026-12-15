@@ -2,7 +2,7 @@
 
 **Reference:** `apps/mobile` (light/dark via `ThemeProvider`). **Scope:** `apps/pwa` only — behavior and APIs unchanged.
 
-**Foundation:** `src/design-system/` (`palette.ts`, `tokens.css`, `layout.ts`), Tailwind 4 `@theme`, primitives (`Button`, `TextField`, `Card`, `Badge`, `Header`, `Screen`, `FlowScreen`, `BottomSheet`, `ToastProvider`), `HomeTabBar` (web tab bar, not liquid glass).
+**Foundation:** `src/design-system/` (`palette.ts`, `tokens.css`, `layout.ts`), Tailwind 4 `@theme`, primitives (`Button`, `TextField`, `Card`, `Badge`, `Header`, `Screen`, `FlowScreen`, `BottomSheet`, `ToastProvider`), `HomeTabBar` (web tab bar, not liquid glass). Loading placeholders use token-driven shimmer (`--resolved-skeleton-*`, `skeleton-bone` in `index.css`); `prefers-reduced-motion` falls back to static fills.
 
 **Validation:**
 

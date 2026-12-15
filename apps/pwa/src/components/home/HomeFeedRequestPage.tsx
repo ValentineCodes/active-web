@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { IonIcon } from '@/components/ui/IonIcon';
-import { SkeletonBlock } from '@/components/ui/Skeleton';
+import { SkeletonBlock, SkeletonCircle, SkeletonLine } from '@/components/ui/Skeleton';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { seedBrowseRequestFromFeed, type PublicRequest } from '@/features/requests/browse-api';
 import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
@@ -461,7 +461,7 @@ export function HomeFeedRequestPageSkeleton({ pageHeight }: { pageHeight: number
 }
 
 function MotionFeedCardSkeletonBackground() {
-  return <SkeletonBlock className="absolute inset-0 rounded-none" />;
+  return <SkeletonBlock className="absolute inset-0 rounded-none" tone="default" motion="shimmer" />;
 }
 
 function MotionFeedCardSkeletonRequesterRow({
@@ -479,10 +479,10 @@ function MotionFeedCardSkeletonRequesterRow({
         paddingRight: postcardRow.profile.paddingRight,
       }}
     >
-      <SkeletonBlock className="h-10 w-10 shrink-0 rounded-full" />
+      <SkeletonCircle className="h-10 w-10 shrink-0" tone="inset" motion="static" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <SkeletonBlock className="h-4 w-32 rounded-md" />
-        <SkeletonBlock className="h-3 w-20 rounded-md" />
+        <SkeletonLine className="w-32" tone="inset" motion="static" />
+        <SkeletonLine className="h-3 w-20" tone="inset" motion="static" />
       </div>
     </div>
   );
@@ -497,6 +497,8 @@ function MotionFeedCardSkeletonOverflowActions({
     <>
       <SkeletonBlock
         className="absolute z-[3] rounded-full"
+        tone="inset"
+        motion="static"
         style={{
           top: postcardRow.overflow.actionTop,
           right: postcardRow.overflow.actionRight,
@@ -506,6 +508,8 @@ function MotionFeedCardSkeletonOverflowActions({
       />
       <SkeletonBlock
         className="absolute z-[3] rounded-full"
+        tone="inset"
+        motion="static"
         style={{
           top: postcardRow.mute.actionTop,
           right: postcardRow.mute.actionRight,
@@ -520,8 +524,8 @@ function MotionFeedCardSkeletonOverflowActions({
 function MotionFeedCardSkeletonOpenLabel() {
   return (
     <div className="pointer-events-none absolute left-5 z-[2] flex flex-row items-center gap-2" style={{ top: '32%' }}>
-      <SkeletonBlock className="h-1.5 w-1.5 rounded-full" />
-      <SkeletonBlock className="h-3 w-28 rounded-md" />
+      <SkeletonCircle className="h-1.5 w-1.5" tone="inset" motion="static" />
+      <SkeletonLine className="h-3 w-28" tone="inset" motion="static" />
     </div>
   );
 }
@@ -530,12 +534,12 @@ function MotionFeedCardSkeletonDetails() {
   return (
     <div className={HOME_FEED_CARD_DETAILS_OVERLAY_CLASS}>
       <div className="flex flex-row flex-wrap items-center gap-2">
-        <SkeletonBlock className="h-8 w-20 rounded-full" />
-        <SkeletonBlock className="h-8 w-24 rounded-full" />
+        <SkeletonBlock className="h-8 w-20 rounded-full" tone="inset" motion="static" />
+        <SkeletonBlock className="h-8 w-24 rounded-full" tone="inset" motion="static" />
       </div>
-      <SkeletonBlock className="h-8 w-5/6 rounded-md" />
-      <SkeletonBlock className="h-8 w-2/3 rounded-md" />
-      <SkeletonBlock className="h-4 w-full rounded-md" />
+      <SkeletonLine className="h-8 w-5/6" tone="inset" motion="static" />
+      <SkeletonLine className="h-8 w-2/3" tone="inset" motion="static" />
+      <SkeletonLine className="h-4 w-full" tone="inset" motion="static" />
       <MotionFeedCardSkeletonFooter />
     </div>
   );
@@ -543,9 +547,9 @@ function MotionFeedCardSkeletonDetails() {
 
 function MotionFeedCardSkeletonFooter() {
   return (
-    <div className="mt-1 flex flex-row items-center justify-between gap-3 border-t border-hairline pt-3">
-      <SkeletonBlock className="h-4 w-28 rounded-md" />
-      <SkeletonBlock className="h-4 w-4 rounded-md" />
+    <div className="mt-1 flex flex-row items-center justify-between gap-3 pt-3">
+      <SkeletonLine className="w-28" tone="inset" motion="static" />
+      <SkeletonLine className="h-4 w-4" tone="inset" motion="static" />
     </div>
   );
 }

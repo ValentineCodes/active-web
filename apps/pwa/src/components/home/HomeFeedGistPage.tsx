@@ -92,7 +92,7 @@ export function HomeFeedGistPage({
 
   const openGist = () => {
     seedBrowseGistFromFeed(queryClient, gist, browsePosition);
-    router.push(gistDetailHref(gist.gist_id, browsePosition));
+    router.push(gistDetailHref(gist.gist_id, browsePosition), { state: { gistFeedPreview: gist } });
   };
 
   const postcardRow = useHomeFeedPostcardRowLayout();

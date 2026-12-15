@@ -9,7 +9,7 @@ import {
 } from '@/components/home/HomeFeedChromeContext';
 import { Avatar } from '@/components/ui/Avatar';
 import { HomeFeedFilterIconButton } from '@/components/home/HomeFeedFilterIconButton';
-import { SkeletonBlock } from '@/components/ui/Skeleton';
+import { SkeletonCircle, SkeletonLine } from '@/components/ui/Skeleton';
 import { type MyAttendance } from '@/features/attendance/api';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -75,7 +75,7 @@ export function HomeFeedHeader({
             <Avatar size="sm" path={null} name={null} />
           </Link>
         ) : loading ? (
-          <SkeletonBlock className="h-10 w-10 rounded-full" />
+          <SkeletonCircle className="h-10 w-10" />
         ) : (
           <Link
             href="/profile"
@@ -97,7 +97,7 @@ export function HomeFeedHeader({
             {formatMoney(walletAvailable, walletCurrency)}
           </Link>
         ) : null}
-        {!guest && loading ? <SkeletonBlock className="h-7 w-20 rounded-md" /> : null}
+        {!guest && loading ? <SkeletonLine className="h-7 w-20" /> : null}
       </div>
 
       <div className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center">

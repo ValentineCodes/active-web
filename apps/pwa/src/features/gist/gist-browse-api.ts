@@ -2,7 +2,11 @@
 
 import { keepPreviousData, useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query';
 
-import { gistDetailFromBrowseRow, type GistDetail } from '@/features/gist/gist-detail';
+import {
+  gistDetailFromBrowseRow,
+  gistDetailPreviewFromFeed,
+  type GistDetail,
+} from '@/features/gist/gist-detail';
 import type { GistPostFeel } from '@/features/gist/gist-post-feel';
 import type { PublicGist } from '@/features/gist/gist-public';
 import { HOME_BROWSE_PAGE_SIZE } from '@/features/requests/browse-api';
@@ -176,12 +180,10 @@ export function seedBrowseGistFromFeed(
   gist: PublicGist,
   position: Position | null,
 ) {
+  const partial = gistDetailPreviewFromFeed(gist);
+  client.setQueryData(queryKeys.browseGistReference(gist.gist_id), partial);
   if (!position) return;
   const latitude = roundCoordinate(position.latitude);
   const longitude = roundCoordinate(position.longitude);
-  const partial: GistDetail = {
-    ...gist,
-    body: { type: 'doc', content: [] },
-  };
   client.setQueryData(queryKeys.browseGist(gist.gist_id, latitude, longitude), partial);
 }

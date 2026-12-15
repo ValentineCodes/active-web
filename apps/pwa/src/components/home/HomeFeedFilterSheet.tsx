@@ -20,6 +20,7 @@ import { VaulSheet } from '@/components/ui/VaulSheet';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { zIndex } from '@/design-system/layout';
 import {
+  homeFeedShowsOnlyGists,
   type HomeFeedFilterState,
   type HomeFeedSortMode,
 } from '@/features/home/home-feed-filter';
@@ -93,6 +94,12 @@ export function HomeFeedFilterSheet({ open, filter, onClose, onApply }: Props) {
     return serviceTags.filter((tag) => tag.name.toLowerCase().includes(query));
   }, [serviceSearchQuery, serviceTags]);
 
+  const onlyGists = homeFeedShowsOnlyGists(draft);
+
+  useEffect(() => {
+    if (onlyGists && openMenu === 'services') setOpenMenu(null);
+  }, [onlyGists, openMenu]);
+
   const patch = (partial: Partial<HomeFeedFilterState>) => setDraft((prev) => ({ ...prev, ...partial }));
 
   const toggleService = (tag: RequestTag) => {
@@ -151,7 +158,7 @@ export function HomeFeedFilterSheet({ open, filter, onClose, onApply }: Props) {
             label="Requests"
             checked={draft.showRequests}
             onChange={(showRequests) => {
-              if (!showRequests && !draft.showProjects) return;
+              if (!showRequests && !draft.showProjects && !draft.showGists) return;
               patch({ showRequests });
             }}
           />
@@ -159,13 +166,27 @@ export function HomeFeedFilterSheet({ open, filter, onClose, onApply }: Props) {
             label="Projects"
             checked={draft.showProjects}
             onChange={(showProjects) => {
-              if (!showProjects && !draft.showRequests) return;
+              if (!showProjects && !draft.showRequests && !draft.showGists) return;
               patch({ showProjects });
+            }}
+          />
+          <ShowTypeCheckbox
+            label="Gists"
+            checked={draft.showGists}
+            onChange={(showGists) => {
+              if (!showGists && !draft.showRequests && !draft.showProjects) return;
+              patch({
+                showGists,
+                ...(showGists && !draft.showRequests && !draft.showProjects
+                  ? { selectedServices: [] }
+                  : {}),
+              });
             }}
           />
         </div>
       </section>
 
+      {!onlyGists ? (
       <HomeFeedFilterSelect
         label="Services"
         valueLabel={servicesSummary(draft.selectedServices)}
@@ -218,11 +239,15 @@ export function HomeFeedFilterSheet({ open, filter, onClose, onApply }: Props) {
           </ul>
         )}
       </HomeFeedFilterSelect>
+      ) : null}
 
       <button
         type="button"
         className="mt-4 block w-full py-1 text-center text-base font-semibold text-active active:opacity-80"
-        onClick={() => onApply(draft)}
+        onClick={() => {
+          const next = onlyGists ? { ...draft, selectedServices: [] } : draft;
+          onApply(next);
+        }}
       >
         Apply filters
       </button>

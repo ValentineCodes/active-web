@@ -8,6 +8,12 @@ import { GistDocumentView } from '@/features/gist/GistDocumentView';
 import { proximityLabelForGist } from '@/features/gist/gist-public';
 import { useBrowseGist, useBrowseGistAtReference } from '@/features/gist/gist-browse-api';
 import {
+  GistDetailBodySkeleton,
+  GistDetailPageSkeleton,
+} from '@/components/gist/GistDetailPageSkeleton';
+import { isGistDetailBodyLoadingPlaceholder } from '@/features/gist/gist-detail';
+import { showQuerySkeleton } from '@/lib/query/show-skeleton';
+import {
   PersonProfileSheet,
   type PersonProfilePreview,
 } from '@/components/profile/PersonProfileSheet';
@@ -37,12 +43,14 @@ function GistDetailBody({
   gist,
   locationLabel,
   postedLabel,
+  bodyLoading,
   onAuthorPress,
   onShare,
 }: {
   gist: GistDetail;
   locationLabel: string;
   postedLabel: string | null;
+  bodyLoading: boolean;
   onAuthorPress: () => void;
   onShare: () => void;
 }) {
@@ -82,12 +90,18 @@ function GistDetailBody({
           </button>
         </header>
 
-        <GistDocumentView
-          title={gist.title}
-          body={gist.body}
-          showTitle={false}
-          className="px-5 pb-4"
-        />
+        {bodyLoading ? (
+          <GistDetailBodySkeleton
+            showMediaPlaceholder={Boolean(gist.attachment_path || gist.video_path)}
+          />
+        ) : (
+          <GistDocumentView
+            title={gist.title}
+            body={gist.body}
+            showTitle={false}
+            className="px-5 pb-4"
+          />
+        )}
       </div>
 
       <GistDetailSocialBar onLike={onLike} onComment={onComment} onShare={onShare} />
@@ -100,12 +114,14 @@ function GistDetailLoaded({
   isOwnGist,
   locationLabel,
   postedLabel,
+  bodyLoading,
   onAuthorPress,
 }: {
   gist: GistDetail;
   isOwnGist: boolean;
   locationLabel: string;
   postedLabel: string | null;
+  bodyLoading: boolean;
   onAuthorPress: () => void;
 }) {
   const router = useRouter();
@@ -148,6 +164,7 @@ function GistDetailLoaded({
         gist={gist}
         locationLabel={locationLabel}
         postedLabel={postedLabel}
+        bodyLoading={bodyLoading}
         onAuthorPress={onAuthorPress}
         onShare={() => postOverflow.share()}
       />
@@ -187,6 +204,8 @@ export function GistDetailPage() {
 
   const gistQuery = browsePosition !== null ? positioned : reference;
   const gist = gistQuery.data;
+  const showFullSkeleton = showQuerySkeleton(gistQuery);
+  const bodyLoading = Boolean(gist && isGistDetailBodyLoadingPlaceholder(gist.body));
   const isOwnGist = viewerUserId != null && gist?.author_id === viewerUserId;
   const postedLabel = gist?.posted_at ? formatAgo(gist.posted_at) : null;
   const locationLabel =
@@ -198,13 +217,11 @@ export function GistDetailPage() {
 
   return (
     <Screen className="flex min-h-[100dvh] flex-col bg-canvas">
-      {gistQuery.isPending || gistQuery.isError || !gist ? (
+      {showFullSkeleton || gistQuery.isError || !gist ? (
         <RequestFlowHeader title="Gist" onBack={() => router.back()} />
       ) : null}
-      {gistQuery.isPending ? (
-        <div className="flex flex-1 items-center justify-center p-8 text-sm text-muted">
-          Loading…
-        </div>
+      {showFullSkeleton ? (
+        <GistDetailPageSkeleton />
       ) : gistQuery.isError ? (
         <InlineError
           message={
@@ -220,6 +237,7 @@ export function GistDetailPage() {
           isOwnGist={isOwnGist}
           locationLabel={locationLabel}
           postedLabel={postedLabel}
+          bodyLoading={bodyLoading}
           onAuthorPress={() => setProfilePreview(personFromGist(gist))}
         />
       )}

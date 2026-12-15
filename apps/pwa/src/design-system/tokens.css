@@ -109,6 +109,18 @@
   --resolved-border: rgb(var(--token-hairline));
   --resolved-input: rgb(var(--token-hairline));
   --resolved-ring: rgb(var(--token-brand));
+  --resolved-skeleton-base: color-mix(in srgb, var(--resolved-ink) 12%, var(--resolved-canvas) 88%);
+  --resolved-skeleton-highlight: color-mix(
+    in srgb,
+    var(--resolved-canvas) 76%,
+    var(--resolved-skeleton-base) 24%
+  );
+  --resolved-skeleton-inset-base: color-mix(in srgb, var(--resolved-ink) 10%, var(--resolved-surface) 90%);
+  --resolved-skeleton-inset-highlight: color-mix(
+    in srgb,
+    var(--resolved-elevated) 72%,
+    var(--resolved-skeleton-inset-base) 28%
+  );
 }
 
 .dark {
@@ -172,4 +184,8 @@
   --border: var(--token-hairline);
   --input: var(--token-hairline);
   --ring: var(--token-brand);
+  --resolved-skeleton-base: rgb(var(--token-elevated));
+  --resolved-skeleton-highlight: rgb(var(--token-ink) / 0.14);
+  --resolved-skeleton-inset-base: rgb(var(--token-surface));
+  --resolved-skeleton-inset-highlight: rgb(var(--token-ink) / 0.1);
 }

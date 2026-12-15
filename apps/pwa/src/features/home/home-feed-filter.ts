@@ -6,6 +6,7 @@ export type HomeFeedFilterState = {
   sort: HomeFeedSortMode;
   showRequests: boolean;
   showProjects: boolean;
+  showGists: boolean;
   selectedServices: RequestTag[];
 };
 
@@ -13,8 +14,25 @@ export const DEFAULT_HOME_FEED_FILTER: HomeFeedFilterState = {
   sort: 'latest',
   showRequests: true,
   showProjects: true,
+  showGists: true,
   selectedServices: [],
 };
+
+export function homeFeedShowsOnlyGists(filter: HomeFeedFilterState): boolean {
+  return filter.showGists && !filter.showRequests && !filter.showProjects;
+}
+
+/** Stable key for home browse queries and filter-transition UI. */
+export function homeFeedFilterQueryKey(filter: HomeFeedFilterState): string {
+  const serviceIds = [...filter.selectedServices].map((tag) => tag.id).sort().join(',');
+  return [
+    filter.sort,
+    filter.showRequests ? '1' : '0',
+    filter.showProjects ? '1' : '0',
+    filter.showGists ? '1' : '0',
+    serviceIds,
+  ].join('|');
+}
 
 export function parsePersistedHomeFeedFilter(value: unknown): HomeFeedFilterState | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -23,6 +41,7 @@ export function parsePersistedHomeFeedFilter(value: unknown): HomeFeedFilterStat
   if (typeof record.showRequests !== 'boolean' || typeof record.showProjects !== 'boolean') {
     return null;
   }
+  const showGists = typeof record.showGists === 'boolean' ? record.showGists : true;
   if (!Array.isArray(record.selectedServices)) return null;
 
   const selectedServices: RequestTag[] = [];
@@ -50,6 +69,7 @@ export function parsePersistedHomeFeedFilter(value: unknown): HomeFeedFilterStat
     sort: record.sort,
     showRequests: record.showRequests,
     showProjects: record.showProjects,
+    showGists,
     selectedServices,
   };
 }
@@ -59,6 +79,7 @@ export function homeFeedFilterIsDefault(filter: HomeFeedFilterState): boolean {
     filter.sort === DEFAULT_HOME_FEED_FILTER.sort &&
     filter.showRequests === DEFAULT_HOME_FEED_FILTER.showRequests &&
     filter.showProjects === DEFAULT_HOME_FEED_FILTER.showProjects &&
+    filter.showGists === DEFAULT_HOME_FEED_FILTER.showGists &&
     filter.selectedServices.length === 0
   );
 }

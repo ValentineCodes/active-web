@@ -98,6 +98,15 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
   const scrollReady = listReady && visibleRows.length > 0;
   const onPersistScroll = useElementScrollRestoration('screen:home-feed', scrollRef, scrollReady);
 
+  useEffect(() => {
+    if (!feed.filterTransitioning) return;
+    setActiveIndex(0);
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [feed.filterTransitioning]);
+
+  const showFeedSkeleton =
+    feed.filterTransitioning || (feed.loading && visibleRows.length === 0);
+
   const onScroll = useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
       onPersistScroll(event);
@@ -138,11 +147,11 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
             action={{ label: 'Enable location', onPress: () => void feed.sortByNearest() }}
           />
         </div>
-      ) : feed.loading && feed.rows.length === 0 ? (
+      ) : showFeedSkeleton ? (
         listReady ? (
           <HomeFeedRequestPageSkeleton pageHeight={pageHeight} />
         ) : null
-      ) : !feed.loading && visibleRows.length === 0 ? (
+      ) : !feed.loading && !feed.filterTransitioning && visibleRows.length === 0 ? (
         <FeedEmptyBody className="min-h-0 flex-1" />
       ) : listReady ? (
         <div
