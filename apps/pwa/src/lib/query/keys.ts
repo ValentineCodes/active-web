@@ -49,6 +49,7 @@ export const queryKeys = {
   project: (projectId: string) => ['project', projectId] as const,
   guestProject: (projectId: string) => ['guest-project', projectId] as const,
   myCreatedProjects: ['my-created-projects'] as const,
+  myGists: ['my-gists'] as const,
   myProjectAssignments: ['my-project-assignments'] as const,
   myProjectResponse: (projectId: string) => ['my-project-response', projectId] as const,
   workerProjectPreHandshakeConversation: (projectId: string) =>

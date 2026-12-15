@@ -183,6 +183,7 @@ function GistDetailLoaded({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenGistsAll }),
         queryClient.invalidateQueries({ queryKey: queryKeys.browseNearbyGistsAll }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.myGists }),
       ]);
       toast.success('Gist deleted.');
       router.replace('/home');

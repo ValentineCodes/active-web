@@ -32,7 +32,14 @@ import { ionIcons } from '@/components/ui/ion-icons';
 import { useColors } from '@/theme/ThemeProvider';
 
 function profileTabFromParam(value: string | null): ProfileHubTab {
-  if (value === 'responses' || value === 'projects' || value === 'requests') return value;
+  if (
+    value === 'responses' ||
+    value === 'projects' ||
+    value === 'gists' ||
+    value === 'requests'
+  ) {
+    return value;
+  }
   return 'requests';
 }
 

@@ -2,12 +2,13 @@
 
 import { cn } from '@/lib/cn';
 
-export type ProfileHubTab = 'requests' | 'responses' | 'projects';
+export type ProfileHubTab = 'requests' | 'responses' | 'projects' | 'gists';
 
 const TABS: { id: ProfileHubTab; label: string }[] = [
   { id: 'requests', label: 'Requests' },
   { id: 'responses', label: 'Responses' },
   { id: 'projects', label: 'Projects' },
+  { id: 'gists', label: 'Gists' },
 ];
 
 export function ProfileStickyTabs({

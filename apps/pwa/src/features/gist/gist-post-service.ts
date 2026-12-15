@@ -259,6 +259,7 @@ export async function postGistWithLocation({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenGistsAll }),
       queryClient.invalidateQueries({ queryKey: queryKeys.browseNearbyGistsAll }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.myGists }),
     ]);
     releaseAllGistLocalMedia();
     toast.success('Gist posted.');

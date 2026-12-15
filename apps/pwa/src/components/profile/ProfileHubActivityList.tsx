@@ -31,7 +31,10 @@ import {
   requestNavigationPath,
 } from '@/features/requests/activity-list';
 import { projectAssignmentStatusBadge } from '@/features/projects/project-assignment-presentation';
+import type { GistPostFeel } from '@/features/gist/gist-post-feel';
+import { useMyGists } from '@/features/gist/gist-profile-api';
 import { useMyCreatedProjects, useMyProjectAssignments } from '@/features/projects/project-api';
+import { ProfileGistCard } from '@/components/profile/ProfileGistCard';
 import {
   myCreatedProjectContributorCountLine,
   projectDetailBadge,
@@ -67,6 +70,7 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
 
   const activity = useActivityFeed();
   const projects = useMyCreatedProjects();
+  const myGists = useMyGists({ enabled: activeTab === 'gists' });
   const projectAssignments = useMyProjectAssignments({
     enabled: activeTab === 'responses',
   });
@@ -95,6 +99,7 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
   );
 
   const projectRows = useMemo(() => projects.data ?? [], [projects.data]);
+  const gistRows = useMemo(() => myGists.data ?? [], [myGists.data]);
 
   const requestPage = useClientPagination(
     filteredRequests,
@@ -110,6 +115,11 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
     projectRows,
     PAGE_SIZE,
     `projects:${projectRows.length}`,
+  );
+  const gistPage = useClientPagination(
+    gistRows,
+    PAGE_SIZE,
+    `gists:${gistRows.length}`,
   );
 
   const tabState = useMemo(() => {
@@ -135,6 +145,17 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
         itemCount: responsePage.visibleItems.length,
       };
     }
+    if (activeTab === 'gists') {
+      return {
+        hasMore: gistPage.hasMore,
+        loadMore: gistPage.loadMore,
+        isLoading: myGists.isPending,
+        isError: myGists.isError,
+        showRequestFilter: false,
+        showResponseFilter: false,
+        itemCount: gistPage.visibleItems.length,
+      };
+    }
     return {
       hasMore: projectPage.hasMore,
       loadMore: projectPage.loadMore,
@@ -148,6 +169,9 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
     activeTab,
     activity.isError,
     activity.isLoading,
+    gistPage,
+    myGists.isError,
+    myGists.isPending,
     projectPage,
     projects.isError,
     projects.isPending,
@@ -195,6 +219,20 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
   );
 
   const emptyContent = useMemo(() => {
+    if (activeTab === 'gists') {
+      if (isError) {
+        return <InlineError error={myGists.error} onRetry={() => void myGists.refetch()} />;
+      }
+      return (
+        <EmptyState
+          layout="list"
+          icon="chatbubble-outline"
+          title="No gists yet"
+          message="Share what's happening nearby — your posts will show up here."
+          action={{ label: 'Write a gist', onPress: () => router.push('/gist/new') }}
+        />
+      );
+    }
     if (activeTab === 'projects') {
       if (isError) {
         return <InlineError error={projects.error} onRetry={() => void projects.refetch()} />;
@@ -265,6 +303,8 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
     activity.myResponses.length,
     activity.refetchAll,
     isError,
+    myGists.error,
+    myGists.refetch,
     projects.error,
     projects.refetch,
     router,
@@ -301,6 +341,19 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
               requestId: request.request_id,
               requestStatus: request.status,
             })}
+          />
+        ))}
+      </div>
+    ) : activeTab === 'gists' ? (
+      <div className="flex flex-col gap-3">
+        {gistPage.visibleItems.map((row) => (
+          <ProfileGistCard
+            key={row.gist_id}
+            title={row.title}
+            summary={row.summary}
+            feel={row.feel as GistPostFeel}
+            postedAt={row.created_at}
+            to={`/gist/${row.gist_id}`}
           />
         ))}
       </div>
@@ -391,11 +444,13 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
           <ActivityCardListSkeleton
             count={4}
             variant={
-              activeTab === 'projects'
-                ? 'project'
-                : activeTab === 'responses'
-                  ? 'response'
-                  : 'request'
+              activeTab === 'gists'
+                ? 'gist'
+                : activeTab === 'projects'
+                  ? 'project'
+                  : activeTab === 'responses'
+                    ? 'response'
+                    : 'request'
             }
           />
         ) : itemCount === 0 ? (

@@ -76,7 +76,7 @@ export function CrownSummarySkeletonBlock() {
   );
 }
 
-export type ActivityTabCardSkeletonVariant = 'request' | 'response' | 'project';
+export type ActivityTabCardSkeletonVariant = 'request' | 'response' | 'project' | 'gist';
 
 export function ActivityCardListSkeleton({
   count = 4,
@@ -130,6 +130,20 @@ function ActivityTabCardSkeleton({ variant }: { variant: ActivityTabCardSkeleton
         <div className="flex flex-row items-end justify-between gap-3">
           <SkeletonLine tone="inset" className="h-4 flex-1" />
           <SkeletonLine tone="inset" className="h-5 w-20 shrink-0" />
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === 'gist') {
+    return (
+      <div className={cn(shell, 'flex-row gap-3')}>
+        <SkeletonBlock tone="inset" className="size-12 shrink-0 rounded-2xl" />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <SkeletonLine tone="inset" className="h-6 w-full" />
+          <SkeletonLine tone="inset" className="h-4 w-5/6" />
+          <SkeletonLine tone="inset" className="h-4 w-2/3" />
+          <SkeletonLine tone="inset" className="h-3 w-16" />
         </div>
       </div>
     );

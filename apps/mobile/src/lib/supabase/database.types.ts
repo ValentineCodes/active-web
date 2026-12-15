@@ -6399,6 +6399,16 @@ export type Database = {
           title: string
         }[]
       }
+      list_my_gists: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          created_at: string
+          feel: Database["public"]["Enums"]["gist_post_feel"]
+          gist_id: string
+          summary: string
+          title: string
+        }[]
+      }
       list_my_project_assignments: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: {
