@@ -41,14 +41,6 @@ export function ProfileHubSkeleton() {
           <SkeletonBlock className="mt-1 h-12 w-full max-w-xs rounded-2xl" />
         </div>
       </div>
-      <div className="px-5">
-        <CrownSummarySkeletonBlock />
-      </div>
-      <div className="mx-5 flex w-auto flex-row gap-2 rounded-3xl bg-elevated px-2 py-4">
-        <ProfileStatSkeletonCell />
-        <ProfileStatSkeletonCell />
-        <ProfileStatSkeletonCell />
-      </div>
       <div className="mx-auto flex max-w-xs flex-row flex-wrap justify-center gap-2">
         <SkeletonBlock className="h-8 w-20 rounded-full" />
         <SkeletonBlock className="h-8 w-24 rounded-full" />
@@ -65,15 +57,6 @@ export function ProfileHubSkeleton() {
         <SkeletonLine className="h-4 w-16" />
       </div>
       <ActivityCardListSkeleton count={3} />
-    </div>
-  );
-}
-
-function ProfileStatSkeletonCell() {
-  return (
-    <div className="flex flex-1 flex-col items-center gap-1">
-      <SkeletonLine className="h-6 w-8" />
-      <SkeletonLine className="h-3 w-16" />
     </div>
   );
 }
@@ -378,6 +361,30 @@ export function WizardScreenSkeleton() {
       <SkeletonBlock className="h-56 w-full rounded-2xl" />
       <FormFieldsSkeleton rows={3} />
       <SkeletonBlock className="h-12 w-full rounded-xl" />
+    </div>
+  );
+}
+
+export function AnalyticsPageSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-hidden>
+      <div className="flex shrink-0 flex-col gap-2">
+        <SkeletonLine className="h-5 w-16" />
+        <div className="flex flex-row items-center gap-2 overflow-hidden">
+          {Array.from({ length: 4 }, (_, index) => (
+            <SkeletonBlock key={index} className="h-9 w-20 shrink-0 rounded-full" />
+          ))}
+        </div>
+      </div>
+      <SkeletonBlock className="h-40 w-full rounded-3xl" />
+      <SkeletonBlock className="h-36 w-full rounded-2xl" />
+      <div className="grid grid-cols-2 gap-3">
+        {Array.from({ length: 4 }, (_, index) => (
+          <SkeletonBlock key={index} className="h-20 rounded-2xl" />
+        ))}
+      </div>
+      <CrownSummarySkeletonBlock />
+      <ActivityCardListSkeleton count={3} />
     </div>
   );
 }

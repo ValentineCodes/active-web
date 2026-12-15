@@ -5743,52 +5743,29 @@ export type Database = {
         }
         Returns: string
       }
-      create_project:
-        | {
-            Args: {
-              p_attachment_path?: string
-              p_budget_total_major?: number
-              p_description?: string
-              p_funding_deadline_local_date?: string
-              p_funding_deadline_local_time?: string
-              p_funding_timezone?: string
-              p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
-              p_latitude?: number
-              p_location_label?: string
-              p_longitude?: number
-              p_min_contribution_major?: number
-              p_min_funding_target_major?: number
-              p_tag_ids?: string[]
-              p_title: string
-              p_video_duration_ms?: number
-              p_video_path?: string
-              p_video_poster_path?: string
-            }
-            Returns: string
-          }
-        | {
-            Args: {
-              p_attachment_path?: string
-              p_budget_total_major?: number
-              p_description?: string
-              p_funding_deadline_local_date?: string
-              p_funding_deadline_local_time?: string
-              p_funding_timezone?: string
-              p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
-              p_latitude?: number
-              p_location_label?: string
-              p_longitude?: number
-              p_min_contribution_major?: number
-              p_min_funding_target_major?: number
-              p_source_project_id?: string
-              p_tag_ids?: string[]
-              p_title: string
-              p_video_duration_ms?: number
-              p_video_path?: string
-              p_video_poster_path?: string
-            }
-            Returns: string
-          }
+      create_project: {
+        Args: {
+          p_attachment_path?: string
+          p_budget_total_major?: number
+          p_description?: string
+          p_funding_deadline_local_date?: string
+          p_funding_deadline_local_time?: string
+          p_funding_timezone?: string
+          p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
+          p_latitude?: number
+          p_location_label?: string
+          p_longitude?: number
+          p_min_contribution_major?: number
+          p_min_funding_target_major?: number
+          p_source_project_id?: string
+          p_tag_ids?: string[]
+          p_title: string
+          p_video_duration_ms?: number
+          p_video_path?: string
+          p_video_poster_path?: string
+        }
+        Returns: string
+      }
       create_project_assignment: {
         Args: {
           p_compensation_major: number
@@ -6067,6 +6044,10 @@ export type Database = {
         }[]
       }
       get_my_identity_status: { Args: never; Returns: Json }
+      get_my_personal_analytics: {
+        Args: { p_period_end: string; p_period_start: string }
+        Returns: Json
+      }
       get_my_project_response: {
         Args: { p_project_id: string }
         Returns: {
@@ -6431,7 +6412,12 @@ export type Database = {
         }[]
       }
       list_my_reputation_history: {
-        Args: { p_limit?: number; p_offset?: number }
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_period_end?: string
+          p_period_start?: string
+        }
         Returns: {
           created_at: string
           delta_main: number

@@ -55,6 +55,7 @@ import { WalletWithdrawResultPage } from '@/views/wallet/WalletWithdrawResultPag
 import { WalletWithdrawReviewPage } from '@/views/wallet/WalletWithdrawReviewPage';
 import { WalletWithdrawalDetailPage } from '@/views/wallet/WalletWithdrawalDetailPage';
 import { WalletTransactionPage } from '@/views/wallet/WalletTransactionPage';
+import { AnalyticsPage } from '@/views/AnalyticsPage';
 
 function SessionHydrationShell() {
   return (
@@ -196,6 +197,7 @@ export function AppRoutes() {
             <Route path="/gist/new" element={<GistNewPage />} />
             <Route path="/engagement/:id" element={<EngagementPage />} />
             <Route path="/rate/:id" element={<RatePage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/wallet" element={<WalletPage />} />
             <Route path="/wallet/history" element={<WalletHistoryPage />} />
             <Route path="/wallet/transaction/:id" element={<WalletTransactionPage />} />

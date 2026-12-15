@@ -17,6 +17,7 @@ const PROTECTED_PREFIXES = [
   '/gist/new',
   '/engagement',
   '/wallet',
+  '/analytics',
   '/onboarding',
   '/activity',
 ] as const;

@@ -1,12 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import Link from '@/components/AppLink';
 import { ProfileCatalogueRail } from '@/components/profile/ProfileCatalogueRail';
 import { ProfileTagInterestsLine } from '@/components/profile/ProfileTagInterestsLine';
-import { CrownSummary } from '@/components/profile/CrownSummary';
 import { ProfileHubActivityList } from '@/components/profile/ProfileHubActivityList';
 import { ProfileStickyTabs, type ProfileHubTab } from '@/components/profile/ProfileStickyTabs';
 import { IdentityVerifiedBadge } from '@/components/profile/IdentityVerifiedBadge';
@@ -24,9 +23,6 @@ import { hasProviderCommitments, useAttendance } from '@/features/attendance/api
 import { useMyIdentityStatus } from '@/features/identity/api';
 import { useNotificationTagInterests } from '@/features/notifications/tag-interests';
 import { useMyProfile } from '@/features/profile/api';
-import { useMyReputation } from '@/features/profile/reputation-api';
-import { useMyCreatedProjects } from '@/features/projects/project-api';
-import { useMyRequests } from '@/features/requests/requester-api';
 import { formatPhoneDisplay } from '@/lib/format';
 import { toast } from 'sonner';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
@@ -40,15 +36,6 @@ function profileTabFromParam(value: string | null): ProfileHubTab {
   return 'requests';
 }
 
-function ProfileStat({ value, label }: { value: number; label: string }) {
-  return (
-    <div className="flex flex-1 flex-col items-center gap-0.5">
-      <p className="text-xl font-bold text-ink">{value}</p>
-      <p className="text-xs font-medium text-muted">{label}</p>
-    </div>
-  );
-}
-
 export function ProfilePage() {
   const router = useRouter();
   const colors = useColors();
@@ -59,9 +46,6 @@ export function ProfilePage() {
   const profile = useMyProfile();
   const identityStatus = useMyIdentityStatus();
   const attendance = useAttendance();
-  const myRequests = useMyRequests();
-  const myCreatedProjects = useMyCreatedProjects();
-  const reputation = useMyReputation();
   const tagInterests = useNotificationTagInterests();
 
   const tabParam = searchParams.get('tab');
@@ -83,20 +67,6 @@ export function ProfilePage() {
     [setSearchParams],
   );
 
-  const stats = useMemo(() => {
-    const data = profile.data;
-    if (!data) return null;
-    const completed = (data.jobs_completed ?? 0) + (data.requests_completed ?? 0);
-    const activeRequests =
-      myRequests.data?.filter((request) =>
-        ['posted', 'searching', 'accepted', 'in_progress', 'completion_pending'].includes(
-          request.status,
-        ),
-      ).length ?? 0;
-    const projectCount = myCreatedProjects.data?.length ?? 0;
-    return { data, completed, activeRequests, projectCount };
-  }, [myRequests.data, myCreatedProjects.data, profile.data]);
-
   const headerActions = <ProfilePageHeaderActions />;
 
   if (showQuerySkeleton(profile)) {
@@ -108,7 +78,8 @@ export function ProfilePage() {
     );
   }
 
-  if (!stats) {
+  const data = profile.data;
+  if (!data) {
     return (
       <Screen className="bg-canvas">
         <Header title="Profile" onBack={() => router.back()} right={headerActions} />
@@ -121,11 +92,7 @@ export function ProfilePage() {
     );
   }
 
-  const { data, completed, activeRequests, projectCount } = stats;
   const hasCommitments = hasProviderCommitments(attendance.data);
-  const crownTier = reputation.data?.crown_tier ?? 'none';
-  const crownPoints = reputation.data?.points_main ?? 0;
-  const crownShield = reputation.data?.shield_remaining ?? 0;
 
   const profileListHeader = (
     <div className="flex flex-col gap-4 pb-2">
@@ -178,26 +145,6 @@ export function ProfilePage() {
               <span className="text-sm font-medium text-muted">{formatPhoneDisplay(data.phone)}</span>
             </button>
           ) : null}
-        </div>
-
-        <CrownSummary
-          tier={crownTier}
-          points={crownPoints}
-          shield={crownShield}
-          nextTier={reputation.data?.next_tier ?? null}
-          pointsToNext={reputation.data?.points_to_next_tier ?? null}
-          loading={reputation.isPending}
-        />
-
-        <div
-          aria-label="Your activity"
-          className="flex w-full flex-row rounded-3xl border border-hairline bg-elevated px-2 py-4"
-        >
-          <ProfileStat value={activeRequests} label="Requests" />
-          <div className="w-px self-stretch bg-hairline" aria-hidden />
-          <ProfileStat value={projectCount} label="Projects" />
-          <div className="w-px self-stretch bg-hairline" aria-hidden />
-          <ProfileStat value={completed} label="Completed" />
         </div>
       </div>
 

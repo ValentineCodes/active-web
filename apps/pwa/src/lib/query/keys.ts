@@ -97,4 +97,6 @@ export const queryKeys = {
   withdrawalPolicy: ['withdrawal-policy'] as const,
   myEntitlements: ['my-entitlements'] as const,
   myReputation: ['my-reputation'] as const,
+  myReputationHistory: (periodKey: string | 'all') => ['my-reputation-history', periodKey] as const,
+  myAnalytics: (periodKey: string) => ['my-analytics', periodKey] as const,
 };

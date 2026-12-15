@@ -46,6 +46,11 @@ export function ProfilePageHeaderActions() {
         onPress: () => router.push('/wallet'),
       },
       {
+        label: 'Analytics',
+        icon: 'pulse-outline',
+        onPress: () => router.push('/analytics'),
+      },
+      {
         label: 'Settings',
         icon: 'settings-outline',
         onPress: () => router.push('/settings'),
