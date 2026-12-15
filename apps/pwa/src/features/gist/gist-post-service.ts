@@ -22,7 +22,10 @@ import {
 } from '@/features/requests/request-post-video';
 import type { Position } from '@/lib/geolocation';
 import { queryKeys } from '@/lib/query/keys';
+import { gistPhotoBatchProgressPercent } from '@/features/gist/gist-photo-upload-progress';
 import { toast } from 'sonner';
+
+const GIST_PHOTO_UPLOAD_LABEL = 'Uploading photos';
 
 type UploadCallbacks = {
   setPostSubmitOverlay: Dispatch<SetStateAction<PostSubmitOverlayModel>>;
@@ -102,7 +105,17 @@ export async function postGistWithLocation({
 
   try {
     let photoIndex = 0;
+    let photoUploadTotal = 0;
     let videoUploaded = false;
+
+    for (const block of blocks) {
+      if (block.type !== 'gistImage' || !isRecord(block.attrs)) continue;
+      const previewUri = gistLocalMediaPreview(
+        typeof block.attrs.localMediaId === 'string' ? block.attrs.localMediaId : null,
+        typeof block.attrs.localPreviewUri === 'string' ? block.attrs.localPreviewUri : null,
+      );
+      if (previewUri?.startsWith('blob:')) photoUploadTotal += 1;
+    }
 
     for (const block of blocks) {
       if (!isRecord(block) || !isRecord(block.attrs)) continue;
@@ -118,14 +131,24 @@ export async function postGistWithLocation({
         setPostSubmitOverlay({
           open: true,
           phase: 'photo',
-          progressPercent: null,
-          label: photoIndex > 1 ? `Uploading photo ${photoIndex}…` : 'Uploading photo…',
+          progressPercent: gistPhotoBatchProgressPercent(photoIndex, photoUploadTotal, null),
+          label: GIST_PHOTO_UPLOAD_LABEL,
         });
 
         const asset: RequestPhotoAsset = { uri: previewUri };
         const storagePath = await uploadRequestPhoto(userId, asset, (percent) => {
           setPostSubmitOverlay((prev) =>
-            prev.open && prev.phase === 'photo' ? { ...prev, progressPercent: percent } : prev,
+            prev.open && prev.phase === 'photo'
+              ? {
+                  ...prev,
+                  label: GIST_PHOTO_UPLOAD_LABEL,
+                  progressPercent: gistPhotoBatchProgressPercent(
+                    photoIndex,
+                    photoUploadTotal,
+                    percent,
+                  ),
+                }
+              : prev,
           );
         });
         block.attrs = {
