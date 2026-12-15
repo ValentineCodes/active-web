@@ -4,29 +4,12 @@ import { type ReactNode } from 'react';
 import { Drawer } from 'vaul';
 import { faHandshake } from '@fortawesome/free-regular-svg-icons';
 
+import { FontAwesomeRegularIcon } from '@/components/ui/FontAwesomeRegularIcon';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useColors } from '@/theme/ThemeProvider';
 
 export type CreateChoice = 'request' | 'project' | 'gist';
-
-function FontAwesomeRegularIcon({
-  path,
-  viewBox,
-  size,
-  color,
-}: {
-  path: string;
-  viewBox: string;
-  size: number;
-  color: string;
-}) {
-  return (
-    <svg aria-hidden viewBox={viewBox} width={size} height={size}>
-      <path fill={color} d={path} />
-    </svg>
-  );
-}
 
 function CreateOptionCard({
   title,
@@ -51,9 +34,6 @@ function CreateOptionCard({
     </button>
   );
 }
-
-const handshakeViewBox = `0 0 ${faHandshake.icon[0]} ${faHandshake.icon[1]}`;
-const handshakePath = faHandshake.icon[4] as string;
 
 export function CreateChoiceSheet({
   open,
@@ -83,12 +63,7 @@ export function CreateChoiceSheet({
                   title="Ask for help"
                   caption="One job, one helper nearby"
                   icon={
-                    <FontAwesomeRegularIcon
-                      viewBox={handshakeViewBox}
-                      path={handshakePath}
-                      size={22}
-                      color={colors.active}
-                    />
+                    <FontAwesomeRegularIcon definition={faHandshake} size={22} color={colors.active} />
                   }
                   onClick={() => onChoose('request')}
                 />

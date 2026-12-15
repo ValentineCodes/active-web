@@ -1,18 +1,23 @@
 'use client';
 
 import { IconButton } from '@/components/ui/IconButton';
+import { OcticonIconButton } from '@/components/ui/OcticonIcon';
+import type { GistViewerReaction } from '@/features/gist/gist-viewer-reaction';
 import { useGistFloatingToolbarBottomPx } from '@/features/gist/gist-floating-toolbar-layout';
 import { cn } from '@/lib/cn';
+import { useColors } from '@/theme/ThemeProvider';
 
 const GIST_DETAIL_SOCIAL_ICON_SIZE = 24;
 
 type Props = {
-  onLike: () => void;
+  reaction: GistViewerReaction | null;
+  onReaction: (reaction: GistViewerReaction) => void;
   onComment: () => void;
   onShare: () => void;
 };
 
-export function GistDetailSocialBar({ onLike, onComment, onShare }: Props) {
+export function GistDetailSocialBar({ reaction, onReaction, onComment, onShare }: Props) {
+  const colors = useColors();
   const bottomOffset = useGistFloatingToolbarBottomPx();
 
   return (
@@ -23,15 +28,24 @@ export function GistDetailSocialBar({ onLike, onComment, onShare }: Props) {
       <div
         className={cn(
           'gist-floating-toolbar-inner pointer-events-auto flex w-fit flex-row items-center gap-6',
-          'rounded-full border border-hairline/40 bg-elevated/90 px-2 py-1',
+          'rounded-full border border-hairline bg-elevated px-2 py-1 shadow-lg',
         )}
       >
-        <IconButton
-          icon="heart-outline"
+        <OcticonIconButton
+          name="thumbsup"
           size={36}
           iconSize={GIST_DETAIL_SOCIAL_ICON_SIZE}
-          accessibilityLabel="Like gist"
-          onClick={onLike}
+          iconColor={reaction === 'like' ? colors.active : colors.ink}
+          accessibilityLabel={reaction === 'like' ? 'Remove like' : 'Like gist'}
+          onClick={() => onReaction('like')}
+        />
+        <OcticonIconButton
+          name="thumbsdown"
+          size={36}
+          iconSize={GIST_DETAIL_SOCIAL_ICON_SIZE}
+          iconColor={reaction === 'dislike' ? colors.danger : colors.ink}
+          accessibilityLabel={reaction === 'dislike' ? 'Remove dislike' : 'Dislike gist'}
+          onClick={() => onReaction('dislike')}
         />
         <IconButton
           icon="chatbubble-outline"

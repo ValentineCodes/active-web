@@ -25,6 +25,8 @@ import { InlineError } from '@/components/ui/StateView';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useOptionalUserId } from '@/features/auth/use-user-id';
+import { useGistViewerReaction } from '@/features/gist/use-gist-viewer-reaction';
+import type { GistViewerReaction } from '@/features/gist/gist-viewer-reaction';
 import {
   usePostOverflowActions,
   type PostOverflowInput,
@@ -55,10 +57,19 @@ function GistDetailBody({
   onShare: () => void;
 }) {
   const colors = useColors();
+  const viewerUserId = useOptionalUserId();
+  const { reaction, toggleReaction } = useGistViewerReaction(gist.gist_id);
 
-  const onLike = useCallback(() => {
-    toast.message('Likes are coming soon.');
-  }, []);
+  const onReaction = useCallback(
+    (pressed: GistViewerReaction) => {
+      if (!viewerUserId) {
+        toast.message('Sign in to react to gists.');
+        return;
+      }
+      toggleReaction(pressed);
+    },
+    [toggleReaction, viewerUserId],
+  );
 
   const onComment = useCallback(() => {
     toast.message('Comments are coming soon.');
@@ -104,7 +115,12 @@ function GistDetailBody({
         )}
       </div>
 
-      <GistDetailSocialBar onLike={onLike} onComment={onComment} onShare={onShare} />
+      <GistDetailSocialBar
+        reaction={reaction}
+        onReaction={onReaction}
+        onComment={onComment}
+        onShare={onShare}
+      />
     </>
   );
 }

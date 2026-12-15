@@ -9,3 +9,19 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+declare module '@primer/octicons' {
+  type OcticonHeight = {
+    toSVG: (options?: { width?: number; height?: number }) => string;
+  };
+
+  const octicons: Record<
+    string,
+    {
+      toSVG: (options?: { width?: number; height?: number }) => string;
+      heights: Record<string, OcticonHeight>;
+    }
+  >;
+
+  export = octicons;
+}
