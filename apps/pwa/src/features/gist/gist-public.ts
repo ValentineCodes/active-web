@@ -22,7 +22,8 @@ export type PublicGist = {
 };
 
 export function proximityLabelForGist(gist: PublicGist, isOwnGist: boolean): string {
-  if (isOwnGist) return 'Your gist';
-  if (gist.distance_m != null) return formatProximityHome(gist.distance_m);
+  if (!isOwnGist && gist.distance_m != null) {
+    return formatProximityHome(gist.distance_m);
+  }
   return formatCoarseLocationLabel(gist.location_label ?? 'Nearby');
 }

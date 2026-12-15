@@ -35,7 +35,7 @@ import { PostOverflowModals } from '@/components/social/PostOverflowModals';
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { gistCommentsHref } from '@/views/GistCommentsPage';
 import { MARKET } from '@/config';
-import { formatAgo, formatCoarseLocationLabel } from '@/lib/format';
+import { formatAgo } from '@/lib/format';
 import { parsePositionParam } from '@/lib/geolocation';
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { useRouteParam } from '@/lib/route-param';
@@ -247,12 +247,7 @@ export function GistDetailPage() {
   const reactionCountsReady = gist?.reactionCountsReady !== false;
   const isOwnGist = viewerUserId != null && gist?.author_id === viewerUserId;
   const postedLabel = gist?.posted_at ? formatAgo(gist.posted_at) : null;
-  const locationLabel =
-    gist && isOwnGist
-      ? proximityLabelForGist(gist, true)
-      : gist?.location_label
-        ? formatCoarseLocationLabel(gist.location_label)
-        : 'Nearby';
+  const locationLabel = gist ? proximityLabelForGist(gist, isOwnGist) : 'Nearby';
 
   return (
     <Screen className="flex min-h-[100dvh] flex-col bg-canvas">

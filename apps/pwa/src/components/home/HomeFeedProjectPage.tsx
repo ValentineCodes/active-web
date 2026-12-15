@@ -53,7 +53,6 @@ type Props = {
 };
 
 function locationLabelForProject(project: PublicProject): string {
-  if (project.viewer_is_creator) return 'Your project';
   return formatCoarseLocationLabel(project.location_label ?? 'Nearby');
 }
 
@@ -118,8 +117,7 @@ export function HomeFeedProjectPage({
     transitionClass: postcardRow.transitionClass,
   };
 
-  const showCreatorProfile = !project.viewer_is_creator;
-  const creatorProfileHeader = showCreatorProfile ? (
+  const creatorProfileHeader = (
     <button
       type="button"
       aria-label={`View ${project.creator_display_name ?? 'creator'} profile`}
@@ -146,7 +144,7 @@ export function HomeFeedProjectPage({
         metaSubClass={metaSubClass}
       />
     </button>
-  ) : null;
+  );
 
   const cardDetails = (
     <ProjectDetails

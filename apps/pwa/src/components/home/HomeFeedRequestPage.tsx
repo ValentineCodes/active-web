@@ -125,7 +125,7 @@ export function HomeFeedRequestPage({
     transitionClass: postcardRow.transitionClass,
   };
 
-  const requesterProfileHeader = !isOwnRequest ? (
+  const requesterProfileHeader = (
     <button
       type="button"
       aria-label={`View ${request.requester_display_name ?? 'requester'} profile`}
@@ -152,7 +152,7 @@ export function HomeFeedRequestPage({
         metaSubClass={metaSubClass}
       />
     </button>
-  ) : null;
+  );
 
   const openRequest = () => {
     if (openDisabled) return;

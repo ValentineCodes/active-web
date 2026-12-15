@@ -104,7 +104,7 @@ export function HomeFeedGistPage({
     transitionClass: postcardRow.transitionClass,
   };
 
-  const authorHeader = !isOwnGist ? (
+  const authorHeader = (
     <button
       type="button"
       aria-label={`View ${gist.author_display_name ?? 'author'} profile`}
@@ -129,7 +129,7 @@ export function HomeFeedGistPage({
         {postedLabel ? <p className={metaSubClass}>{postedLabel}</p> : null}
       </div>
     </button>
-  ) : null;
+  );
 
   const overflowPanel = (
     <FeedPostOverflowPanel
