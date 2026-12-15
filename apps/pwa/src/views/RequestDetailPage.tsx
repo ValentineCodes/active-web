@@ -680,7 +680,7 @@ export function RequestDetailPage() {
                 <RequestResponseCountChip count={pending.length} size="md" />
 
                 {responses.isPending && !responses.data ? (
-                  <ActivityCardListSkeleton count={2} />
+                  <ActivityCardListSkeleton count={2} variant="response" />
                 ) : null}
 
                 {responses.isSuccess &&

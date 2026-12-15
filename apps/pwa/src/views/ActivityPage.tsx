@@ -47,7 +47,11 @@ export function ActivityPage() {
 
         <ActivitySubTabs value={subTab} onChange={setSubTab} />
 
-        {loading ? <ActivityCardListSkeleton count={4} /> : null}
+        {loading ? (
+          <div className="px-5 pt-1">
+            <ActivityCardListSkeleton count={4} variant={subTab === 'responses' ? 'response' : 'request'} />
+          </div>
+        ) : null}
         {error ? (
           <div className="px-5 pt-4">
             <InlineError error={error} onRetry={() => void (subTab === 'requests' ? requests.refetch() : responses.refetch())} />

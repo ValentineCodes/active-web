@@ -195,9 +195,6 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
   );
 
   const emptyContent = useMemo(() => {
-    if (isLoading) {
-      return <ActivityCardListSkeleton count={4} />;
-    }
     if (activeTab === 'projects') {
       if (isError) {
         return <InlineError error={projects.error} onRetry={() => void projects.refetch()} />;
@@ -268,7 +265,6 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
     activity.myResponses.length,
     activity.refetchAll,
     isError,
-    isLoading,
     projects.error,
     projects.refetch,
     router,
@@ -391,8 +387,19 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
       <div className="flex flex-col gap-3">
         {listHeader}
         {listFilter}
-        {itemCount === 0 ? (
-          <div className="flex min-h-[200px] items-center justify-center">{emptyContent}</div>
+        {isLoading ? (
+          <ActivityCardListSkeleton
+            count={4}
+            variant={
+              activeTab === 'projects'
+                ? 'project'
+                : activeTab === 'responses'
+                  ? 'response'
+                  : 'request'
+            }
+          />
+        ) : itemCount === 0 ? (
+          <div className="flex min-h-[200px] w-full items-center justify-center">{emptyContent}</div>
         ) : (
           listBody
         )}

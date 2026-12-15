@@ -1,4 +1,5 @@
 import { SkeletonBlock, SkeletonCircle, SkeletonLine } from '@/components/ui/Skeleton';
+import { cn } from '@/lib/cn';
 
 const SERVICE_LIST_HEIGHT_PX = 168;
 
@@ -56,7 +57,9 @@ export function ProfileHubSkeleton() {
         <SkeletonLine className="h-4 w-16" />
         <SkeletonLine className="h-4 w-16" />
       </div>
-      <ActivityCardListSkeleton count={3} />
+      <div className="px-5">
+        <ActivityCardListSkeleton count={3} />
+      </div>
     </div>
   );
 }
@@ -73,26 +76,72 @@ export function CrownSummarySkeletonBlock() {
   );
 }
 
-export function ActivityCardListSkeleton({ count = 4 }: { count?: number }) {
+export type ActivityTabCardSkeletonVariant = 'request' | 'response' | 'project';
+
+export function ActivityCardListSkeleton({
+  count = 4,
+  className,
+  variant = 'request',
+}: {
+  count?: number;
+  className?: string;
+  variant?: ActivityTabCardSkeletonVariant;
+}) {
   return (
-    <div className="flex flex-col gap-3 px-5 py-2">
+    <div className={cn('flex w-full flex-col gap-3', className)}>
       {Array.from({ length: count }, (_, index) => (
-        <ActivityCardSkeleton key={index} />
+        <ActivityTabCardSkeleton key={index} variant={variant} />
       ))}
     </div>
   );
 }
 
-function ActivityCardSkeleton() {
-  return (
-    <div className="flex flex-col gap-4 rounded-2xl bg-elevated p-4">
-      <div className="flex flex-row items-start justify-between gap-3">
-        <SkeletonLine tone="inset" className="h-6 flex-1" />
-        <SkeletonBlock tone="inset" className="h-6 w-16 shrink-0 rounded-full" />
+function ActivityTabCardSkeleton({ variant }: { variant: ActivityTabCardSkeletonVariant }) {
+  const shell = cn(
+    'shadow-card flex w-full flex-col rounded-2xl border border-hairline bg-elevated p-4',
+  );
+
+  if (variant === 'request') {
+    return (
+      <div className={cn(shell, 'gap-4')}>
+        <div className="flex flex-row items-start justify-between gap-3">
+          <SkeletonLine tone="inset" className="h-6 flex-1" />
+          <SkeletonBlock tone="inset" className="h-6 w-16 shrink-0 rounded-full" />
+        </div>
+        <div className="flex flex-row items-end justify-between gap-3">
+          <SkeletonLine tone="inset" className="h-4 flex-1" />
+          <SkeletonLine tone="inset" className="h-5 w-20 shrink-0" />
+        </div>
       </div>
-      <div className="flex flex-row items-end justify-between gap-3">
-        <SkeletonLine tone="inset" className="h-4 w-2/5" />
-        <SkeletonLine tone="inset" className="h-5 w-20 shrink-0" />
+    );
+  }
+
+  if (variant === 'project') {
+    return (
+      <div className={cn(shell, 'gap-3')}>
+        <div className="flex flex-row items-start justify-between gap-3">
+          <SkeletonLine tone="inset" className="h-6 flex-1" />
+          <SkeletonBlock tone="inset" className="h-6 w-16 shrink-0 rounded-full" />
+        </div>
+        <div className="flex flex-col gap-2">
+          <SkeletonLine tone="inset" className="h-4 w-28" />
+          <SkeletonBlock tone="inset" className="h-1.5 w-full rounded-full" />
+        </div>
+        <div className="flex flex-row items-end justify-between gap-3">
+          <SkeletonLine tone="inset" className="h-4 flex-1" />
+          <SkeletonLine tone="inset" className="h-5 w-20 shrink-0" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn(shell, 'gap-2')}>
+      <SkeletonLine tone="inset" className="h-6 w-full" />
+      <SkeletonLine tone="inset" className="h-4 w-3/5" />
+      <div className="flex flex-row items-end justify-between gap-3 pt-1">
+        <SkeletonLine tone="inset" className="h-4 flex-1" />
+        <SkeletonBlock tone="inset" className="h-6 w-16 shrink-0 rounded-full" />
       </div>
     </div>
   );
