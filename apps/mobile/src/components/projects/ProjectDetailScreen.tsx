@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 
 import {
@@ -20,11 +21,14 @@ import { hasProfilePhotoReady } from '@/features/profile/api';
 import { ProjectGroupChatFab } from '@/components/project-flow/ProjectGroupChatFab';
 import { useWorkerProjectPreHandshakeConversation } from '@/features/projects/project-conversation-api';
 import {
+  projectRespondCompensationMajor,
   projectResponseWizardInitialOffer,
+  projectToRespondable,
   useProjectForRespond,
   useRespondToProject,
   useWithdrawProjectResponse,
 } from '@/features/projects/project-responses-api';
+import { toUserMessage } from '@/lib/supabase/errors';
 import { showAppToast } from '@/lib/toast';
 import { ProjectFundingCard } from '@/components/project-flow/ProjectFundingCard';
 import { RequestPostMediaSection } from '@/components/request-flow/RequestPostMediaSection';
@@ -77,6 +81,7 @@ function fundingProgress(contributed: number, budget: number, minTarget: number)
 }
 
 export function ProjectDetailScreen({ projectId }: { projectId: string }) {
+  const safeInsets = useSafeAreaInsets();
   const [tab, setTab] = useState<ProjectDetailTab>('activity');
   const defaultTabSet = useRef(false);
   const listRef = useRef<FlatList | null>(null);
@@ -91,12 +96,8 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
 
   const project = useProject(projectId);
   const cancelProject = useCancelProject();
-  const {
-    request: respondable,
-    existingResponse,
-    respondAllowed,
-    isPending: respondMetaPending,
-  } = useProjectForRespond(projectId);
+  const { existingResponse, respondAllowed, isPending: respondMetaPending } =
+    useProjectForRespond(projectId);
   const respond = useRespondToProject();
   const withdraw = useWithdrawProjectResponse();
   const wallet = useMyWallet();
@@ -170,6 +171,10 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
 
   const headerTitle = detail?.viewer_is_creator ? 'Your project' : 'Project';
   const budgetMajor = detail ? detail.budget_total_kobo / 100 : 0;
+  const flowRequest = useMemo(
+    () => (detail ? projectToRespondable(detail) : null),
+    [detail],
+  );
 
   const initialOfferInput = useMemo(
     () => projectResponseWizardInitialOffer(existingResponse?.quotedAmount, budgetMajor),
@@ -178,13 +183,13 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   const initialMessage = existingResponse?.message ?? '';
 
   const beginFlow = useCallback(() => {
-    if (!respondable) return;
+    if (!flowRequest) return;
     respond.reset();
     setNeedsPhotoStep(!hasProfilePhotoReady(profile.data));
     setFlowStep(0);
     setFlowKey((k) => k + 1);
     setInFlow(true);
-  }, [profile.data, respond, respondable]);
+  }, [flowRequest, profile.data, respond]);
 
   const exitFlow = () => {
     setInFlow(false);
@@ -197,9 +202,13 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
     proposedDeliveryDurationValue: number;
     proposedDeliveryDurationUnit: import('@/features/requests/delivery-duration').DeliveryDurationUnit;
   }) => {
-    const compensation = payload.quotedAmount ?? (budgetMajor > 0 ? budgetMajor : null);
-    if (compensation === null || compensation <= 0) {
+    const compensation = projectRespondCompensationMajor(payload.quotedAmount, budgetMajor);
+    if (compensation === null) {
       showAppToast('Enter a valid compensation amount.', 'warning');
+      return;
+    }
+    if (budgetMajor > 0 && compensation > budgetMajor) {
+      showAppToast('Your offer cannot exceed the project budget.', 'warning');
       return;
     }
     respond.mutate(
@@ -211,6 +220,9 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
         proposedDeliveryDurationUnit: payload.proposedDeliveryDurationUnit,
       },
       {
+        onError: (error) => {
+          showAppToast(toUserMessage(error), 'error');
+        },
         onSuccess: () => {
           exitFlow();
           setTab('response');
@@ -307,29 +319,6 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   const creatorProfile = projectCreatorProfileFields(detail);
   const showAssignmentsTab = showAssignmentsTabFromData;
 
-  if (inFlow && respondable) {
-    return (
-      <Screen className="flex-1">
-        <ResponseCreationFlow
-          key={flowKey}
-          step={flowStep}
-          onStepChange={setFlowStep}
-          onExit={exitFlow}
-          request={respondable}
-          initialYourOffer={initialOfferInput}
-          initialMessage={initialMessage}
-          initialProposedDeliveryDurationValue={existingResponse?.proposedDeliveryDurationValue}
-          initialProposedDeliveryDurationUnit={existingResponse?.proposedDeliveryDurationUnit}
-          needsPhotoStep={needsPhotoStep}
-          isUpdate={Boolean(existingResponse)}
-          submitting={respond.isPending}
-          submitError={respond.error}
-          onSubmit={submitResponse}
-        />
-      </Screen>
-    );
-  }
-
   const activeQuery = activity;
 
   const listData = useMemo(() => {
@@ -380,6 +369,7 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
 
         {!detail.viewer_is_creator && detail.creator_display_name ? (
           <RequestPersonCard
+            avatarSize="sm"
             avatarPath={detail.creator_avatar_path}
             name={detail.creator_display_name}
             ratingAverage={creatorProfile.ratingAverage}
@@ -411,7 +401,6 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
             respondError={respond.error}
             withdrawError={withdraw.error}
             withdrawLoading={withdraw.isPending}
-            onBeginRespond={beginFlow}
             onEditResponse={beginFlow}
             onCancelResponse={confirmWithdraw}
           />
@@ -470,6 +459,8 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   );
 
   const workerPreHandshakeConversationId = workerPreHandshakeChat.data ?? null;
+  const showRespondFab =
+    tab === 'response' && showResponseTab && !existingResponse && respondAllowed;
 
   const canEditProject =
     detail.viewer_is_creator &&
@@ -496,6 +487,29 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
       ]
     : postOverflow.menuActions;
 
+  if (inFlow && flowRequest) {
+    return (
+      <Screen className="flex-1">
+        <ResponseCreationFlow
+          key={flowKey}
+          step={flowStep}
+          onStepChange={setFlowStep}
+          onExit={exitFlow}
+          request={flowRequest}
+          initialYourOffer={initialOfferInput}
+          initialMessage={initialMessage}
+          initialProposedDeliveryDurationValue={existingResponse?.proposedDeliveryDurationValue}
+          initialProposedDeliveryDurationUnit={existingResponse?.proposedDeliveryDurationUnit}
+          needsPhotoStep={needsPhotoStep}
+          isUpdate={Boolean(existingResponse)}
+          submitting={respond.isPending}
+          submitError={respond.error}
+          onSubmit={submitResponse}
+        />
+      </Screen>
+    );
+  }
+
   return (
     <Screen className="relative flex-1" edges={['top', 'bottom']}>
       <RequestFlowHeader
@@ -514,7 +528,8 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
           contentContainerStyle={{
             gap: 12,
             paddingHorizontal: 20,
-            paddingBottom: workerPreHandshakeConversationId ? 112 : 48,
+            paddingBottom:
+              workerPreHandshakeConversationId || showRespondFab ? 128 : 48,
             flexGrow: listData.length === 0 ? 1 : undefined,
           }}
           keyboardShouldPersistTaps="handled"
@@ -575,6 +590,15 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
           });
         }}
       />
+
+      {showRespondFab ? (
+        <View
+          className="absolute bottom-0 left-0 right-0 z-40 px-5 pt-3"
+          style={{ paddingBottom: Math.max(safeInsets.bottom, 16) }}
+        >
+          <Button label="Respond" variant="active" size="lg" corner="2xl" onPress={beginFlow} />
+        </View>
+      ) : null}
 
       {workerPreHandshakeConversationId ? (
         <ProjectGroupChatFab

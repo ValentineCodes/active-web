@@ -54,11 +54,14 @@ import {
 } from '@/features/projects/project-contribute';
 import { useWorkerProjectPreHandshakeConversation } from '@/features/projects/project-conversation-api';
 import {
+  projectRespondCompensationMajor,
   projectResponseWizardInitialOffer,
+  projectToRespondable,
   useProjectForRespond,
   useRespondToProject,
   useWithdrawProjectResponse,
 } from '@/features/projects/project-responses-api';
+import { toUserMessage } from '@/lib/supabase/errors';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { useProjectDetailBack } from '@/lib/project-detail-navigation';
 import {
@@ -115,8 +118,7 @@ export function ProjectDetailPage() {
   const profile = useOptionalMyProfile();
   const project = useProject(id);
   const cancelProject = useCancelProject();
-  const { request: respondable, existingResponse, respondAllowed, isPending: respondMetaPending } =
-    useProjectForRespond(id);
+  const { existingResponse, respondAllowed, isPending: respondMetaPending } = useProjectForRespond(id);
   const respond = useRespondToProject();
   const withdraw = useWithdrawProjectResponse();
 
@@ -251,6 +253,10 @@ export function ProjectDetailPage() {
       detail.funding_visibility === 'invite_only',
   );
   const budgetMajor = detail ? detail.budget_total_kobo / 100 : 0;
+  const flowRequest = useMemo(
+    () => (detail ? projectToRespondable(detail) : null),
+    [detail],
+  );
 
   const initialOfferInput = useMemo(
     () => projectResponseWizardInitialOffer(existingResponse?.quotedAmount, budgetMajor),
@@ -259,13 +265,14 @@ export function ProjectDetailPage() {
   const initialMessage = existingResponse?.message ?? '';
 
   const beginFlow = useCallback(() => {
-    if (!respondable || workerHasActiveWork) return;
+    if (!flowRequest) return;
+    if (workerHasActiveWork && !existingResponse) return;
     respond.reset();
     setNeedsPhotoStep(!hasProfilePhotoReady(profile.data));
     setFlowStep(0);
     setFlowKey((k) => k + 1);
     setInFlow(true);
-  }, [profile.data, respond, respondable, workerHasActiveWork]);
+  }, [existingResponse, flowRequest, profile.data, respond, workerHasActiveWork]);
 
   const exitFlow = () => {
     setInFlow(false);
@@ -278,9 +285,13 @@ export function ProjectDetailPage() {
     proposedDeliveryDurationValue: number;
     proposedDeliveryDurationUnit: import('@/features/requests/delivery-duration').DeliveryDurationUnit;
   }) => {
-    const compensation = payload.quotedAmount ?? (budgetMajor > 0 ? budgetMajor : null);
-    if (compensation === null || compensation <= 0) {
+    const compensation = projectRespondCompensationMajor(payload.quotedAmount, budgetMajor);
+    if (compensation === null) {
       toast.warning('Enter a valid compensation amount.');
+      return;
+    }
+    if (budgetMajor > 0 && compensation > budgetMajor) {
+      toast.warning('Your offer cannot exceed the project budget.');
       return;
     }
     respond.mutate(
@@ -292,6 +303,9 @@ export function ProjectDetailPage() {
         proposedDeliveryDurationUnit: payload.proposedDeliveryDurationUnit,
       },
       {
+        onError: (error) => {
+          toast.error(toUserMessage(error));
+        },
         onSuccess: () => {
           exitFlow();
           setTab('response');
@@ -363,7 +377,7 @@ export function ProjectDetailPage() {
     );
   }
 
-  if (inFlow && respondable) {
+  if (inFlow && flowRequest) {
     return (
       <Screen className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1 flex-col bg-canvas">
@@ -372,7 +386,7 @@ export function ProjectDetailPage() {
             step={flowStep}
             onStepChange={setFlowStep}
             onExit={exitFlow}
-            request={respondable}
+            request={flowRequest}
             initialYourOffer={initialOfferInput}
             initialMessage={initialMessage}
             initialProposedDeliveryDurationValue={existingResponse?.proposedDeliveryDurationValue}
@@ -380,7 +394,7 @@ export function ProjectDetailPage() {
             needsPhotoStep={needsPhotoStep}
             isUpdate={Boolean(existingResponse)}
             submitting={respond.isPending}
-            submitError={respond.error instanceof Error ? respond.error : null}
+            submitError={respond.error ?? null}
             onSubmit={submitResponse}
           />
         </div>
@@ -409,7 +423,15 @@ export function ProjectDetailPage() {
   const workerPreHandshakeConversationId = hasSession ? (workerPreHandshakeChat.data ?? null) : null;
   const showWorkerDiscussFab = Boolean(workerPreHandshakeConversationId);
   const showGroupChatFab = Boolean(groupChatConversationId);
-  const scrollBottomPadding = showWorkerDiscussFab || showGroupChatFab ? 'pb-28' : 'pb-12';
+  const showRespondFab =
+    tab === 'response' &&
+    showResponseTab &&
+    !existingResponse &&
+    hasSession &&
+    respondAllowed &&
+    !workerHasActiveWork;
+  const scrollBottomPadding =
+    showWorkerDiscussFab || showGroupChatFab || showRespondFab ? 'pb-32' : 'pb-12';
 
   const canEditProject =
     detail.viewer_is_creator &&
@@ -533,6 +555,7 @@ export function ProjectDetailPage() {
 
             {!detail.viewer_is_creator && detail.creator_display_name ? (
               <RequestPersonCard
+                avatarSize="sm"
                 avatarPath={detail.creator_avatar_path}
                 name={detail.creator_display_name}
                 ratingAverage={creatorProfile.ratingAverage}
@@ -582,7 +605,6 @@ export function ProjectDetailPage() {
                   respondError={respond.error instanceof Error ? respond.error : null}
                   withdrawError={withdraw.error instanceof Error ? withdraw.error : null}
                   withdrawLoading={withdraw.isPending}
-                  onBeginRespond={beginFlow}
                   onEditResponse={beginFlow}
                   onCancelResponse={confirmWithdraw}
                   onGuestSignInToRespond={!hasSession ? openGuestRespondAuth : undefined}
@@ -640,6 +662,20 @@ export function ProjectDetailPage() {
           projectId={id}
           onClose={() => setInviteOpen(false)}
         />
+      ) : null}
+
+      {showRespondFab ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="pointer-events-auto w-full max-w-lg shadow-card">
+            <Button
+              label="Respond"
+              variant="active"
+              size="lg"
+              corner="2xl"
+              onClick={beginFlow}
+            />
+          </div>
+        </div>
       ) : null}
 
       {workerPreHandshakeConversationId ? (

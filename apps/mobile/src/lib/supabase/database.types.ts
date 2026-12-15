@@ -6072,6 +6072,7 @@ export type Database = {
         Returns: {
           assignment_id: string
           compensation_major: number
+          created_at: string
           message: string
           proposed_delivery_duration_unit: Database["public"]["Enums"]["delivery_duration_unit"]
           proposed_delivery_duration_value: number

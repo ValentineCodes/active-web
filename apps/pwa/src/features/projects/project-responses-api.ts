@@ -79,9 +79,12 @@ export function useProjectForRespond(projectId: string) {
   const existingResponse: ExistingResponse | null = myResponse.data
     ? {
         responseId: myResponse.data.assignment_id,
-        createdAt: null,
+        createdAt: myResponse.data.created_at,
         message: myResponse.data.message,
-        quotedAmount: myResponse.data.compensation_major,
+        quotedAmount:
+          myResponse.data.compensation_major != null
+            ? Number(myResponse.data.compensation_major)
+            : null,
         proposedDeliveryDurationValue: myResponse.data.proposed_delivery_duration_value,
         proposedDeliveryDurationUnit: myResponse.data.proposed_delivery_duration_unit,
         proposedDeliveryAt: null,
@@ -110,6 +113,16 @@ export function projectResponseWizardInitialOffer(
   budgetMajorAmount: number,
 ) {
   return responseWizardInitialOffer(existingQuoted, budgetMajorAmount);
+}
+
+/** Maps wizard counter-offer to the major amount required by respond_to_project. */
+export function projectRespondCompensationMajor(
+  quotedAmount: number | null,
+  budgetMajorAmount: number,
+): number | null {
+  const compensation = quotedAmount ?? (budgetMajorAmount > 0 ? budgetMajorAmount : null);
+  if (compensation === null || compensation <= 0) return null;
+  return compensation;
 }
 
 export function useRespondToProject() {

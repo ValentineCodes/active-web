@@ -54,7 +54,7 @@ type ResponseCreationFlowProps = {
   needsPhotoStep: boolean;
   isUpdate: boolean;
   submitting: boolean;
-  submitError: Error | null;
+  submitError: unknown;
   onSubmit: (input: {
     message: string | null;
     quotedAmount: number | null;
@@ -299,12 +299,16 @@ export function ResponseCreationFlow({
   }, [initialYourOffer, parsedYourOffer, requesterOffer, yourOffer]);
 
   const send = () => {
-    if (!offerStepReady) return;
+    if (!offerStepReady) {
+      toast.warning('Enter a valid offer amount.');
+      onStepChange(offerStep);
+      return;
+    }
     if (needsPhotoStep && !photoReady) {
       onStepChange(0);
       return;
     }
-    const offerRaw = parsedYourOffer !== null && parsedYourOffer > 0 ? yourOffer : initialYourOffer;
+    const offerRaw = yourOffer.trim().length > 0 ? yourOffer : initialYourOffer;
     const quoted = counterOfferForRpc(requesterOffer, offerRaw);
     if (quoted === 'invalid') {
       toast.warning('Enter a valid offer amount.');
@@ -419,7 +423,7 @@ export function ResponseCreationFlow({
                 <WizardSecondaryButton label="Back" onPress={() => onStepChange(messageStep)} />
                 <WizardPrimaryButton
                   label={isUpdate ? 'Edit response' : 'Send Response'}
-                  disabled={!offerStepReady || deliveryValidation !== null}
+                  disabled={deliveryValidation !== null}
                   loading={submitting}
                   onPress={send}
                   className="flex-1"

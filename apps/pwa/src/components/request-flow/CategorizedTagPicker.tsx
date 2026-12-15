@@ -21,6 +21,7 @@ export function CategorizedTagPicker({
   loading,
   error,
   searchPlaceholder = 'Search tags...',
+  showSelectedLabel = true,
 }: {
   sections: TagCatalogueSection[];
   selected: RequestTag[];
@@ -29,6 +30,7 @@ export function CategorizedTagPicker({
   loading?: boolean;
   error?: boolean;
   searchPlaceholder?: string;
+  showSelectedLabel?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
@@ -93,7 +95,9 @@ export function CategorizedTagPicker({
 
       {selected.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold text-ink">Selected</p>
+          {showSelectedLabel ? (
+            <p className="text-sm font-semibold text-ink">Selected</p>
+          ) : null}
           <div className="flex flex-row flex-wrap gap-2">
             {selected.map((tag) => (
               <TagPill key={tag.id} label={tag.name} selected onPress={() => toggleTag(tag)} />

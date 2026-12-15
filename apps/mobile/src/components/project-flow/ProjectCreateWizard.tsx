@@ -736,7 +736,7 @@ export function ProjectCreateWizard({
     fundingMode === 'today' ? 'future' : fundingMode,
     effectiveFundingDeadline,
   );
-  const reviewLocation = areaLabel.trim() || 'Selected when you create';
+  const reviewLocation = areaLabel.trim() || 'My location';
 
   if ((!isEdit && showQuerySkeleton(entitlements)) || (isEdit && existing.isPending)) {
     return (
@@ -1026,11 +1026,9 @@ export function ProjectCreateWizard({
                   deadlineLabel={deadlineLabel}
                   visibilityLabel={visibilityLabel}
                   locationLabel={reviewLocation}
-                  tagNames={tags.map((t) => t.name)}
+                  tagSlugs={tags.map((t) => t.slug)}
                   previewUri={attachmentUri ?? savedAttachmentUrl.data ?? null}
                   videoPreviewUri={videoAsset?.uri ?? null}
-                  onRemovePhoto={clearAttachment}
-                  removePhotoDisabled={posting}
                 />
               ) : null}
 

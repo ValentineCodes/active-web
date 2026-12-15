@@ -17,7 +17,6 @@ export function ProjectResponseTabPanel({
   respondError,
   withdrawError,
   withdrawLoading,
-  onBeginRespond,
   onEditResponse,
   onCancelResponse,
   onGuestSignInToRespond,
@@ -28,7 +27,6 @@ export function ProjectResponseTabPanel({
   respondError: Error | null;
   withdrawError: Error | null;
   withdrawLoading: boolean;
-  onBeginRespond: () => void;
   onEditResponse: () => void;
   onCancelResponse: () => void;
   onGuestSignInToRespond?: () => void;
@@ -82,16 +80,6 @@ export function ProjectResponseTabPanel({
           onClick={onGuestSignInToRespond}
         />
       ) : null}
-      {!existingResponse && respondAllowed && !onGuestSignInToRespond ? (
-        <Button
-          label="Respond to project"
-          variant="active"
-          size="lg"
-          corner="2xl"
-          onClick={onBeginRespond}
-        />
-      ) : null}
-
     </div>
   );
 }

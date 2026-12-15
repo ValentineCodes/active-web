@@ -1,12 +1,10 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Ionicons } from '@expo/vector-icons';
 
-import { TagPill } from '@/components/request-flow/TagPill';
+import { RequestTagsLine } from '@/components/request-flow/RequestTagsLine';
 import { MARKET } from '@/config';
 import { formatMoney } from '@/lib/format';
-import { useColors } from '@/theme';
 
 type ProjectReviewBeforePostCardProps = {
   title: string;
@@ -17,11 +15,10 @@ type ProjectReviewBeforePostCardProps = {
   deadlineLabel: string;
   visibilityLabel: string;
   locationLabel: string;
-  tagNames: string[];
+  tagSlugs: string[];
   previewUri?: string | null;
   videoPreviewUri?: string | null;
-  onRemovePhoto?: () => void;
-  removePhotoDisabled?: boolean;
+  reviewHeading?: string;
 };
 
 function ReviewVideoPreview({ uri }: { uri: string }) {
@@ -50,71 +47,52 @@ export function ProjectReviewBeforePostCard({
   deadlineLabel,
   visibilityLabel,
   locationLabel,
-  tagNames,
+  tagSlugs,
   previewUri,
   videoPreviewUri,
-  onRemovePhoto,
-  removePhotoDisabled,
+  reviewHeading = 'Review before creating',
 }: ProjectReviewBeforePostCardProps) {
-  const colors = useColors();
+  const budgetLabel = formatMoney(budgetMajor, MARKET.currency);
+  const minTargetLabel = formatMoney(minTargetMajor, MARKET.currency);
+  const minContributionLabel = formatMoney(minContributionMajor, MARKET.currency);
 
   return (
     <View className="gap-3 rounded-2xl border border-hairline bg-elevated p-4">
       <Text className="text-xs font-semibold uppercase tracking-wide text-subtle">
-        Review before creating
+        {reviewHeading}
       </Text>
       {previewUri ? (
-        <View className="relative w-full overflow-hidden rounded-xl bg-surface" style={{ aspectRatio: 4 / 3 }}>
-          <Image
-            source={{ uri: previewUri }}
-            accessibilityLabel="Selected project photo"
-            contentFit="cover"
-            style={{ width: '100%', height: '100%' }}
-          />
-          {onRemovePhoto ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Remove photo"
-              disabled={removePhotoDisabled}
-              onPress={onRemovePhoto}
-              className="absolute right-2 top-2 h-9 w-9 items-center justify-center rounded-full bg-canvas/90 active:opacity-90"
-            >
-              <Ionicons name="close-circle" size={28} color={colors.ink} />
-            </Pressable>
-          ) : null}
-        </View>
+        <Image
+          source={{ uri: previewUri }}
+          accessibilityLabel="Project photo"
+          contentFit="cover"
+          className="w-full overflow-hidden rounded-xl bg-surface"
+          style={{ aspectRatio: 4 / 3 }}
+        />
       ) : null}
       {videoPreviewUri ? <ReviewVideoPreview uri={videoPreviewUri} /> : null}
       <Text className="text-xl font-bold text-ink" numberOfLines={1}>
         {title}
       </Text>
       {description ? (
-        <Text className="text-sm leading-5 text-muted" numberOfLines={3}>
+        <Text className="text-sm leading-5 text-muted" numberOfLines={2}>
           {description}
         </Text>
       ) : null}
-      <View className="gap-1">
-        <Text className="text-sm text-muted">
-          Budget{' '}
-          <Text className="font-semibold text-ink">
-            {formatMoney(budgetMajor, MARKET.currency)}
-          </Text>
-        </Text>
-        <Text className="text-sm text-muted">
-          Min. target {formatMoney(minTargetMajor, MARKET.currency)} · Min. contribution{' '}
-          {formatMoney(minContributionMajor, MARKET.currency)}
-        </Text>
-        <Text className="text-sm text-muted">
-          {deadlineLabel} · {visibilityLabel} · {locationLabel}
-        </Text>
+      <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1 pt-1">
+        <Text className="text-base font-bold text-active">{budgetLabel}</Text>
+        <Text className="text-sm text-muted">·</Text>
+        <Text className="text-sm text-muted">Min. target {minTargetLabel}</Text>
+        <Text className="text-sm text-muted">·</Text>
+        <Text className="text-sm text-muted">Min. contribution {minContributionLabel}</Text>
+        <Text className="text-sm text-muted">·</Text>
+        <Text className="text-sm text-muted">{deadlineLabel}</Text>
+        <Text className="text-sm text-muted">·</Text>
+        <Text className="text-sm text-muted">{visibilityLabel}</Text>
+        <Text className="text-sm text-muted">·</Text>
+        <Text className="text-sm text-muted">{locationLabel}</Text>
       </View>
-      {tagNames.length > 0 ? (
-        <View className="flex-row flex-wrap gap-2">
-          {tagNames.map((name) => (
-            <TagPill key={name} label={name} selected />
-          ))}
-        </View>
-      ) : null}
+      <RequestTagsLine slugs={tagSlugs} />
     </View>
   );
 }

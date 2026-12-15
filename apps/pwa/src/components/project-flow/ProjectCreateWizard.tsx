@@ -633,7 +633,7 @@ export function ProjectCreateWizard({
     fundingMode === 'today' ? 'future' : fundingMode,
     effectiveFundingDeadline,
   );
-  const reviewLocation = areaLabel.trim() || 'Selected when you create';
+  const reviewLocation = areaLabel.trim() || 'My location';
 
   const wizardFooter = (
     <div className="px-6 pb-8">
@@ -874,7 +874,7 @@ export function ProjectCreateWizard({
                   deadlineLabel={deadlineLabel}
                   visibilityLabel={visibilityLabel}
                   locationLabel={reviewLocation}
-                  tagNames={tags.map((t) => t.name)}
+                  tagSlugs={tags.map((t) => t.slug)}
                   previewUri={
                     hasPostPhoto && !hasPostVideo
                       ? (attachmentUri ?? savedAttachmentUrl.data ?? null)
