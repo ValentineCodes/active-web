@@ -1,11 +1,16 @@
 import type { IonIconName } from '@/components/ui/ion-icons';
+import type { OcticonName } from '@/components/ui/OcticonIcon';
 
-export type OverflowMenuAction = {
+type OverflowMenuActionBase = {
   label: string;
-  icon: IonIconName;
   onPress: () => void;
   destructive?: boolean;
+  /** Renders icon only; `label` is used for `aria-label`. */
+  iconOnly?: boolean;
 };
+
+export type OverflowMenuAction = OverflowMenuActionBase &
+  ({ icon: IonIconName; octicon?: never } | { octicon: OcticonName; icon?: never });
 
 export const overflowMenuIcons = {
   share: 'share-outline',
@@ -15,5 +20,4 @@ export const overflowMenuIcons = {
   edit: 'create-outline',
   cancel: 'close-circle-outline',
   delete: 'trash-outline',
-  pin: 'pin-outline',
 } as const satisfies Record<string, IonIconName>;

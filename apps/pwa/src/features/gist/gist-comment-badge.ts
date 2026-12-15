@@ -17,15 +17,26 @@ export function gistCommentLikedByLabel(gistOwnerDisplayName: string | null): st
   return `Liked by ${name}`;
 }
 
+export function gistCommentOwnerLikedForViewer(
+  gistOwnerLiked: boolean,
+  viewerIsGistOwner: boolean,
+): boolean {
+  if (viewerIsGistOwner) return false;
+  return gistOwnerLiked;
+}
+
 export function gistCommentRowBadge(input: {
   pinned_at: string | null;
   gist_owner_display_name: string | null;
   gist_owner_liked: boolean;
+  viewerIsGistOwner?: boolean;
 }): GistCommentRowBadge {
   if (input.pinned_at) {
     return { kind: 'pinned', label: gistCommentPinnedByLabel(input.gist_owner_display_name) };
   }
-  if (input.gist_owner_liked) {
+  if (
+    gistCommentOwnerLikedForViewer(input.gist_owner_liked, Boolean(input.viewerIsGistOwner))
+  ) {
     return { kind: 'liked', label: gistCommentLikedByLabel(input.gist_owner_display_name) };
   }
   return null;

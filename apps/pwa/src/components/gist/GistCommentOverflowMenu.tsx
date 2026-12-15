@@ -10,15 +10,8 @@ import { useHasSession } from '@/features/auth/use-user-id';
 import {
   marketplaceReportReasonFromIssueId,
 } from '@/features/social/map-marketplace-report-reason';
-import {
-  POST_OVERFLOW_REPORT_LABEL,
-  POST_OVERFLOW_SHARE_LABEL,
-  postOverflowReportPath,
-} from '@/features/social/post-overflow-constants';
-import {
-  overflowMenuIcons,
-  type OverflowMenuAction,
-} from '@/features/social/overflow-menu-actions';
+import { postOverflowReportPath } from '@/features/social/post-overflow-constants';
+import { buildGistCommentOverflowMenuActions } from '@/features/gist/gist-comment-overflow-menu-actions';
 import { useReportMarketplaceContent } from '@/features/social/social-api';
 import { shareGistComment } from '@/features/social/share-post';
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
@@ -104,46 +97,21 @@ export function GistCommentOverflowMenu({
     [authorUserId, commentId, gistId, reportContent],
   );
 
-  const menuActions = useMemo((): OverflowMenuAction[] => {
-    const actions: OverflowMenuAction[] = [
-      {
-        label: POST_OVERFLOW_SHARE_LABEL,
-        icon: overflowMenuIcons.share,
-        onPress: share,
-      },
-    ];
-    if (isOwn) {
-      if (onEdit) {
-        actions.push({
-          label: 'Edit',
-          icon: overflowMenuIcons.edit,
-          onPress: onEdit,
-        });
-      }
-      if (onDelete) {
-        actions.push({
-          label: 'Delete',
-          icon: overflowMenuIcons.delete,
-          destructive: true,
-          onPress: onDelete,
-        });
-      }
-    } else {
-      actions.push({
-        label: POST_OVERFLOW_REPORT_LABEL,
-        icon: overflowMenuIcons.reportPost,
-        onPress: openReport,
-      });
-    }
-    if (isGistAuthor && isTopLevel && onTogglePin) {
-      actions.push({
-        label: isPinned ? 'Unpin comment' : 'Pin comment',
-        icon: overflowMenuIcons.pin,
-        onPress: onTogglePin,
-      });
-    }
-    return actions;
-  }, [isGistAuthor, isOwn, isPinned, isTopLevel, onDelete, onEdit, onTogglePin, openReport, share]);
+  const menuActions = useMemo(
+    () =>
+      buildGistCommentOverflowMenuActions({
+        isOwn,
+        isTopLevel,
+        isGistAuthor,
+        isPinned,
+        onShare: share,
+        onReport: openReport,
+        onEdit,
+        onDelete,
+        onTogglePin,
+      }),
+    [isGistAuthor, isOwn, isPinned, isTopLevel, onDelete, onEdit, onTogglePin, openReport, share],
+  );
 
   return (
     <div className={cn(GIST_COMMENT_OVERFLOW_MENU_ANCHOR_CLASS, className)}>

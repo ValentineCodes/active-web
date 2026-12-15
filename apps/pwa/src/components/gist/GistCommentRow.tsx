@@ -93,8 +93,9 @@ export function GistCommentRow({
         pinned_at: comment.pinned_at,
         gist_owner_display_name: comment.gist_owner_display_name,
         gist_owner_liked: comment.gist_owner_liked,
+        viewerIsGistOwner: isGistAuthor,
       }),
-    [comment.gist_owner_display_name, comment.gist_owner_liked, comment.pinned_at],
+    [comment.gist_owner_display_name, comment.gist_owner_liked, comment.pinned_at, isGistAuthor],
   );
   const { reaction, counts, toggleReaction } = useGistCommentReaction(
     gistId,

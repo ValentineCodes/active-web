@@ -7,6 +7,10 @@ import { OverflowMenuItems } from '@/components/social/OverflowMenuItems';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import type { OverflowMenuAction } from '@/features/social/overflow-menu-actions';
+import {
+  postOverflowPanelPosition,
+  type PostOverflowPanelPosition,
+} from '@/features/social/post-overflow-menu-position';
 import { cn } from '@/lib/cn';
 import { useColors } from '@/theme/ThemeProvider';
 
@@ -29,16 +33,19 @@ export function PostOverflowMenuButton({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const [panelPosition, setPanelPosition] = useState<{ top: number; right: number } | null>(null);
+  const [panelPosition, setPanelPosition] = useState<PostOverflowPanelPosition | null>(null);
 
   const updatePanelPosition = () => {
     const anchor = menuRef.current;
     if (!anchor) return;
     const rect = anchor.getBoundingClientRect();
-    setPanelPosition({
-      top: rect.bottom + 4,
-      right: Math.max(8, window.innerWidth - rect.right),
-    });
+    const panelHeight = panelRef.current?.getBoundingClientRect().height ?? 0;
+    setPanelPosition(
+      postOverflowPanelPosition(rect, panelHeight, {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      }),
+    );
   };
 
   useLayoutEffect(() => {
@@ -47,13 +54,19 @@ export function PostOverflowMenuButton({
       return;
     }
     updatePanelPosition();
+  }, [menuOpen, menuActions]);
+
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    const raf = requestAnimationFrame(() => updatePanelPosition());
     window.addEventListener('resize', updatePanelPosition);
     window.addEventListener('scroll', updatePanelPosition, true);
     return () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener('resize', updatePanelPosition);
       window.removeEventListener('scroll', updatePanelPosition, true);
     };
-  }, [menuOpen]);
+  }, [menuOpen, menuActions]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -93,12 +106,16 @@ export function PostOverflowMenuButton({
           color={lightIcon ? '#ffffff' : colors.ink}
         />
       </button>
-      {menuOpen && panelPosition && typeof document !== 'undefined'
+      {menuOpen && typeof document !== 'undefined'
         ? createPortal(
             <div
               ref={panelRef}
               className="fixed z-[60]"
-              style={{ top: panelPosition.top, right: panelPosition.right }}
+              style={{
+                top: panelPosition?.top ?? 0,
+                right: panelPosition?.right ?? 8,
+                visibility: panelPosition ? 'visible' : 'hidden',
+              }}
             >
               <OverflowMenuItems
                 comfortable
