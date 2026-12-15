@@ -2,9 +2,19 @@ import type { JSONContent } from '@tiptap/core';
 
 import type { GistPostFeel } from '@/features/gist/gist-post-feel';
 import type { PublicGist } from '@/features/gist/gist-public';
+import {
+  parseGistReactionCount,
+  parseGistViewerReaction,
+  type GistViewerReaction,
+} from '@/features/gist/gist-viewer-reaction';
 
 export type GistDetail = PublicGist & {
   body: JSONContent;
+  like_count: number;
+  dislike_count: number;
+  /** False on feed-seeded cache until `browse_gist` returns global totals. */
+  reactionCountsReady: boolean;
+  viewer_reaction?: GistViewerReaction | null;
 };
 
 /** Cached on feed→detail navigation until `browse_gist` returns the real document. */
@@ -32,6 +42,9 @@ export function gistDetailPreviewFromFeed(gist: PublicGist): GistDetail {
   return {
     ...gist,
     body: GIST_DETAIL_BODY_LOADING_PLACEHOLDER,
+    like_count: 0,
+    dislike_count: 0,
+    reactionCountsReady: false,
   };
 }
 
@@ -52,6 +65,9 @@ export function gistDetailFromBrowseRow(row: {
   video_poster_path: string | null;
   video_duration_ms: number | null;
   distance_m: number | null;
+  like_count?: number | null;
+  dislike_count?: number | null;
+  viewer_reaction?: unknown;
   body: unknown;
 }): GistDetail {
   const body = parseGistDetailBody(row.body);
@@ -73,6 +89,10 @@ export function gistDetailFromBrowseRow(row: {
     video_poster_path: row.video_poster_path,
     video_duration_ms: row.video_duration_ms,
     distance_m: row.distance_m,
+    like_count: parseGistReactionCount(row.like_count),
+    dislike_count: parseGistReactionCount(row.dislike_count),
+    reactionCountsReady: row.like_count != null && row.dislike_count != null,
+    viewer_reaction: parseGistViewerReaction(row.viewer_reaction),
     body,
   };
 }

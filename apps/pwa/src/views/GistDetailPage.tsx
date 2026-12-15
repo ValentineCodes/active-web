@@ -46,6 +46,8 @@ function GistDetailBody({
   locationLabel,
   postedLabel,
   bodyLoading,
+  reactionCountsReady,
+  browsePosition,
   onAuthorPress,
   onShare,
 }: {
@@ -53,12 +55,28 @@ function GistDetailBody({
   locationLabel: string;
   postedLabel: string | null;
   bodyLoading: boolean;
+  reactionCountsReady: boolean;
+  browsePosition: Position | null;
   onAuthorPress: () => void;
   onShare: () => void;
 }) {
   const colors = useColors();
   const viewerUserId = useOptionalUserId();
-  const { reaction, toggleReaction } = useGistViewerReaction(gist.gist_id);
+  const { reaction, counts, toggleReaction } = useGistViewerReaction(
+    gist.gist_id,
+    {
+      counts: {
+        like_count: gist.like_count ?? 0,
+        dislike_count: gist.dislike_count ?? 0,
+      },
+      viewerReaction: gist.viewer_reaction,
+    },
+    {
+      persistToServer: Boolean(viewerUserId),
+      detailReady: !bodyLoading && reactionCountsReady,
+      browsePosition,
+    },
+  );
 
   const onReaction = useCallback(
     (pressed: GistViewerReaction) => {
@@ -117,6 +135,8 @@ function GistDetailBody({
 
       <GistDetailSocialBar
         reaction={reaction}
+        likeCount={counts.like_count}
+        dislikeCount={counts.dislike_count}
         onReaction={onReaction}
         onComment={onComment}
         onShare={onShare}
@@ -131,6 +151,8 @@ function GistDetailLoaded({
   locationLabel,
   postedLabel,
   bodyLoading,
+  reactionCountsReady,
+  browsePosition,
   onAuthorPress,
 }: {
   gist: GistDetail;
@@ -138,6 +160,8 @@ function GistDetailLoaded({
   locationLabel: string;
   postedLabel: string | null;
   bodyLoading: boolean;
+  reactionCountsReady: boolean;
+  browsePosition: Position | null;
   onAuthorPress: () => void;
 }) {
   const router = useRouter();
@@ -181,6 +205,8 @@ function GistDetailLoaded({
         locationLabel={locationLabel}
         postedLabel={postedLabel}
         bodyLoading={bodyLoading}
+        reactionCountsReady={reactionCountsReady}
+        browsePosition={browsePosition}
         onAuthorPress={onAuthorPress}
         onShare={() => postOverflow.share()}
       />
@@ -222,6 +248,7 @@ export function GistDetailPage() {
   const gist = gistQuery.data;
   const showFullSkeleton = showQuerySkeleton(gistQuery);
   const bodyLoading = Boolean(gist && isGistDetailBodyLoadingPlaceholder(gist.body));
+  const reactionCountsReady = gist?.reactionCountsReady !== false;
   const isOwnGist = viewerUserId != null && gist?.author_id === viewerUserId;
   const postedLabel = gist?.posted_at ? formatAgo(gist.posted_at) : null;
   const locationLabel =
@@ -254,6 +281,8 @@ export function GistDetailPage() {
           locationLabel={locationLabel}
           postedLabel={postedLabel}
           bodyLoading={bodyLoading}
+          reactionCountsReady={reactionCountsReady}
+          browsePosition={browsePosition}
           onAuthorPress={() => setProfilePreview(personFromGist(gist))}
         />
       )}

@@ -11,10 +11,14 @@ export function resolveSupabaseUrl(input: {
   configuredUrl: string;
   pageHostname: string | null;
 }): string {
+  const configured = input.configuredUrl.trim();
+  if (configured) {
+    return configured;
+  }
   if (!input.isProd && input.pageHostname) {
     return `http://${input.pageHostname}:54321`;
   }
-  return input.configuredUrl;
+  return configured;
 }
 
 function activeSupabaseUrl(): string {

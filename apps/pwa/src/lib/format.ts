@@ -348,3 +348,16 @@ export function formatRating(average: number | null, count: number): string {
   if (count === 0 || average === null) return 'No ratings yet';
   return `${average.toFixed(1)} (${count})`;
 }
+
+/** Social-style compact counts (e.g. 1500 → 1.5K, 12000 → 12K). */
+export function formatSocialReactionCount(count: number): string {
+  if (!Number.isFinite(count)) return '0';
+  const n = Math.max(0, Math.floor(count));
+  if (n < 1000) return String(n);
+  if (n < 10_000) {
+    const thousands = Math.round((n / 1000) * 10) / 10;
+    const label = Number.isInteger(thousands) ? String(thousands) : thousands.toFixed(1);
+    return `${label}K`;
+  }
+  return `${Math.round(n / 1000)}K`;
+}

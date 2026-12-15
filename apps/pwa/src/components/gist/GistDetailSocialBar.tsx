@@ -5,20 +5,45 @@ import { OcticonIconButton } from '@/components/ui/OcticonIcon';
 import type { GistViewerReaction } from '@/features/gist/gist-viewer-reaction';
 import { useGistFloatingToolbarBottomPx } from '@/features/gist/gist-floating-toolbar-layout';
 import { cn } from '@/lib/cn';
+import { formatSocialReactionCount } from '@/lib/format';
 import { useColors } from '@/theme/ThemeProvider';
 
 const GIST_DETAIL_SOCIAL_ICON_SIZE = 24;
 
+function ReactionCount({ value, color }: { value: number; color: string }) {
+  if (value <= 0) return null;
+  return (
+    <span
+      className="-ml-1 min-w-[1ch] text-sm font-medium leading-none tabular-nums"
+      style={{ color }}
+      aria-hidden
+    >
+      {formatSocialReactionCount(value)}
+    </span>
+  );
+}
+
 type Props = {
   reaction: GistViewerReaction | null;
+  likeCount: number;
+  dislikeCount: number;
   onReaction: (reaction: GistViewerReaction) => void;
   onComment: () => void;
   onShare: () => void;
 };
 
-export function GistDetailSocialBar({ reaction, onReaction, onComment, onShare }: Props) {
+export function GistDetailSocialBar({
+  reaction,
+  likeCount,
+  dislikeCount,
+  onReaction,
+  onComment,
+  onShare,
+}: Props) {
   const colors = useColors();
   const bottomOffset = useGistFloatingToolbarBottomPx();
+  const likeColor = reaction === 'like' ? colors.active : colors.muted;
+  const dislikeColor = reaction === 'dislike' ? colors.danger : colors.muted;
 
   return (
     <div
@@ -31,22 +56,28 @@ export function GistDetailSocialBar({ reaction, onReaction, onComment, onShare }
           'rounded-full border border-hairline bg-elevated px-2 py-1 shadow-lg',
         )}
       >
-        <OcticonIconButton
-          name="thumbsup"
-          size={36}
-          iconSize={GIST_DETAIL_SOCIAL_ICON_SIZE}
-          iconColor={reaction === 'like' ? colors.active : colors.ink}
-          accessibilityLabel={reaction === 'like' ? 'Remove like' : 'Like gist'}
-          onClick={() => onReaction('like')}
-        />
-        <OcticonIconButton
-          name="thumbsdown"
-          size={36}
-          iconSize={GIST_DETAIL_SOCIAL_ICON_SIZE}
-          iconColor={reaction === 'dislike' ? colors.danger : colors.ink}
-          accessibilityLabel={reaction === 'dislike' ? 'Remove dislike' : 'Dislike gist'}
-          onClick={() => onReaction('dislike')}
-        />
+        <div className="flex items-center gap-0.5">
+          <OcticonIconButton
+            name="thumbsup"
+            size={36}
+            iconSize={GIST_DETAIL_SOCIAL_ICON_SIZE}
+            iconColor={reaction === 'like' ? colors.active : colors.ink}
+            accessibilityLabel={reaction === 'like' ? 'Remove like' : 'Like gist'}
+            onClick={() => onReaction('like')}
+          />
+          <ReactionCount value={likeCount} color={likeColor} />
+        </div>
+        <div className="flex items-center gap-0.5">
+          <OcticonIconButton
+            name="thumbsdown"
+            size={36}
+            iconSize={GIST_DETAIL_SOCIAL_ICON_SIZE}
+            iconColor={reaction === 'dislike' ? colors.danger : colors.ink}
+            accessibilityLabel={reaction === 'dislike' ? 'Remove dislike' : 'Dislike gist'}
+            onClick={() => onReaction('dislike')}
+          />
+          <ReactionCount value={dislikeCount} color={dislikeColor} />
+        </div>
         <IconButton
           icon="chatbubble-outline"
           size={36}

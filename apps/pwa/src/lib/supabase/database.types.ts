@@ -5163,10 +5163,12 @@ export type Database = {
           author_display_name: string
           author_id: string
           body: Json
+          dislike_count: number
           distance_m: number
           feel: Database["public"]["Enums"]["gist_post_feel"]
           gist_id: string
           latitude: number
+          like_count: number
           location_label: string
           longitude: number
           posted_at: string
@@ -5175,6 +5177,7 @@ export type Database = {
           video_duration_ms: number
           video_path: string
           video_poster_path: string
+          viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"] | null
         }[]
       }
       browse_nearby_gists: {
@@ -5558,6 +5561,17 @@ export type Database = {
       count_available_responses: {
         Args: { p_request_id: string }
         Returns: number
+      }
+      set_gist_viewer_reaction: {
+        Args: {
+          p_gist_id: string
+          p_pressed: Database["public"]["Enums"]["gist_viewer_reaction"]
+        }
+        Returns: {
+          dislike_count: number
+          like_count: number
+          viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"] | null
+        }[]
       }
       create_gist: {
         Args: {
@@ -7752,6 +7766,7 @@ export type Database = {
         | "expired"
         | "superseded"
       gist_post_feel: "info" | "angry" | "laugh" | "love" | "wow"
+      gist_viewer_reaction: "like" | "dislike"
       marketplace_content_report_reason:
         | "spam"
         | "misleading"
@@ -8061,6 +8076,7 @@ export const Constants = {
         "superseded",
       ],
       gist_post_feel: ["info", "angry", "laugh", "love", "wow"],
+      gist_viewer_reaction: ["like", "dislike"],
       marketplace_content_report_reason: [
         "spam",
         "misleading",

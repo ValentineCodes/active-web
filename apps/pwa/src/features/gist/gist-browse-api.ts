@@ -1,6 +1,13 @@
 'use client';
 
-import { keepPreviousData, useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  type QueryClient,
+} from '@tanstack/react-query';
+
+import { useSession } from '@/features/auth/use-session';
 
 import {
   gistDetailFromBrowseRow,
@@ -14,6 +21,7 @@ import { MARKET } from '@/config';
 import type { Position } from '@/lib/geolocation';
 import { queryKeys } from '@/lib/query/keys';
 import { supabase } from '@/lib/supabase/client';
+import type { GistViewerReaction } from '@/features/gist/gist-viewer-reaction';
 import type { Database } from '@/lib/supabase/database.types';
 import type { Nullable, RpcRow } from '@/lib/supabase/types';
 
@@ -30,6 +38,7 @@ export type BrowseGistDetailRow = Nullable<
   | 'video_duration_ms'
   | 'distance_m'
   | 'posted_at'
+  | 'viewer_reaction'
 >;
 
 export type BrowseGistRow = Nullable<
@@ -124,7 +133,29 @@ export function useBrowseNearbyGistsInfinite(
   });
 }
 
+function browseGistDetailFromRpcRow(row: BrowseGistDetailRow): GistDetail {
+  return gistDetailFromBrowseRow({ ...row, feel: row.feel as GistPostFeel });
+}
+
+function logBrowseGistReactionCounts(gistId: string, detail: GistDetail) {
+  if (!import.meta.env.DEV) return;
+  console.debug('[browse_gist] reaction counts', {
+    gistId,
+    like_count: detail.like_count,
+    dislike_count: detail.dislike_count,
+    reactionCountsReady: detail.reactionCountsReady,
+    viewer_reaction: detail.viewer_reaction ?? null,
+  });
+}
+
+/** Ensures Supabase client has loaded session from storage before browse_gist (JWT when signed in). */
+export async function waitForSupabaseAuthReady(): Promise<void> {
+  const { error } = await supabase.auth.getSession();
+  if (error) throw error;
+}
+
 export async function fetchBrowseGistAtReference(gistId: string): Promise<GistDetail | null> {
+  await waitForSupabaseAuthReady();
   const { latitude, longitude } = MARKET.guestBrowseReference;
   const { data, error } = await supabase.rpc('browse_gist', {
     p_gist_id: gistId,
@@ -133,15 +164,21 @@ export async function fetchBrowseGistAtReference(gistId: string): Promise<GistDe
   });
   if (error) throw error;
   const row = (data?.[0] ?? null) as BrowseGistDetailRow | null;
-  return row ? gistDetailFromBrowseRow({ ...row, feel: row.feel as GistPostFeel }) : null;
+  if (!row) return null;
+  const detail = browseGistDetailFromRpcRow(row);
+  logBrowseGistReactionCounts(gistId, detail);
+  return detail;
 }
 
 export function useBrowseGistAtReference(gistId: string, options?: { enabled?: boolean }) {
   const id = gistId.trim();
+  const { session, isAuthHydrated } = useSession();
+  const viewerUserId = session?.user.id ?? null;
   return useQuery({
-    queryKey: queryKeys.browseGistReference(id),
-    enabled: (options?.enabled ?? true) && id.length > 0,
-    staleTime: 15_000,
+    queryKey: queryKeys.browseGistReference(id, viewerUserId),
+    enabled: (options?.enabled ?? true) && id.length > 0 && isAuthHydrated,
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryFn: () => fetchBrowseGistAtReference(id),
   });
 }
@@ -154,15 +191,19 @@ export function useBrowseGist(
   const latitude = position ? roundCoordinate(position.latitude) : null;
   const longitude = position ? roundCoordinate(position.longitude) : null;
   const id = gistId.trim();
-  const enabled = (options?.enabled ?? true) && id.length > 0 && position !== null;
+  const { session, isAuthHydrated } = useSession();
+  const viewerUserId = session?.user.id ?? null;
+  const enabled =
+    (options?.enabled ?? true) && id.length > 0 && position !== null && isAuthHydrated;
 
   return useQuery({
-    queryKey: queryKeys.browseGist(id, latitude, longitude),
+    queryKey: queryKeys.browseGist(id, latitude, longitude, viewerUserId),
     enabled,
-    staleTime: 15_000,
-    placeholderData: keepPreviousData,
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryFn: async (): Promise<GistDetail | null> => {
       if (!position) throw new Error('Location is required to open this gist.');
+      await waitForSupabaseAuthReady();
       const { data, error } = await supabase.rpc('browse_gist', {
         p_gist_id: id,
         p_latitude: position.latitude,
@@ -170,20 +211,53 @@ export function useBrowseGist(
       });
       if (error) throw error;
       const row = (data?.[0] ?? null) as BrowseGistDetailRow | null;
-      return row ? gistDetailFromBrowseRow({ ...row, feel: row.feel as GistPostFeel }) : null;
+      if (!row) return null;
+      const detail = browseGistDetailFromRpcRow(row);
+      logBrowseGistReactionCounts(id, detail);
+      return detail;
     },
   });
+}
+
+export function patchBrowseGistReactionCounts(
+  client: QueryClient,
+  gistId: string,
+  patch: {
+    like_count: number;
+    dislike_count: number;
+    viewer_reaction: GistViewerReaction | null;
+  },
+  position: Position | null,
+  viewerUserId: string | null,
+) {
+  const apply = (old: GistDetail | null | undefined) => {
+    if (!old || old.gist_id !== gistId) return old;
+    return {
+      ...old,
+      like_count: patch.like_count,
+      dislike_count: patch.dislike_count,
+      viewer_reaction: patch.viewer_reaction,
+      reactionCountsReady: true as const,
+    };
+  };
+
+  client.setQueryData(queryKeys.browseGistReference(gistId, viewerUserId), apply);
+  if (!position) return;
+  const latitude = roundCoordinate(position.latitude);
+  const longitude = roundCoordinate(position.longitude);
+  client.setQueryData(queryKeys.browseGist(gistId, latitude, longitude, viewerUserId), apply);
 }
 
 export function seedBrowseGistFromFeed(
   client: QueryClient,
   gist: PublicGist,
   position: Position | null,
+  viewerUserId: string | null,
 ) {
   const partial = gistDetailPreviewFromFeed(gist);
-  client.setQueryData(queryKeys.browseGistReference(gist.gist_id), partial);
+  client.setQueryData(queryKeys.browseGistReference(gist.gist_id, viewerUserId), partial);
   if (!position) return;
   const latitude = roundCoordinate(position.latitude);
   const longitude = roundCoordinate(position.longitude);
-  client.setQueryData(queryKeys.browseGist(gist.gist_id, latitude, longitude), partial);
+  client.setQueryData(queryKeys.browseGist(gist.gist_id, latitude, longitude, viewerUserId), partial);
 }

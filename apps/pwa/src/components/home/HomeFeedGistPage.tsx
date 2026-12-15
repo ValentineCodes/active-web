@@ -12,6 +12,7 @@ import {
 import { FeedPostOverflowPanel } from '@/components/social/FeedPostOverflowPanel';
 import type { PublicGist } from '@/features/gist/gist-public';
 import { seedBrowseGistFromFeed } from '@/features/gist/gist-browse-api';
+import { useOptionalUserId } from '@/features/auth/use-user-id';
 import { gistDetailHref } from '@/views/GistDetailPage';
 import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 import { formatAgo } from '@/lib/format';
@@ -62,6 +63,7 @@ export function HomeFeedGistPage({
 }: Props) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const viewerUserId = useOptionalUserId() ?? null;
   const { resolved, colors } = useTheme();
   const attachment = useRequestAttachmentUrl(gist.attachment_path);
   const imageUri = attachment.data ?? null;
@@ -91,7 +93,7 @@ export function HomeFeedGistPage({
   const chevronIconColor = lightCopy ? '#ffffff' : '#1FA35A';
 
   const openGist = () => {
-    seedBrowseGistFromFeed(queryClient, gist, browsePosition);
+    seedBrowseGistFromFeed(queryClient, gist, browsePosition, viewerUserId);
     router.push(gistDetailHref(gist.gist_id, browsePosition), { state: { gistFeedPreview: gist } });
   };
 

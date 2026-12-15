@@ -24,9 +24,14 @@ export const queryKeys = {
   browseOpenGists: ['browse-open-gists'] as const,
   browseNearbyGistsAll: ['browse-nearby-gists'] as const,
   browseNearbyGists: ['browse-nearby-gists'] as const,
-  browseGist: (gistId: string, latitude: number | null, longitude: number | null) =>
-    ['browse-gist', gistId, latitude, longitude] as const,
-  browseGistReference: (gistId: string) => ['browse-gist-reference', gistId] as const,
+  browseGist: (
+    gistId: string,
+    latitude: number | null,
+    longitude: number | null,
+    viewerUserId: string | null,
+  ) => ['browse-gist', gistId, latitude, longitude, viewerUserId ?? 'guest'] as const,
+  browseGistReference: (gistId: string, viewerUserId: string | null) =>
+    ['browse-gist-reference', gistId, viewerUserId ?? 'guest'] as const,
   savedLocations: ['saved-locations'] as const,
   requestSearchAll: ['request-search'] as const,
   requestSearch: (query: string, latitude: number | null, longitude: number | null) =>
