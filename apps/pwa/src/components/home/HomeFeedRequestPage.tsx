@@ -109,7 +109,8 @@ export function HomeFeedRequestPage({
   const whenChipClass = lightCopy ? 'rounded-full bg-white/15 px-3 py-1' : 'rounded-full bg-surface px-3 py-1';
   const whenTextClass = lightCopy ? 'text-sm font-semibold text-white' : 'text-sm font-semibold text-ink';
   const footerBorderClass = lightCopy ? 'border-t border-white/15' : 'border-t border-hairline';
-  const locationIconColor = lightCopy ? '#ffffff' : colors.ink;
+  const whenIconColor = lightCopy ? '#ffffff' : colors.ink;
+  const locationIconColor = whenIconColor;
   const locationTextClass = lightCopy ? 'text-sm font-medium text-white' : 'text-sm font-medium text-ink';
 
   const openDisabled = !isOwnRequest && waiting;
@@ -172,6 +173,7 @@ export function HomeFeedRequestPage({
       bodyClass={bodyClass}
       whenChipClass={whenChipClass}
       whenTextClass={whenTextClass}
+      whenIconColor={whenIconColor}
       footerBorderClass={footerBorderClass}
       locationIconColor={locationIconColor}
       locationTextClass={locationTextClass}
@@ -311,6 +313,7 @@ function RequestDetails({
   bodyClass,
   whenChipClass,
   whenTextClass,
+  whenIconColor,
   footerBorderClass,
   locationIconColor,
   locationTextClass,
@@ -326,6 +329,7 @@ function RequestDetails({
   bodyClass: string;
   whenChipClass: string;
   whenTextClass: string;
+  whenIconColor: string;
   footerBorderClass: string;
   locationIconColor: string;
   locationTextClass: string;
@@ -337,7 +341,8 @@ function RequestDetails({
       <span className="rounded-full bg-active px-3 py-1 text-sm font-bold text-on-brand">
         {formatMoney(request.offered_amount!, request.currency!)}
       </span>
-      <span className={whenChipClass}>
+      <span className={cn(whenChipClass, 'inline-flex items-center gap-1.5')}>
+        <IonIcon icon={ionIcons['hourglass-outline']} size={14} color={whenIconColor} />
         <span className={whenTextClass}>{formatDetailDeadlineRelative(request.scheduled_for)}</span>
       </span>
     </div>

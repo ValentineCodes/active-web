@@ -35,7 +35,7 @@ export function RequestOfferWhenCard({
           <View className="flex-row">
             <View className="flex-1 gap-1 pr-3">
               <View className="flex-row items-center gap-1.5">
-                <Ionicons name="time-outline" size={14} color={colors.subtle} />
+                <Ionicons name="hourglass-outline" size={14} color={colors.subtle} />
                 <Text className="text-xs font-semibold uppercase tracking-wide text-subtle">
                   When
                 </Text>
@@ -66,7 +66,10 @@ export function RequestOfferWhenCard({
           </View>
           <View className="w-px bg-hairline" />
           <View className="flex-1 gap-1 pl-3">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-subtle">When</Text>
+            <View className="flex-row items-center gap-1.5">
+              <Ionicons name="hourglass-outline" size={14} color={colors.subtle} />
+              <Text className="text-xs font-semibold uppercase tracking-wide text-subtle">When</Text>
+            </View>
             <Text className="text-base font-semibold text-ink">{whenLabel}</Text>
           </View>
         </View>

@@ -68,6 +68,7 @@ import {
   banOutline,
   flagOutline,
   heartOutline,
+  hourglassOutline,
   logOutOutline,
 } from 'ionicons/icons';
 
@@ -158,6 +159,7 @@ export const ionIcons = {
   'ban-outline': banOutline,
   'flag-outline': flagOutline,
   'heart-outline': heartOutline,
+  'hourglass-outline': hourglassOutline,
   'log-out-outline': logOutOutline,
 } as const;
 

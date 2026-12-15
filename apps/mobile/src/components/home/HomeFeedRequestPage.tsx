@@ -135,7 +135,8 @@ export function HomeFeedRequestPage({
     ? 'text-sm font-semibold text-white'
     : 'text-sm font-semibold text-ink';
   const footerBorderClass = lightCopy ? 'border-t border-white/15' : 'border-t border-hairline';
-  const locationIconColor = lightCopy ? '#ffffff' : colors.ink;
+  const whenIconColor = lightCopy ? '#ffffff' : colors.ink;
+  const locationIconColor = whenIconColor;
   const locationTextClass = lightCopy
     ? 'text-sm font-medium text-white'
     : 'text-sm font-medium text-ink';
@@ -300,7 +301,8 @@ export function HomeFeedRequestPage({
                 {formatMoney(request.offered_amount!, request.currency!)}
               </Text>
             </View>
-            <View className={whenChipClass}>
+            <View className={`${whenChipClass} flex-row items-center gap-1.5`}>
+              <Ionicons name="hourglass-outline" size={14} color={whenIconColor} />
               <Text className={whenTextClass}>{formatWhenHome(request.scheduled_for)}</Text>
             </View>
           </View>

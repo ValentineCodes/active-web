@@ -25,7 +25,7 @@ export function RequestOfferWhenCard({ amount, whenLabel, whenDetail, locationLa
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3">
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-row items-center gap-1.5">
-                <IonIcon icon={ionIcons['time-outline']} size={14} color={colors.subtle} />
+                <IonIcon icon={ionIcons['hourglass-outline']} size={14} color={colors.subtle} />
                 <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Deadline</p>
               </div>
               <p className="text-base font-semibold text-ink">{whenDetail ?? whenLabel}</p>
@@ -52,7 +52,10 @@ export function RequestOfferWhenCard({ amount, whenLabel, whenDetail, locationLa
           </div>
           <div className="w-px self-stretch bg-hairline" />
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Deadline</p>
+            <div className="flex flex-row items-center gap-1.5">
+              <IonIcon icon={ionIcons['hourglass-outline']} size={14} color={colors.subtle} />
+              <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Deadline</p>
+            </div>
             <p className="text-base font-semibold text-ink">{whenLabel}</p>
           </div>
         </div>
