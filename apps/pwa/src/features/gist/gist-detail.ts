@@ -15,6 +15,7 @@ export type GistDetail = PublicGist & {
   /** False on feed-seeded cache until `browse_gist` returns global totals. */
   reactionCountsReady: boolean;
   viewer_reaction?: GistViewerReaction | null;
+  comment_count: number;
 };
 
 /** Cached on feed→detail navigation until `browse_gist` returns the real document. */
@@ -45,6 +46,7 @@ export function gistDetailPreviewFromFeed(gist: PublicGist): GistDetail {
     like_count: 0,
     dislike_count: 0,
     reactionCountsReady: false,
+    comment_count: 0,
   };
 }
 
@@ -68,6 +70,7 @@ export function gistDetailFromBrowseRow(row: {
   like_count?: number | null;
   dislike_count?: number | null;
   viewer_reaction?: unknown;
+  comment_count?: number | null;
   body: unknown;
 }): GistDetail {
   const body = parseGistDetailBody(row.body);
@@ -93,6 +96,7 @@ export function gistDetailFromBrowseRow(row: {
     dislike_count: parseGistReactionCount(row.dislike_count),
     reactionCountsReady: row.like_count != null && row.dislike_count != null,
     viewer_reaction: parseGistViewerReaction(row.viewer_reaction),
+    comment_count: parseGistReactionCount(row.comment_count),
     body,
   };
 }

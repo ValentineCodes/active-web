@@ -549,14 +549,128 @@ export type Database = {
           },
         ]
       }
+      gist_comment_reactions: {
+        Row: {
+          comment_id: string
+          created_at: string
+          reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
+          user_id: string
+        }
+        Insert: {
+          comment_id: string
+          created_at?: string
+          reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          reaction?: Database["public"]["Enums"]["gist_viewer_reaction"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gist_comment_reactions_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "gist_comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gist_comments: {
+        Row: {
+          body: string
+          created_at: string
+          dislike_count: number
+          gist_id: string
+          id: string
+          like_count: number
+          parent_comment_id: string | null
+          pinned_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          dislike_count?: number
+          gist_id: string
+          id?: string
+          like_count?: number
+          parent_comment_id?: string | null
+          pinned_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          dislike_count?: number
+          gist_id?: string
+          id?: string
+          like_count?: number
+          parent_comment_id?: string | null
+          pinned_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gist_comments_gist_id_fkey"
+            columns: ["gist_id"]
+            isOneToOne: false
+            referencedRelation: "gists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gist_comments_parent_comment_id_fkey"
+            columns: ["parent_comment_id"]
+            isOneToOne: false
+            referencedRelation: "gist_comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gist_reactions: {
+        Row: {
+          created_at: string
+          gist_id: string
+          reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          gist_id: string
+          reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          gist_id?: string
+          reaction?: Database["public"]["Enums"]["gist_viewer_reaction"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gist_reactions_gist_id_fkey"
+            columns: ["gist_id"]
+            isOneToOne: false
+            referencedRelation: "gists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gists: {
         Row: {
           attachment_path: string | null
           author_id: string
           body: Json
           created_at: string
+          dislike_count: number
           feel: Database["public"]["Enums"]["gist_post_feel"]
           id: string
+          like_count: number
           location: unknown
           location_label: string
           summary: string
@@ -570,8 +684,10 @@ export type Database = {
           author_id: string
           body?: Json
           created_at?: string
+          dislike_count?: number
           feel?: Database["public"]["Enums"]["gist_post_feel"]
           id?: string
+          like_count?: number
           location: unknown
           location_label: string
           summary?: string
@@ -585,8 +701,10 @@ export type Database = {
           author_id?: string
           body?: Json
           created_at?: string
+          dislike_count?: number
           feel?: Database["public"]["Enums"]["gist_post_feel"]
           id?: string
+          like_count?: number
           location?: unknown
           location_label?: string
           summary?: string
@@ -5163,6 +5281,7 @@ export type Database = {
           author_display_name: string
           author_id: string
           body: Json
+          comment_count: number
           dislike_count: number
           distance_m: number
           feel: Database["public"]["Enums"]["gist_post_feel"]
@@ -5177,7 +5296,27 @@ export type Database = {
           video_duration_ms: number
           video_path: string
           video_poster_path: string
-          viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"] | null
+          viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
+        }[]
+      }
+      browse_gist_comments: {
+        Args: { p_cursor?: string; p_gist_id: string; p_limit?: number }
+        Returns: {
+          author_avatar_path: string
+          author_display_name: string
+          body: string
+          comment_id: string
+          created_at: string
+          dislike_count: number
+          gist_id: string
+          gist_owner_display_name: string
+          gist_owner_liked: boolean
+          like_count: number
+          parent_comment_id: string
+          pinned_at: string
+          replies: Json
+          user_id: string
+          viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
         }[]
       }
       browse_nearby_gists: {
@@ -5562,17 +5701,6 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: number
       }
-      set_gist_viewer_reaction: {
-        Args: {
-          p_gist_id: string
-          p_pressed: Database["public"]["Enums"]["gist_viewer_reaction"]
-        }
-        Returns: {
-          dislike_count: number
-          like_count: number
-          viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"] | null
-        }[]
-      }
       create_gist: {
         Args: {
           p_attachment_path?: string
@@ -5586,6 +5714,14 @@ export type Database = {
           p_video_duration_ms?: number
           p_video_path?: string
           p_video_poster_path?: string
+        }
+        Returns: string
+      }
+      create_gist_comment: {
+        Args: {
+          p_body: string
+          p_gist_id: string
+          p_parent_comment_id?: string
         }
         Returns: string
       }
@@ -5715,6 +5851,7 @@ export type Database = {
         Args: { p_new_budget_total_major: number; p_project_id: string }
         Returns: undefined
       }
+      delete_gist_comment: { Args: { p_comment_id: string }; Returns: number }
       delete_my_web_push_subscriptions: { Args: never; Returns: undefined }
       delete_saved_location: {
         Args: { p_saved_location_id: string }
@@ -6199,6 +6336,10 @@ export type Database = {
       get_worker_project_pre_handshake_conversation: {
         Args: { p_project_id: string }
         Returns: string
+      }
+      gist_body_contains_media_path: {
+        Args: { p_author_id: string; p_body: Json; p_path: string }
+        Returns: boolean
       }
       gist_media_is_published: { Args: { p_name: string }; Returns: boolean }
       guest_can_read_marketplace_media: {
@@ -7371,6 +7512,32 @@ export type Database = {
         Args: { p_bank_account_id: string }
         Returns: undefined
       }
+      set_gist_comment_pinned: {
+        Args: { p_comment_id: string; p_gist_id: string; p_pinned: boolean }
+        Returns: undefined
+      }
+      set_gist_comment_viewer_reaction: {
+        Args: {
+          p_comment_id: string
+          p_pressed: Database["public"]["Enums"]["gist_viewer_reaction"]
+        }
+        Returns: {
+          dislike_count: number
+          like_count: number
+          viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
+        }[]
+      }
+      set_gist_viewer_reaction: {
+        Args: {
+          p_gist_id: string
+          p_pressed: Database["public"]["Enums"]["gist_viewer_reaction"]
+        }
+        Returns: {
+          dislike_count: number
+          like_count: number
+          viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
+        }[]
+      }
       set_my_crown_public: { Args: { p_visible: boolean }; Returns: undefined }
       set_notification_preferences: {
         Args: {
@@ -7483,6 +7650,10 @@ export type Database = {
         Returns: boolean
       }
       unblock_user: { Args: { p_blocked_id: string }; Returns: undefined }
+      update_gist_comment: {
+        Args: { p_body: string; p_comment_id: string }
+        Returns: undefined
+      }
       update_project: {
         Args: {
           p_attachment_path?: string

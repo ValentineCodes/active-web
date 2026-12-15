@@ -31,6 +31,8 @@ export type PostOverflowInput = {
   isOwn: boolean;
   /** When false, share is omitted from overflow UI (e.g. gist detail bottom bar owns share). */
   includeShare?: boolean;
+  /** When false, block actions are omitted (gist detail header: share + report only). */
+  includeBlock?: boolean;
   onBlockedAuthor?: (authorUserId: string) => void;
 };
 
@@ -119,6 +121,7 @@ export function usePostOverflowActions(input: PostOverflowInput) {
   );
 
   const includeShare = input.includeShare !== false;
+  const includeBlock = input.includeBlock !== false;
 
   const menuActions = useMemo((): OverflowMenuAction[] => {
     const actions: OverflowMenuAction[] = [];
@@ -129,33 +132,31 @@ export function usePostOverflowActions(input: PostOverflowInput) {
         onPress: share,
       });
     }
-    if (!input.isOwn && hasSession) {
+    if (!input.isOwn) {
       actions.push({
         label: POST_OVERFLOW_REPORT_LABEL,
         icon: overflowMenuIcons.reportPost,
         onPress: openReport,
       });
-      actions.push({
-        label: `Block ${authorFirstName}`,
-        icon: overflowMenuIcons.block,
-        onPress: openBlockConfirm,
-        destructive: true,
-      });
-    } else if (!input.isOwn && !hasSession) {
-      actions.push({
-        label: POST_OVERFLOW_REPORT_LABEL,
-        icon: overflowMenuIcons.reportPost,
-        onPress: openReport,
-      });
-      actions.push({
-        label: `Block ${authorFirstName}`,
-        icon: overflowMenuIcons.block,
-        onPress: openBlockConfirm,
-        destructive: true,
-      });
+      if (includeBlock) {
+        actions.push({
+          label: `Block ${authorFirstName}`,
+          icon: overflowMenuIcons.block,
+          onPress: openBlockConfirm,
+          destructive: true,
+        });
+      }
     }
     return actions;
-  }, [authorFirstName, hasSession, includeShare, input.isOwn, openBlockConfirm, openReport, share]);
+  }, [
+    authorFirstName,
+    includeBlock,
+    includeShare,
+    input.isOwn,
+    openBlockConfirm,
+    openReport,
+    share,
+  ]);
 
   return {
     share,

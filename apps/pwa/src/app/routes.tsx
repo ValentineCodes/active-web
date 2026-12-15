@@ -33,6 +33,7 @@ import { ProjectAssignmentRatePage } from '@/views/ProjectAssignmentRatePage';
 import { ProjectDetailPage } from '@/views/ProjectDetailPage';
 import { ProjectNewPage } from '@/views/ProjectNewPage';
 import { GistDetailPage } from '@/views/GistDetailPage';
+import { GistCommentsPage } from '@/views/GistCommentsPage';
 import { GistNewPage } from '@/views/GistNewPage';
 import { SettingsPage } from '@/views/SettingsPage';
 import { PrivacySettingsPage } from '@/views/settings/PrivacySettingsPage';
@@ -154,6 +155,7 @@ export function AppRoutes() {
           <Route path="/respond/:id" element={<RespondRedirectPageRoute />} />
           <Route path="/project/:id" element={<ProjectDetailPage />} />
           <Route path="/gist/:id" element={<GistDetailPage />} />
+          <Route path="/gist/:id/comments" element={<GistCommentsPage />} />
           <Route path="/u/:username" element={<PublicProfilePageRoute />} />
         </Route>
 

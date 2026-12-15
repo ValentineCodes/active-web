@@ -14,4 +14,6 @@ export const overflowMenuIcons = {
   block: 'ban-outline',
   edit: 'create-outline',
   cancel: 'close-circle-outline',
+  delete: 'trash-outline',
+  pin: 'pin-outline',
 } as const satisfies Record<string, IonIconName>;

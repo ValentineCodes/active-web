@@ -15,5 +15,7 @@ describe('browse gist query keys', () => {
       'g1',
       'user-a',
     ]);
+    expect(queryKeys.gistComments('g1', null)).toEqual(['gist-comments', 'g1', 'guest']);
+    expect(queryKeys.gistComments('g1', 'user-a')).toEqual(['gist-comments', 'g1', 'user-a']);
   });
 });

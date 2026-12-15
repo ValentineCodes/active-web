@@ -5,7 +5,7 @@ import octicons from '@primer/octicons';
 import { cn } from '@/lib/cn';
 import { useColors } from '@/theme/ThemeProvider';
 
-export type OcticonName = 'thumbsup' | 'thumbsdown';
+export type OcticonName = 'thumbsup' | 'thumbsdown' | 'pin';
 
 const octiconButtonContainers = {
   ghost: 'bg-transparent',

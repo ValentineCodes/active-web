@@ -33,6 +33,7 @@ import {
 } from '@/features/social/use-post-overflow-actions';
 import { PostOverflowModals } from '@/components/social/PostOverflowModals';
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
+import { gistCommentsHref } from '@/views/GistCommentsPage';
 import { MARKET } from '@/config';
 import { formatAgo, formatCoarseLocationLabel } from '@/lib/format';
 import { parsePositionParam } from '@/lib/geolocation';
@@ -49,7 +50,9 @@ function GistDetailBody({
   reactionCountsReady,
   browsePosition,
   onAuthorPress,
+  commentCount,
   onShare,
+  onComment,
 }: {
   gist: GistDetail;
   locationLabel: string;
@@ -57,8 +60,10 @@ function GistDetailBody({
   bodyLoading: boolean;
   reactionCountsReady: boolean;
   browsePosition: Position | null;
+  commentCount: number;
   onAuthorPress: () => void;
   onShare: () => void;
+  onComment: () => void;
 }) {
   const colors = useColors();
   const viewerUserId = useOptionalUserId();
@@ -88,10 +93,6 @@ function GistDetailBody({
     },
     [toggleReaction, viewerUserId],
   );
-
-  const onComment = useCallback(() => {
-    toast.message('Comments are coming soon.');
-  }, []);
 
   return (
     <>
@@ -137,6 +138,7 @@ function GistDetailBody({
         reaction={reaction}
         likeCount={counts.like_count}
         dislikeCount={counts.dislike_count}
+        commentCount={commentCount}
         onReaction={onReaction}
         onComment={onComment}
         onShare={onShare}
@@ -172,11 +174,12 @@ function GistDetailLoaded({
     authorDisplayName: gist.author_display_name,
     title: gist.title,
     isOwn: isOwnGist,
-    includeShare: false,
+    includeShare: true,
+    includeBlock: false,
   };
   const postOverflow = usePostOverflowActions(overflowInput);
   const headerMenuActions =
-    !isOwnGist && postOverflow.menuActions.length > 0 ? postOverflow.menuActions : undefined;
+    postOverflow.menuActions.length > 0 ? postOverflow.menuActions : undefined;
 
   return (
     <>
@@ -185,21 +188,12 @@ function GistDetailLoaded({
         onBack={() => router.back()}
         menuActions={headerMenuActions}
       />
-      {!isOwnGist ? (
-        <PostOverflowModals
-          reportOpen={postOverflow.reportOpen}
-          onReportClose={() => postOverflow.setReportOpen(false)}
-          onReportSubmit={({ issueId, comment }) =>
-            postOverflow.submitReport(issueId, comment)
-          }
-          reportIssues={MARKETPLACE_CONTENT_REPORT_ISSUES}
-          blockOpen={postOverflow.blockOpen}
-          onBlockClose={() => postOverflow.setBlockOpen(false)}
-          onBlockConfirm={() => postOverflow.confirmBlock()}
-          blockTargetLabel={postOverflow.blockTargetLabel}
-          blockPending={postOverflow.blockPending}
-        />
-      ) : null}
+      <PostOverflowModals
+        reportOpen={postOverflow.reportOpen}
+        onReportClose={() => postOverflow.setReportOpen(false)}
+        onReportSubmit={({ issueId, comment }) => postOverflow.submitReport(issueId, comment)}
+        reportIssues={MARKETPLACE_CONTENT_REPORT_ISSUES}
+      />
       <GistDetailBody
         gist={gist}
         locationLabel={locationLabel}
@@ -207,8 +201,10 @@ function GistDetailLoaded({
         bodyLoading={bodyLoading}
         reactionCountsReady={reactionCountsReady}
         browsePosition={browsePosition}
+        commentCount={gist.comment_count}
         onAuthorPress={onAuthorPress}
         onShare={() => postOverflow.share()}
+        onComment={() => router.push(gistCommentsHref(gist.gist_id))}
       />
     </>
   );

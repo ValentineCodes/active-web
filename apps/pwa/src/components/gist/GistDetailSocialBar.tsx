@@ -27,6 +27,7 @@ type Props = {
   reaction: GistViewerReaction | null;
   likeCount: number;
   dislikeCount: number;
+  commentCount: number;
   onReaction: (reaction: GistViewerReaction) => void;
   onComment: () => void;
   onShare: () => void;
@@ -36,6 +37,7 @@ export function GistDetailSocialBar({
   reaction,
   likeCount,
   dislikeCount,
+  commentCount,
   onReaction,
   onComment,
   onShare,
@@ -78,13 +80,16 @@ export function GistDetailSocialBar({
           />
           <ReactionCount value={dislikeCount} color={dislikeColor} />
         </div>
-        <IconButton
-          icon="chatbubble-outline"
-          size={36}
-          iconSize={GIST_DETAIL_SOCIAL_ICON_SIZE}
-          accessibilityLabel="Comment on gist"
-          onClick={onComment}
-        />
+        <div className="flex items-center gap-0.5">
+          <IconButton
+            icon="chatbubble-outline"
+            size={36}
+            iconSize={GIST_DETAIL_SOCIAL_ICON_SIZE}
+            accessibilityLabel="Comment on gist"
+            onClick={onComment}
+          />
+          <ReactionCount value={commentCount} color={colors.muted} />
+        </div>
         <IconButton
           icon="share-outline"
           size={36}

@@ -2,6 +2,49 @@ import { copyTextToClipboard, copyTextToClipboardSync } from '@/lib/copy-to-clip
 
 export type PostShareEntity = 'request' | 'project' | 'gist';
 
+export function gistCommentsSharePath(gistId: string, commentId?: string): string {
+  const base = `/gist/${gistId}/comments`;
+  if (!commentId) return base;
+  const params = new URLSearchParams({ highlight: commentId });
+  return `${base}?${params.toString()}`;
+}
+
+export function gistCommentShareUrl(gistId: string, commentId: string): string {
+  const origin =
+    typeof window !== 'undefined' && window.location.origin
+      ? window.location.origin
+      : 'https://active.app';
+  return `${origin}${gistCommentsSharePath(gistId, commentId)}`;
+}
+
+export async function shareGistComment(options: {
+  gistId: string;
+  commentId: string;
+  gistTitle: string;
+  onCopied?: () => void;
+}): Promise<void> {
+  const url = gistCommentShareUrl(options.gistId, options.commentId);
+  const title = `Comment on ${options.gistTitle}`;
+  const shareData = { title, url };
+  const hasWebShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  if (hasWebShare) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+  }
+
+  const copied = await copyTextToClipboard(url);
+  if (!copied) {
+    throw new Error('Could not copy link');
+  }
+  options.onCopied?.();
+}
+
 export function postSharePath(entity: PostShareEntity, entityId: string): string {
   if (entity === 'request') return `/request/${entityId}`;
   if (entity === 'gist') return `/gist/${entityId}`;
