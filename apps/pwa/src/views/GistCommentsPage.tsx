@@ -9,7 +9,6 @@ import { KeyboardStickyFooter } from '@/components/layout/KeyboardStickyFooter';
 import { RequestFlowHeader } from '@/components/request-flow/RequestFlowHeader';
 import { Screen } from '@/components/ui/Screen';
 import { InlineError } from '@/components/ui/StateView';
-import { PostOverflowModals } from '@/components/social/PostOverflowModals';
 import { useOptionalUserId } from '@/features/auth/use-user-id';
 import { useBrowseGistAtReference } from '@/features/gist/gist-browse-api';
 import {
@@ -36,11 +35,6 @@ import {
   flattenGistCommentThreads,
   useGistComments,
 } from '@/features/gist/use-gist-comments';
-import {
-  usePostOverflowActions,
-  type PostOverflowInput,
-} from '@/features/social/use-post-overflow-actions';
-import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { useRouter } from '@/lib/navigation';
 import { useRouteParam } from '@/lib/route-param';
@@ -75,34 +69,6 @@ export function GistCommentsPage() {
     () => flattenGistCommentThreads(commentsQuery.data?.pages),
     [commentsQuery.data?.pages],
   );
-
-  const isOwnGist = viewerUserId != null && gist?.author_id === viewerUserId;
-  const overflowInput: PostOverflowInput | null = gist
-    ? {
-        entity: 'gist',
-        entityId: gist.gist_id,
-        authorUserId: gist.author_id,
-        authorDisplayName: gist.author_display_name,
-        title: gist.title,
-        isOwn: isOwnGist,
-        includeShare: true,
-        includeBlock: false,
-      }
-    : null;
-  const postOverflow = usePostOverflowActions(
-    overflowInput ?? {
-      entity: 'gist',
-      entityId: gistId,
-      authorUserId: '',
-      authorDisplayName: null,
-      title: '',
-      isOwn: false,
-      includeShare: true,
-      includeBlock: false,
-    },
-  );
-  const headerMenuActions =
-    overflowInput && postOverflow.menuActions.length > 0 ? postOverflow.menuActions : undefined;
 
   const onCommentMutated = useCallback(
     async (meta?: { deletedCount?: number }) => {
@@ -199,19 +165,7 @@ export function GistCommentsPage() {
 
   return (
     <Screen className="flex h-full min-h-[100dvh] flex-col overflow-hidden bg-canvas">
-      <RequestFlowHeader
-        title="Comments"
-        onBack={() => router.back()}
-        menuActions={headerMenuActions}
-      />
-      {overflowInput ? (
-        <PostOverflowModals
-          reportOpen={postOverflow.reportOpen}
-          onReportClose={() => postOverflow.setReportOpen(false)}
-          onReportSubmit={({ issueId, comment }) => postOverflow.submitReport(issueId, comment)}
-          reportIssues={MARKETPLACE_CONTENT_REPORT_ISSUES}
-        />
-      ) : null}
+      <RequestFlowHeader title="Comments" onBack={() => router.back()} />
       {showSkeleton ? (
         <div className="min-h-0 flex-1 px-5 py-8 text-sm text-muted">Loading comments…</div>
       ) : gistQuery.isError || !gist ? (
