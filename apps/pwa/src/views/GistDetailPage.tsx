@@ -1,12 +1,18 @@
 'use client';
 
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { GistDetailSocialBar } from '@/components/gist/GistDetailSocialBar';
 import { GistDocumentView } from '@/features/gist/GistDocumentView';
+import { GistDeleteConfirmModal } from '@/components/gist/GistDeleteConfirmModal';
+import { deleteGist } from '@/features/gist/gist-delete-api';
+import { withGistOwnerDeleteMenuAction } from '@/features/gist/gist-detail-delete-menu';
 import { proximityLabelForGist } from '@/features/gist/gist-public';
 import { useBrowseGist, useBrowseGistAtReference } from '@/features/gist/gist-browse-api';
+import { queryKeys } from '@/lib/query/keys';
+import { toUserMessage } from '@/lib/supabase/errors';
 import {
   GistDetailBodySkeleton,
   GistDetailPageSkeleton,
@@ -167,6 +173,22 @@ function GistDetailLoaded({
   onAuthorPress: () => void;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+  const removeGist = useMutation({
+    mutationFn: () => deleteGist(gist.gist_id),
+    onSuccess: async () => {
+      setDeleteConfirmOpen(false);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenGistsAll }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.browseNearbyGistsAll }),
+      ]);
+      toast.success('Gist deleted.');
+      router.replace('/home');
+    },
+  });
+
   const overflowInput: PostOverflowInput = {
     entity: 'gist',
     entityId: gist.gist_id,
@@ -178,15 +200,31 @@ function GistDetailLoaded({
     includeBlock: false,
   };
   const postOverflow = usePostOverflowActions(overflowInput);
-  const headerMenuActions =
-    postOverflow.menuActions.length > 0 ? postOverflow.menuActions : undefined;
+  const headerMenuActions = withGistOwnerDeleteMenuAction(postOverflow.menuActions, {
+    isOwnGist,
+    onRequestDelete: () => setDeleteConfirmOpen(true),
+  });
+  const showHeaderMenu = headerMenuActions.length > 0 ? headerMenuActions : undefined;
 
   return (
     <>
       <RequestFlowHeader
         title="Gist"
         onBack={() => router.back()}
-        menuActions={headerMenuActions}
+        menuActions={showHeaderMenu}
+      />
+      <GistDeleteConfirmModal
+        open={deleteConfirmOpen}
+        loading={removeGist.isPending}
+        errorMessage={
+          removeGist.isError
+            ? toUserMessage(removeGist.error)
+            : null
+        }
+        onClose={() => {
+          if (!removeGist.isPending) setDeleteConfirmOpen(false);
+        }}
+        onConfirm={() => removeGist.mutate()}
       />
       <PostOverflowModals
         reportOpen={postOverflow.reportOpen}

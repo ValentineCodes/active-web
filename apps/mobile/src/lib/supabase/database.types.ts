@@ -5851,6 +5851,7 @@ export type Database = {
         Args: { p_new_budget_total_major: number; p_project_id: string }
         Returns: undefined
       }
+      delete_gist: { Args: { p_gist_id: string }; Returns: undefined }
       delete_gist_comment: { Args: { p_comment_id: string }; Returns: number }
       delete_my_web_push_subscriptions: { Args: never; Returns: undefined }
       delete_saved_location: {
