@@ -194,6 +194,10 @@ function GistDetailLoaded({
     },
   });
 
+  const onBlockedAuthor = useCallback(() => {
+    router.replace('/home');
+  }, [router]);
+
   const overflowInput: PostOverflowInput = {
     entity: 'gist',
     entityId: gist.gist_id,
@@ -202,7 +206,7 @@ function GistDetailLoaded({
     title: gist.title,
     isOwn: isOwnGist,
     includeShare: true,
-    includeBlock: false,
+    onBlockedAuthor,
   };
   const openChat = useCallback(async () => {
     const returnTo = gistDetailHref(gist.gist_id, browsePosition);
@@ -264,6 +268,11 @@ function GistDetailLoaded({
         onReportClose={() => postOverflow.setReportOpen(false)}
         onReportSubmit={({ issueId, comment }) => postOverflow.submitReport(issueId, comment)}
         reportIssues={MARKETPLACE_CONTENT_REPORT_ISSUES}
+        blockOpen={postOverflow.blockOpen}
+        onBlockClose={() => postOverflow.setBlockOpen(false)}
+        onBlockConfirm={() => postOverflow.confirmBlock()}
+        blockTargetLabel={postOverflow.blockTargetLabel}
+        blockPending={postOverflow.blockPending}
       />
       <GistDetailBody
         gist={gist}

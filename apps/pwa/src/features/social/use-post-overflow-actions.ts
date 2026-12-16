@@ -31,7 +31,7 @@ export type PostOverflowInput = {
   isOwn: boolean;
   /** When false, share is omitted from overflow UI (e.g. gist detail bottom bar owns share). */
   includeShare?: boolean;
-  /** When false, block actions are omitted (gist detail header: share + report only). */
+  /** When false, block is omitted from the overflow menu. */
   includeBlock?: boolean;
   onBlockedAuthor?: (authorUserId: string) => void;
 };
