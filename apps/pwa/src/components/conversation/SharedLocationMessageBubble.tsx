@@ -12,6 +12,7 @@ import {
   CONVERSATION_BUBBLE_WRAP,
   CONVERSATION_BUBBLE_X,
   CONVERSATION_BUBBLE_Y,
+  messageBubbleShellClassName,
 } from '@/components/conversation/conversation-bubble-layout';
 import { cn } from '@/lib/cn';
 import { useColors } from '@/theme/ThemeProvider';
@@ -20,10 +21,14 @@ export function SharedLocationMessageBubble({
   position,
   isOutgoing,
   createdAt,
+  isGroupChat = false,
+  isLastInSenderCluster = true,
 }: {
   position: Position;
   isOutgoing: boolean;
   createdAt?: string | null;
+  isGroupChat?: boolean;
+  isLastInSenderCluster?: boolean;
 }) {
   const colors = useColors();
   const mapsUrl = sharedLocationMapsUrl(position);
@@ -35,10 +40,11 @@ export function SharedLocationMessageBubble({
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          'flex flex-col rounded-2xl active:opacity-90',
+          'flex flex-col active:opacity-90',
+          messageBubbleShellClassName({ isOutgoing, isGroupChat, isLastInSenderCluster }),
+          isOutgoing ? 'text-on-brand' : undefined,
           CONVERSATION_BUBBLE_X,
           createdAt ? cn(CONVERSATION_BUBBLE_Y, 'pb-1') : CONVERSATION_BUBBLE_Y,
-          isOutgoing ? 'rounded-br-md bg-active text-on-brand' : 'rounded-bl-md border border-hairline bg-elevated',
         )}
       >
         <span className="flex flex-row items-center gap-3">

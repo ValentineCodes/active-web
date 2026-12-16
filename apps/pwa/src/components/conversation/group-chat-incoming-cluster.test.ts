@@ -33,9 +33,21 @@ describe('groupChatIncomingClusterIdentities', () => {
 
     const identities = groupChatIncomingClusterIdentities(rows, viewer);
 
-    expect(identities[0]).toEqual({ showSenderName: true, showSenderAvatar: false });
-    expect(identities[1]).toEqual({ showSenderName: false, showSenderAvatar: false });
-    expect(identities[2]).toEqual({ showSenderName: false, showSenderAvatar: true });
+    expect(identities[0]).toEqual({
+      showSenderName: true,
+      showSenderAvatar: false,
+      isLastInSenderCluster: false,
+    });
+    expect(identities[1]).toEqual({
+      showSenderName: false,
+      showSenderAvatar: false,
+      isLastInSenderCluster: false,
+    });
+    expect(identities[2]).toEqual({
+      showSenderName: false,
+      showSenderAvatar: true,
+      isLastInSenderCluster: true,
+    });
   });
 
   it('shows name and avatar on a single-message cluster', () => {
@@ -45,6 +57,22 @@ describe('groupChatIncomingClusterIdentities', () => {
     expect(groupChatIncomingClusterIdentities(rows, viewer)[0]).toEqual({
       showSenderName: true,
       showSenderAvatar: true,
+      isLastInSenderCluster: true,
     });
+  });
+
+  it('marks only the last row sharp in a three-message outgoing burst', () => {
+    const viewer = 'viewer';
+    const rows = [
+      row('a', viewer, '2026-01-01T10:00:00.000Z', viewer),
+      row('b', viewer, '2026-01-01T10:00:20.000Z', viewer),
+      row('c', viewer, '2026-01-01T10:00:40.000Z', viewer),
+    ];
+
+    const identities = groupChatIncomingClusterIdentities(rows, viewer);
+
+    expect(identities[0]?.isLastInSenderCluster).toBe(false);
+    expect(identities[1]?.isLastInSenderCluster).toBe(false);
+    expect(identities[2]?.isLastInSenderCluster).toBe(true);
   });
 });

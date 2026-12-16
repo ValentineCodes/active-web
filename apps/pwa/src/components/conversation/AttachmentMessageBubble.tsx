@@ -18,6 +18,7 @@ import {
   CONVERSATION_BUBBLE_WRAP,
   CONVERSATION_BUBBLE_X,
   CONVERSATION_BUBBLE_Y,
+  messageBubbleShellClassName,
 } from '@/components/conversation/conversation-bubble-layout';
 import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleTimestamp';
 import { cn } from '@/lib/cn';
@@ -376,11 +377,15 @@ export function AttachmentMessageBubble({
   isOutgoing,
   uploadStateByAttachmentId,
   createdAt,
+  isGroupChat = false,
+  isLastInSenderCluster = true,
 }: {
   message: RequestMessage;
   isOutgoing: boolean;
   uploadStateByAttachmentId?: Record<string, ConversationAttachmentUploadState>;
   createdAt?: string | null;
+  isGroupChat?: boolean;
+  isLastInSenderCluster?: boolean;
 }) {
   const attachments = message.attachments;
   const { images, rest } = partitionMessageAttachments(attachments);
@@ -395,9 +400,9 @@ export function AttachmentMessageBubble({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-2xl',
+        'overflow-hidden',
+        messageBubbleShellClassName({ isOutgoing, isGroupChat, isLastInSenderCluster }),
         CONVERSATION_BUBBLE_WRAP,
-        isOutgoing ? 'rounded-br-md bg-active' : 'rounded-bl-md border border-hairline bg-elevated',
       )}
     >
         {attachments.length > 0 ? (

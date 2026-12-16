@@ -10,6 +10,7 @@ import {
   CONVERSATION_BUBBLE_WRAP,
   CONVERSATION_BUBBLE_X,
   CONVERSATION_BUBBLE_Y,
+  messageBubbleShellClassName,
 } from '@/components/conversation/conversation-bubble-layout';
 import { cn } from '@/lib/cn';
 
@@ -75,10 +76,14 @@ export function MessageBubble({
   message,
   isOutgoing,
   createdAt,
+  isGroupChat = false,
+  isLastInSenderCluster = true,
 }: {
   message: Pick<RequestMessage, 'body'>;
   isOutgoing: boolean;
   createdAt?: string | null;
+  isGroupChat?: boolean;
+  isLastInSenderCluster?: boolean;
 }) {
   const sharedLocation = parseSharedLocationMessageBody(message.body);
   if (sharedLocation) {
@@ -87,6 +92,8 @@ export function MessageBubble({
         position={sharedLocation}
         isOutgoing={isOutgoing}
         createdAt={createdAt}
+        isGroupChat={isGroupChat}
+        isLastInSenderCluster={isLastInSenderCluster}
       />
     );
   }
@@ -94,11 +101,10 @@ export function MessageBubble({
   return (
     <div
       className={cn(
-        'rounded-2xl',
+        messageBubbleShellClassName({ isOutgoing, isGroupChat, isLastInSenderCluster }),
         CONVERSATION_BUBBLE_WRAP,
         CONVERSATION_BUBBLE_Y,
         CONVERSATION_BUBBLE_X,
-        isOutgoing ? 'rounded-br-md bg-active' : 'rounded-bl-md border border-hairline bg-elevated',
       )}
     >
       {message.body ? (

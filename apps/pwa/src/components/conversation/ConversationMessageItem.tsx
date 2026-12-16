@@ -75,6 +75,9 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
     message.senderDisplayName ?? senderDisplayNameByUserId?.get(message.senderId) ?? null;
   const senderAvatarPath = message.senderAvatarPath ?? null;
   const bubbleCreatedAt = groupChat ? message.createdAt : null;
+  const isLastInSenderCluster = groupChat
+    ? (incomingClusterIdentity?.isLastInSenderCluster ?? true)
+    : true;
 
   const quoteExcerpt =
     message.quoteSnapshot?.body_excerpt?.trim() ||
@@ -175,13 +178,21 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
           isOutgoing={isOutgoing}
           uploadStateByAttachmentId={outgoingUploadStateByAttachmentId}
           createdAt={bubbleCreatedAt}
+          isGroupChat={Boolean(groupChat)}
+          isLastInSenderCluster={isLastInSenderCluster}
         />,
       );
     }
 
     if (hasBody) {
       return wrap(
-        <MessageBubble message={chatMessage} isOutgoing={isOutgoing} createdAt={bubbleCreatedAt} />,
+        <MessageBubble
+          message={chatMessage}
+          isOutgoing={isOutgoing}
+          createdAt={bubbleCreatedAt}
+          isGroupChat={Boolean(groupChat)}
+          isLastInSenderCluster={isLastInSenderCluster}
+        />,
       );
     }
 

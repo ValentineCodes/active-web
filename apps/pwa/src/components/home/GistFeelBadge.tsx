@@ -14,7 +14,7 @@ export function GistFeelBadge({
 }) {
   const colors = useColors();
   return (
-    <span className="inline-flex w-fit self-start items-center gap-1.5 rounded-full bg-active px-3 py-1 text-sm font-bold text-on-brand">
+    <span className="inline-flex w-fit self-start items-center gap-1.5 rounded-full bg-active py-1 pl-1 pr-2 text-sm font-bold text-on-brand">
       <GistPostFeelGlyph feel={feel} size={size} infoIconColor={colors.onBrand} />
       GIST
     </span>
