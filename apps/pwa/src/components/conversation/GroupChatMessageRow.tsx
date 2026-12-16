@@ -2,117 +2,93 @@
 
 import type { ReactNode } from 'react';
 
-import { GroupChatMessageOverflowMenu } from '@/components/conversation/GroupChatMessageOverflowMenu';
+import { useGroupChatMessageLongPress } from '@/components/conversation/use-group-chat-message-long-press';
 import { Avatar } from '@/components/ui/Avatar';
-import { cn } from '@/lib/cn';
 
-function BubbleAndMenu({
-  messageId,
-  isOutgoing,
-  menu,
-  menuOpen,
-  onMenuOpenChange,
+const INCOMING_AVATAR_COLUMN_CLASS = 'w-10 shrink-0';
+
+function MessageBubbleActionsTarget({
+  onOpenActions,
   children,
 }: {
-  messageId: string;
-  isOutgoing: boolean;
-  menu: React.ComponentProps<typeof GroupChatMessageOverflowMenu>['actions'] | null;
-  menuOpen: boolean;
-  onMenuOpenChange: (open: boolean) => void;
+  onOpenActions: () => void;
   children: ReactNode;
 }) {
+  const longPress = useGroupChatMessageLongPress(onOpenActions, true);
+
   return (
     <div
-      className={cn(
-        'flex min-w-0 max-w-full items-end gap-0.5',
-        isOutgoing ? 'w-max flex-row-reverse' : 'w-max flex-row',
-      )}
+      className="min-w-0 w-fit max-w-full touch-pan-y select-text"
+      {...longPress}
     >
-      <div className="min-w-0 max-w-full">{children}</div>
-      {menu ? (
-        <GroupChatMessageOverflowMenu
-          messageId={messageId}
-          actions={menu}
-          align={isOutgoing ? 'end' : 'start'}
-          isOpen={menuOpen}
-          onOpenChange={onMenuOpenChange}
-        />
-      ) : null}
+      {children}
     </div>
   );
 }
 
 export function GroupChatMessageRow({
-  messageId,
   senderId,
   senderDisplayName,
   senderAvatarPath,
   isOutgoing,
+  showSenderName = true,
+  showSenderAvatar = true,
   onOpenSenderProfile,
-  menu,
-  menuOpen,
-  onMenuOpenChange,
+  onOpenMessageActions,
   children,
 }: {
-  messageId: string;
   senderId: string;
   senderDisplayName: string | null;
   senderAvatarPath: string | null;
   isOutgoing: boolean;
-  onOpenSenderProfile: (senderId: string) => void;
-  menu: React.ComponentProps<typeof GroupChatMessageOverflowMenu>['actions'] | null;
-  menuOpen: boolean;
-  onMenuOpenChange: (open: boolean) => void;
+  showSenderName?: boolean;
+  showSenderAvatar?: boolean;
+  onOpenSenderProfile: (senderId: string) => void | Promise<void>;
+  onOpenMessageActions: () => void;
   children: ReactNode;
 }) {
   const label = senderDisplayName?.trim() || 'Member';
 
   const openProfile = () => onOpenSenderProfile(senderId);
 
+  const bubble = (
+    <MessageBubbleActionsTarget onOpenActions={onOpenMessageActions}>
+      {children}
+    </MessageBubbleActionsTarget>
+  );
+
   if (isOutgoing) {
-    return (
-      <div className="flex w-full justify-end">
-        <BubbleAndMenu
-          messageId={messageId}
-          isOutgoing
-          menu={menu}
-          menuOpen={menuOpen}
-          onMenuOpenChange={onMenuOpenChange}
-        >
-          {children}
-        </BubbleAndMenu>
-      </div>
-    );
+    return <div className="flex w-full justify-end">{bubble}</div>;
   }
 
   return (
-    <div className="flex w-full max-w-full gap-2">
-      <button
-        type="button"
-        onClick={openProfile}
-        className="mt-5 shrink-0 active:opacity-80"
-        aria-label={`View ${label}'s profile`}
+    <div className="flex w-full max-w-full items-stretch gap-2">
+      <div
+        className={`${INCOMING_AVATAR_COLUMN_CLASS} flex flex-col justify-end`}
+        aria-hidden={!showSenderAvatar}
       >
-        <Avatar path={senderAvatarPath} name={senderDisplayName ?? label} size="sm" />
-      </button>
-
-      <div className="flex min-w-0 max-w-[calc(100%-2.5rem)] flex-col items-start gap-0.5">
-        <button
-          type="button"
-          onClick={openProfile}
-          className="px-1 text-left text-xs font-semibold text-brand active:opacity-80"
-        >
-          {label}
-        </button>
-        <BubbleAndMenu
-          messageId={messageId}
-          isOutgoing={false}
-          menu={menu}
-          menuOpen={menuOpen}
-          onMenuOpenChange={onMenuOpenChange}
-        >
-          {children}
-        </BubbleAndMenu>
+        {showSenderAvatar ? (
+          <button
+            type="button"
+            onClick={openProfile}
+            className="block leading-none active:opacity-80"
+            aria-label={`View ${label}'s profile`}
+          >
+            <Avatar path={senderAvatarPath} name={senderDisplayName ?? label} size="sm" />
+          </button>
+        ) : null}
+      </div>
+      <div className="flex min-w-0 max-w-[calc(100%-3rem)] flex-col items-start gap-0.5">
+        {showSenderName ? (
+          <button
+            type="button"
+            onClick={openProfile}
+            className="px-1 text-left text-xs font-semibold text-brand active:opacity-80"
+          >
+            {label}
+          </button>
+        ) : null}
+        {bubble}
       </div>
     </div>
   );

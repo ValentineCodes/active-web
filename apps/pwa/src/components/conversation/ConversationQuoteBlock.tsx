@@ -3,23 +3,26 @@
 import { cn } from '@/lib/cn';
 
 export function ConversationQuoteBlock({
+  authorName,
   excerpt,
-  isOutgoing,
   onPress,
 }: {
+  authorName?: string | null;
   excerpt: string;
-  isOutgoing: boolean;
   onPress?: () => void;
 }) {
   const inner = (
-  <p
-    className={cn(
-      'border-l-2 pl-2 text-xs leading-snug',
-      isOutgoing ? 'border-on-brand/70 text-on-brand/90' : 'border-brand text-muted',
-    )}
-  >
-    <span className="line-clamp-2">{excerpt}</span>
-  </p>
+    <div
+      className={cn(
+        'border-l-2 border-brand pl-2 text-xs leading-snug',
+        authorName ? 'flex flex-col gap-0.5' : undefined,
+      )}
+    >
+      {authorName ? (
+        <span className="line-clamp-1 font-semibold text-brand">{authorName}</span>
+      ) : null}
+      <span className="line-clamp-2 text-muted">{excerpt}</span>
+    </div>
   );
 
   if (onPress) {

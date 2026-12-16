@@ -17,8 +17,14 @@ import {
   type PersonProfilePreview,
 } from '@/components/profile/PersonProfileSheet';
 import { ConversationDateSeparator } from '@/components/conversation/ConversationDateSeparator';
+import { GroupChatMessageActionsSheet } from '@/components/conversation/GroupChatMessageActionsSheet';
 import { ConversationHeader } from '@/components/conversation/ConversationHeader';
 import { ConversationMessageItem } from '@/components/conversation/ConversationMessageItem';
+import { groupChatIncomingClusterIdentities } from '@/components/conversation/group-chat-incoming-cluster';
+import {
+  groupChatMessageMenuActions,
+  type GroupChatThreadActions,
+} from '@/components/conversation/group-chat-thread-actions';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import {
@@ -48,6 +54,10 @@ import {
   gistQuoteExcerpt,
   setGistChatPinnedMessage,
 } from '@/features/gist/gist-group-chat-api';
+import {
+  dismissPinnedMessageBar,
+  readDismissedPinnedMessageId,
+} from '@/features/gist/gist-pinned-bar-dismissal';
 import { profileQueryOptions } from '@/features/profile/api';
 import {
   personProfilePreviewFromMessageSender,
@@ -118,15 +128,6 @@ export function ConversationPage() {
   const groupMemberSubtitle = isProjectGroupChat
     ? formatGroupMemberNames(groupMemberLineLabels(groupMembers.data ?? [], userId ?? undefined))
     : null;
-  const senderDisplayNameByUserId = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const row of groupMembers.data ?? []) {
-      const name = row.display_name?.trim();
-      if (name) map.set(row.user_id, name);
-    }
-    return map;
-  }, [groupMembers.data]);
-
   const sendLockRef = useRef(false);
   const cancelUploadRef = useRef(false);
   const clientSendIdRef = useRef<string | null>(null);
@@ -182,6 +183,22 @@ export function ConversationPage() {
   }, []);
 
   const rows = messages.messagesChronological ?? [];
+  const incomingClusterIdentities = useMemo(
+    () => (isGroupThread ? groupChatIncomingClusterIdentities(rows, userId) : []),
+    [isGroupThread, rows, userId],
+  );
+  const senderDisplayNameByUserId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const row of groupMembers.data ?? []) {
+      const name = row.display_name?.trim();
+      if (name) map.set(row.user_id, name);
+    }
+    for (const row of rows) {
+      const name = row.senderDisplayName?.trim();
+      if (name) map.set(row.senderId, name);
+    }
+    return map;
+  }, [groupMembers.data, rows]);
   const gistSenderSubtitle = useMemo(() => {
     if (!isGistGroupChat) return null;
 
@@ -308,21 +325,104 @@ export function ConversationPage() {
     [conversationId, queryClient],
   );
 
+  const refreshGistPinnedState = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.resolvedRequestConversation(conversationId ?? ''),
+    });
+  }, [conversationId, queryClient]);
+
   const pinGistMessage = useCallback(
     async (messageId: string) => {
       if (!gistId) return;
       try {
         await setGistChatPinnedMessage(gistId, messageId);
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.resolvedRequestConversation(conversationId ?? ''),
-        });
+        refreshGistPinnedState();
         toast.success('Message pinned.');
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'Could not pin message.');
       }
     },
-    [conversationId, gistId, queryClient],
+    [gistId, refreshGistPinnedState],
   );
+
+  const unpinGistMessage = useCallback(async () => {
+    if (!gistId) return;
+    try {
+      await setGistChatPinnedMessage(gistId, null);
+      refreshGistPinnedState();
+      toast.success('Message unpinned.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not unpin message.');
+    }
+  }, [gistId, refreshGistPinnedState]);
+
+  const [dismissedPinnedMessageId, setDismissedPinnedMessageId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!userId || !conversationId) {
+      setDismissedPinnedMessageId(null);
+      return;
+    }
+    setDismissedPinnedMessageId(readDismissedPinnedMessageId(userId, conversationId));
+  }, [conversationId, userId]);
+
+  const viewerIsGistOwner =
+    isGistGroupChat && gistOwnerUserId != null && userId === gistOwnerUserId;
+
+  const pinnedBarVisible =
+    pinnedMessage != null && pinnedMessage.id !== dismissedPinnedMessageId;
+
+  const closePinnedBar = useCallback(() => {
+    if (!pinnedMessage || !userId || !conversationId) return;
+    if (viewerIsGistOwner) {
+      void unpinGistMessage();
+      return;
+    }
+    dismissPinnedMessageBar(userId, conversationId, pinnedMessage.id);
+    setDismissedPinnedMessageId(pinnedMessage.id);
+  }, [conversationId, pinnedMessage, unpinGistMessage, userId, viewerIsGistOwner]);
+
+  const groupChatThreadActions = useMemo((): GroupChatThreadActions | null => {
+    if (!isGroupThread) return null;
+    return {
+      gistOwnerUserId: isGistGroupChat ? gistOwnerUserId : undefined,
+      pinnedMessageId: isGistGroupChat ? conversation.data?.pinnedMessageId : undefined,
+      openMenuMessageId: openGroupMenuMessageId,
+      onOpenMenuMessageId: setOpenGroupMenuMessageId,
+      onOpenSenderProfile: (senderId, hint) => {
+        void openSenderProfile(senderId, hint);
+      },
+      onReply: startReply,
+      onCopy: (row) => void copyMessage(row),
+      onDelete: isGistGroupChat
+        ? (messageId) => void deleteGistMessage(messageId)
+        : undefined,
+      onPin: isGistGroupChat ? (messageId) => void pinGistMessage(messageId) : undefined,
+      onUnpin: isGistGroupChat ? () => void unpinGistMessage() : undefined,
+    };
+  }, [
+    conversation.data?.pinnedMessageId,
+    copyMessage,
+    deleteGistMessage,
+    gistOwnerUserId,
+    isGistGroupChat,
+    isGroupThread,
+    openGroupMenuMessageId,
+    openSenderProfile,
+    pinGistMessage,
+    startReply,
+    unpinGistMessage,
+  ]);
+
+  const groupMenuMessage = useMemo(() => {
+    if (!openGroupMenuMessageId) return null;
+    return rows.find((row) => row.id === openGroupMenuMessageId) ?? null;
+  }, [openGroupMenuMessageId, rows]);
+
+  const groupMenuSheetActions = useMemo(() => {
+    if (!groupMenuMessage || !groupChatThreadActions) return null;
+    return groupChatMessageMenuActions(groupMenuMessage, userId, groupChatThreadActions);
+  }, [groupChatThreadActions, groupMenuMessage, userId]);
 
   const sendOutgoingAttachments = useCallback(
     async (pendingId: string, body: string, pending: ComposerPendingAttachment[], isRetry: boolean) => {
@@ -501,7 +601,7 @@ export function ConversationPage() {
   const messagingEnabled = conversation.data.messagingEnabled;
 
   return (
-    <Screen className="relative min-h-[100dvh] overflow-hidden">
+    <Screen className="relative h-full min-h-0 overflow-hidden">
       <ConversationHeader
         counterpartyName={conversation.data.counterpartyDisplayName}
         counterpartyAvatarPath={conversation.data.counterpartyAvatarPath}
@@ -512,14 +612,18 @@ export function ConversationPage() {
         onBack={goBack}
       />
 
-      {pinnedMessage ? (
+      {pinnedBarVisible ? (
         <ConversationPinnedBar
           excerpt={gistQuoteExcerpt(pinnedMessage)}
           onPress={() => void jumpToMessage(pinnedMessage.id)}
+          onClose={closePinnedBar}
+          closeAccessibilityLabel={
+            viewerIsGistOwner ? 'Unpin message for everyone' : 'Dismiss pinned message'
+          }
         />
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-3 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain px-4 pt-3 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))]">
         {messages.isPending && rows.length === 0 ? <ConversationMessagesSkeleton /> : null}
         <div className="flex flex-col gap-2">
           {rows.map((message, index) => {
@@ -553,24 +657,9 @@ export function ConversationPage() {
                 isProjectGroupChat={isGroupThread}
                 senderDisplayNameByUserId={senderDisplayNameByUserId}
                 onJumpToMessage={(messageId) => void jumpToMessage(messageId)}
-                groupChat={
-                  isGroupThread
-                    ? {
-                        gistOwnerUserId: isGistGroupChat ? gistOwnerUserId : undefined,
-                        openMenuMessageId: openGroupMenuMessageId,
-                        onOpenMenuMessageId: setOpenGroupMenuMessageId,
-                        onOpenSenderProfile: (senderId) =>
-                          void openSenderProfile(senderId, message),
-                        onReply: startReply,
-                        onCopy: (row) => void copyMessage(row),
-                        onDelete: isGistGroupChat
-                          ? (messageId) => void deleteGistMessage(messageId)
-                          : undefined,
-                        onPin: isGistGroupChat
-                          ? (messageId) => void pinGistMessage(messageId)
-                          : undefined,
-                      }
-                    : null
+                groupChat={groupChatThreadActions}
+                incomingClusterIdentity={
+                  isGroupThread ? incomingClusterIdentities[index] : undefined
                 }
               />
             </div>
@@ -612,6 +701,12 @@ export function ConversationPage() {
           />
         </div>
       </div>
+
+      <GroupChatMessageActionsSheet
+        open={groupMenuMessage !== null}
+        menuActions={groupMenuSheetActions}
+        onClose={() => setOpenGroupMenuMessageId(null)}
+      />
 
       <PersonProfileSheet
         open={profilePreview !== null}

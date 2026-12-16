@@ -62,11 +62,15 @@ export async function deleteGistGroupMessage(messageId: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function setGistChatPinnedMessage(gistId: string, messageId: string): Promise<void> {
+export async function setGistChatPinnedMessage(
+  gistId: string,
+  messageId: string | null,
+): Promise<void> {
   const { error } = await supabase.rpc('set_gist_chat_pinned_message', {
     p_gist_id: gistId,
+    // Cleared with null per set_gist_chat_pinned_message in the database.
     p_message_id: messageId,
-  });
+  } as { p_gist_id: string; p_message_id: string });
   if (error) throw error;
 }
 

@@ -14,6 +14,12 @@ import type {
 } from '@/features/requests/conversation-message-model';
 import type { ConversationAttachmentUploadState } from '@/features/requests/conversation-attachment-upload-state';
 import { useConversationAttachmentUrl } from '@/features/requests/conversation-attachment-url';
+import {
+  CONVERSATION_BUBBLE_WRAP,
+  CONVERSATION_BUBBLE_X,
+  CONVERSATION_BUBBLE_Y,
+} from '@/components/conversation/conversation-bubble-layout';
+import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleTimestamp';
 import { cn } from '@/lib/cn';
 import { toast } from 'sonner';
 
@@ -369,10 +375,12 @@ export function AttachmentMessageBubble({
   message,
   isOutgoing,
   uploadStateByAttachmentId,
+  createdAt,
 }: {
   message: RequestMessage;
   isOutgoing: boolean;
   uploadStateByAttachmentId?: Record<string, ConversationAttachmentUploadState>;
+  createdAt?: string | null;
 }) {
   const attachments = message.attachments;
   const { images, rest } = partitionMessageAttachments(attachments);
@@ -387,7 +395,8 @@ export function AttachmentMessageBubble({
   return (
     <div
       className={cn(
-        'w-max max-w-full overflow-hidden rounded-2xl',
+        'overflow-hidden rounded-2xl',
+        CONVERSATION_BUBBLE_WRAP,
         isOutgoing ? 'rounded-br-md bg-active' : 'rounded-bl-md border border-hairline bg-elevated',
       )}
     >
@@ -419,9 +428,26 @@ export function AttachmentMessageBubble({
           </div>
         ) : null}
         {hasBody ? (
-          <p className={cn('px-4 py-2.5 text-base leading-6', isOutgoing ? 'text-on-brand' : 'text-ink')}>
+          <p
+            className={cn(
+              CONVERSATION_BUBBLE_X,
+              CONVERSATION_BUBBLE_Y,
+              'text-base leading-6',
+              isOutgoing ? 'text-on-brand' : 'text-ink',
+            )}
+          >
             {body}
           </p>
+        ) : null}
+        {createdAt ? (
+          <div
+            className={cn(
+              CONVERSATION_BUBBLE_X,
+              hasBody || attachments.length > 0 ? 'pb-1 pt-0' : CONVERSATION_BUBBLE_Y,
+            )}
+          >
+            <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} />
+          </div>
         ) : null}
     </div>
   );
