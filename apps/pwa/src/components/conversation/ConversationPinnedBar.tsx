@@ -28,11 +28,11 @@ export function ConversationPinnedBar({
         className,
       )}
     >
-      <OcticonIcon name="pin" size={18} color={colors.muted} />
+      <OcticonIcon name="pin" size={18} color={colors.muted} className="self-center" />
       <button
         type="button"
         onClick={onPress}
-        className="min-w-0 flex-1 truncate text-left text-ink active:opacity-90"
+        className="inline-flex min-w-0 flex-1 items-center self-center truncate text-left leading-5 text-ink active:opacity-90"
       >
         {excerpt}
       </button>
@@ -40,7 +40,7 @@ export function ConversationPinnedBar({
         type="button"
         onClick={onClose}
         aria-label={closeAccessibilityLabel}
-        className="-mr-1 shrink-0 rounded-full p-1 active:opacity-90"
+        className="-mr-1 inline-flex shrink-0 items-center justify-center self-center rounded-full p-1 active:opacity-90"
       >
         <IonIcon icon={ionIcons.close} size={20} color={colors.muted} />
       </button>

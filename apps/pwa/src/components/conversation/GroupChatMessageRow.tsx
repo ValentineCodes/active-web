@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 
+import { groupChatSenderNameColor } from '@/components/conversation/group-chat-sender-name-color';
 import { useGroupChatMessageLongPress } from '@/components/conversation/use-group-chat-message-long-press';
 import { Avatar } from '@/components/ui/Avatar';
 
@@ -49,6 +50,7 @@ export function GroupChatMessageRow({
   children: ReactNode;
 }) {
   const label = senderDisplayName?.trim() || 'Member';
+  const senderNameColor = groupChatSenderNameColor(senderId);
 
   const openProfile = () => onOpenSenderProfile(senderId);
 
@@ -85,7 +87,8 @@ export function GroupChatMessageRow({
           <button
             type="button"
             onClick={openProfile}
-            className="px-1 text-left text-xs font-semibold text-brand active:opacity-80"
+            className="px-1 text-left text-xs font-semibold active:opacity-80"
+            style={{ color: senderNameColor }}
           >
             {label}
           </button>
