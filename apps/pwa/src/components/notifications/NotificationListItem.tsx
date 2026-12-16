@@ -15,7 +15,7 @@ export function NotificationListItem({
   onPress: () => void;
 }) {
   const unread = item.readAt === null;
-  const visual = notificationVisual(item.type);
+  const visual = notificationVisual(item.type, item.metadata);
   const title = formatNotificationCopy(item.title);
   const body = item.body ? formatNotificationCopy(item.body) : null;
 

@@ -20,7 +20,9 @@ import {
   CONVERSATION_BUBBLE_Y,
   messageBubbleShellClassName,
 } from '@/components/conversation/conversation-bubble-layout';
+import { GroupChatBubbleBottomReactionRow } from '@/components/conversation/GroupChatMessageReactionChips';
 import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleTimestamp';
+import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
 import { cn } from '@/lib/cn';
 import { toast } from 'sonner';
 
@@ -379,6 +381,8 @@ export function AttachmentMessageBubble({
   createdAt,
   isGroupChat = false,
   isLastInSenderCluster = true,
+  gistReactionChips,
+  onGistReactionChipPress,
 }: {
   message: RequestMessage;
   isOutgoing: boolean;
@@ -386,6 +390,8 @@ export function AttachmentMessageBubble({
   createdAt?: string | null;
   isGroupChat?: boolean;
   isLastInSenderCluster?: boolean;
+  gistReactionChips?: GroupChatReactionChip[];
+  onGistReactionChipPress?: (emoji: string) => void;
 }) {
   const attachments = message.attachments;
   const { images, rest } = partitionMessageAttachments(attachments);
@@ -400,7 +406,7 @@ export function AttachmentMessageBubble({
   return (
     <div
       className={cn(
-        'overflow-hidden',
+        'relative overflow-hidden',
         messageBubbleShellClassName({ isOutgoing, isGroupChat, isLastInSenderCluster }),
         CONVERSATION_BUBBLE_WRAP,
       )}
@@ -444,14 +450,23 @@ export function AttachmentMessageBubble({
             {body}
           </p>
         ) : null}
-        {createdAt ? (
+        {createdAt || (isGroupChat && (gistReactionChips?.length ?? 0) > 0) ? (
           <div
             className={cn(
               CONVERSATION_BUBBLE_X,
               hasBody || attachments.length > 0 ? 'pb-1 pt-0' : CONVERSATION_BUBBLE_Y,
             )}
           >
-            <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} />
+            <GroupChatBubbleBottomReactionRow
+              chips={gistReactionChips}
+              isGroupChat={isGroupChat}
+              onToggleEmoji={onGistReactionChipPress}
+              timestamp={
+                createdAt ? (
+                  <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} />
+                ) : null
+              }
+            />
           </div>
         ) : null}
     </div>

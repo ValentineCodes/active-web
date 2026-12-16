@@ -551,6 +551,7 @@ export type Database = {
       }
       gist_group_conversation_members: {
         Row: {
+          blocked_visible_through_message_id: string | null
           conversation_id: string
           is_owner_admin: boolean
           joined_at: string
@@ -560,6 +561,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          blocked_visible_through_message_id?: string | null
           conversation_id: string
           is_owner_admin?: boolean
           joined_at?: string
@@ -569,6 +571,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          blocked_visible_through_message_id?: string | null
           conversation_id?: string
           is_owner_admin?: boolean
           joined_at?: string
@@ -578,6 +581,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "gist_group_conversation_membe_blocked_visible_through_mess_fkey"
+            columns: ["blocked_visible_through_message_id"]
+            isOneToOne: false
+            referencedRelation: "gist_group_messages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "gist_group_conversation_members_conversation_id_fkey"
             columns: ["conversation_id"]
@@ -716,35 +726,35 @@ export type Database = {
           },
         ]
       }
-      gist_group_message_reactions: {
+      gist_group_message_emoji_reactions: {
         Row: {
           created_at: string
+          emoji: string
           message_id: string
-          reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
           user_id: string
         }
         Insert: {
           created_at?: string
+          emoji: string
           message_id: string
-          reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
           user_id: string
         }
         Update: {
           created_at?: string
+          emoji?: string
           message_id?: string
-          reaction?: Database["public"]["Enums"]["gist_viewer_reaction"]
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "gist_group_message_reactions_message_id_fkey"
+            foreignKeyName: "gist_group_message_emoji_reactions_message_id_fkey"
             columns: ["message_id"]
             isOneToOne: false
             referencedRelation: "gist_group_messages"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "gist_group_message_reactions_user_id_fkey"
+            foreignKeyName: "gist_group_message_emoji_reactions_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -6548,9 +6558,22 @@ export type Database = {
         Args: { p_message_id: string }
         Returns: Json
       }
+      gist_group_message_visible_to_viewer: {
+        Args: {
+          p_conversation_id: string
+          p_message_created_at: string
+          p_message_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       gist_group_unread_count: {
         Args: { p_conversation_id: string; p_user_id: string }
         Returns: number
+      }
+      gist_group_viewer_message_cutoff_at: {
+        Args: { p_conversation_id: string; p_user_id: string }
+        Returns: string
       }
       gist_media_is_published: { Args: { p_name: string }; Returns: boolean }
       guest_can_read_marketplace_media: {
@@ -6682,6 +6705,7 @@ export type Database = {
           title: string
           unread_count: number
           updated_at: string
+          viewer_gist_chat_blocked: boolean
         }[]
       }
       list_my_project_assignments: {
@@ -7638,6 +7662,7 @@ export type Database = {
           response_id: string
           selected_user_id: string
           updated_at: string
+          viewer_gist_chat_blocked_at: string
         }[]
       }
       resolve_service_problem: {
@@ -7665,6 +7690,10 @@ export type Database = {
           p_request_id: string
         }
         Returns: string
+      }
+      restore_gist_chat_member: {
+        Args: { p_gist_id: string; p_user_id: string }
+        Returns: undefined
       }
       sanitize_chat_attachment_filename: {
         Args: { p_file_name: string }
@@ -7796,6 +7825,10 @@ export type Database = {
       }
       set_gist_chat_pinned_message: {
         Args: { p_gist_id: string; p_message_id: string }
+        Returns: undefined
+      }
+      set_gist_group_message_emoji_reaction: {
+        Args: { p_emoji: string; p_message_id: string }
         Returns: undefined
       }
       set_gist_group_message_reaction: {
@@ -8211,8 +8244,18 @@ export type Database = {
         | "expired"
         | "superseded"
       gist_chat_access_mode: "open" | "approval_required" | "closed"
-      gist_chat_member_status: "active" | "left" | "pending" | "removed"
-      gist_chat_viewer_membership: "none" | "pending" | "active" | "removed"
+      gist_chat_member_status:
+        | "active"
+        | "left"
+        | "pending"
+        | "removed"
+        | "blocked"
+      gist_chat_viewer_membership:
+        | "none"
+        | "pending"
+        | "active"
+        | "removed"
+        | "blocked"
       gist_post_feel: "info" | "angry" | "laugh" | "love" | "wow"
       gist_viewer_reaction: "like" | "dislike"
       marketplace_content_report_reason:
@@ -8279,6 +8322,8 @@ export type Database = {
         | "project_vote_requested"
         | "project_vote_passed"
         | "project_vote_failed"
+        | "gist_chat_member_blocked"
+        | "gist_chat_member_unblocked"
       payment_lock_bucket: "locked" | "pending"
       payment_lock_status: "active" | "released" | "refunded"
       payment_status:
@@ -8533,8 +8578,20 @@ export const Constants = {
         "superseded",
       ],
       gist_chat_access_mode: ["open", "approval_required", "closed"],
-      gist_chat_member_status: ["active", "left", "pending", "removed"],
-      gist_chat_viewer_membership: ["none", "pending", "active", "removed"],
+      gist_chat_member_status: [
+        "active",
+        "left",
+        "pending",
+        "removed",
+        "blocked",
+      ],
+      gist_chat_viewer_membership: [
+        "none",
+        "pending",
+        "active",
+        "removed",
+        "blocked",
+      ],
       gist_post_feel: ["info", "angry", "laugh", "love", "wow"],
       gist_viewer_reaction: ["like", "dislike"],
       marketplace_content_report_reason: [
@@ -8606,6 +8663,8 @@ export const Constants = {
         "project_vote_requested",
         "project_vote_passed",
         "project_vote_failed",
+        "gist_chat_member_blocked",
+        "gist_chat_member_unblocked",
       ],
       payment_lock_bucket: ["locked", "pending"],
       payment_lock_status: ["active", "released", "refunded"],

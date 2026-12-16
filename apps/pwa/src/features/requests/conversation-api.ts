@@ -62,6 +62,7 @@ export type RequestConversation = {
   gistFeel: Database['public']['Enums']['gist_post_feel'] | null;
   pinnedMessageId: string | null;
   chatAccessMode: Database['public']['Enums']['gist_chat_access_mode'] | null;
+  viewerGistChatBlockedAt: string | null;
 };
 
 function mapResolvedConversationRow(
@@ -90,6 +91,7 @@ function mapResolvedConversationRow(
     gistFeel: row.gist_feel ?? null,
     pinnedMessageId: row.pinned_message_id,
     chatAccessMode: row.chat_access_mode,
+    viewerGistChatBlockedAt: row.viewer_gist_chat_blocked_at,
   };
 }
 
@@ -1067,6 +1069,44 @@ function createLiveConversationChannel(
         if (!row?.message_id || row.conversation_id !== conversationId) return;
         if (!row.uploaded_at) return;
 
+        try {
+          await hydrateRequestMessageInCache(queryClient, conversationId, row.message_id);
+        } catch {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.requestMessages(conversationId),
+          });
+        }
+      },
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'gist_group_message_emoji_reactions',
+      },
+      async (payload) => {
+        const row = payload.new as { message_id?: string };
+        if (!row?.message_id) return;
+        try {
+          await hydrateRequestMessageInCache(queryClient, conversationId, row.message_id);
+        } catch {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.requestMessages(conversationId),
+          });
+        }
+      },
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'DELETE',
+        schema: 'public',
+        table: 'gist_group_message_emoji_reactions',
+      },
+      async (payload) => {
+        const row = payload.old as { message_id?: string };
+        if (!row?.message_id) return;
         try {
           await hydrateRequestMessageInCache(queryClient, conversationId, row.message_id);
         } catch {

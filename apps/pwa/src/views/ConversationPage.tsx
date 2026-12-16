@@ -1,6 +1,10 @@
 'use client';
 
-import { leaveMessageThread, parseConversationReturnTo } from '@/lib/conversation-navigation';
+import {
+  GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE,
+  leaveMessageThread,
+  parseConversationReturnTo,
+} from '@/lib/conversation-navigation';
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -17,7 +21,9 @@ import {
   type PersonProfilePreview,
 } from '@/components/profile/PersonProfileSheet';
 import { ConversationDateSeparator } from '@/components/conversation/ConversationDateSeparator';
+import { GroupChatBlockMemberSheet } from '@/components/conversation/GroupChatBlockMemberSheet';
 import { GroupChatMessageActionsSheet } from '@/components/conversation/GroupChatMessageActionsSheet';
+import { ReportIssueModal } from '@/components/support/ReportIssueModal';
 import { ConversationHeader } from '@/components/conversation/ConversationHeader';
 import { ConversationMessageItem } from '@/components/conversation/ConversationMessageItem';
 import { groupChatIncomingClusterIdentities } from '@/components/conversation/group-chat-incoming-cluster';
@@ -49,11 +55,30 @@ import {
   useSendRequestMessageAttachment,
 } from '@/features/requests/conversation-api';
 import {
-  deleteGistGroupMessage,
+  blockGroupChatMemberLocally,
+  isGistGroupChatBlockedSender,
+  readGroupChatBlockedMemberIds,
+  unblockGroupChatMemberLocally,
+} from '@/features/gist/group-chat-blocked-members';
+import {
+  groupChatMessageReactionChips,
+  type GroupChatQuickReactionEmoji,
+} from '@/features/gist/group-chat-emoji-reactions';
+import {
+  hideGroupChatMessageLocally,
+  readLocallyHiddenGroupChatMessageIds,
+} from '@/features/gist/group-chat-local-hidden-messages';
+import {
   fetchConversationMessagesAround,
   gistQuoteExcerpt,
+  removeGistChatMember,
+  restoreGistChatMember,
+  reportGistGroupChatMessage,
   setGistChatPinnedMessage,
+  setGistGroupMessageEmojiReaction,
 } from '@/features/gist/gist-group-chat-api';
+import { marketplaceReportReasonFromIssueId } from '@/features/social/map-marketplace-report-reason';
+import { GROUP_CHAT_MESSAGE_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import {
   dismissPinnedMessageBar,
   readDismissedPinnedMessageId,
@@ -88,7 +113,6 @@ import {
   groupMemberLineLabels,
 } from '@/features/projects/project-group-chat-display';
 import { useMarkConversationReadWhenVisible } from '@/features/requests/conversation-inbox-api';
-
 export function ConversationPage() {
   const router = useRouter();
   const search = useSearchParams();
@@ -130,6 +154,17 @@ export function ConversationPage() {
   const [profilePreview, setProfilePreview] = useState<PersonProfilePreview | null>(null);
   const [profileSheetLoading, setProfileSheetLoading] = useState(false);
   const [openGroupMenuMessageId, setOpenGroupMenuMessageId] = useState<string | null>(null);
+  const [locallyHiddenMessageIds, setLocallyHiddenMessageIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [blockedGroupMemberIds, setBlockedGroupMemberIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [reportGistMessage, setReportGistMessage] = useState<RequestMessage | null>(null);
+  const [blockGistMemberMessage, setBlockGistMemberMessage] = useState<RequestMessage | null>(
+    null,
+  );
+  const [blockingMember, setBlockingMember] = useState(false);
 
   const isGistGroupChat = conversationKind === 'gist_group';
   const isProjectGroupChat = conversationKind === 'project_group';
@@ -205,10 +240,36 @@ export function ConversationPage() {
   }, []);
 
   const rows = messages.messagesChronological ?? [];
+  const viewerGistChatBlockedAt = conversation.data?.viewerGistChatBlockedAt ?? null;
+  const viewerGistChatBlocked = Boolean(viewerGistChatBlockedAt);
+  const visibleRows = useMemo(() => {
+    if (!viewerGistChatBlockedAt) return rows;
+    const cutoffMs = Date.parse(viewerGistChatBlockedAt);
+    if (!Number.isFinite(cutoffMs)) return rows;
+    return rows.filter((message) => Date.parse(message.createdAt) <= cutoffMs);
+  }, [rows, viewerGistChatBlockedAt]);
+
+  useEffect(() => {
+    if (!userId || !conversationId || !isGistGroupChat) {
+      setLocallyHiddenMessageIds(new Set());
+      return;
+    }
+    setLocallyHiddenMessageIds(readLocallyHiddenGroupChatMessageIds(userId, conversationId));
+  }, [conversationId, isGistGroupChat, userId]);
+
+  useEffect(() => {
+    if (!conversationId || !isGistGroupChat) {
+      setBlockedGroupMemberIds(new Set());
+      return;
+    }
+    setBlockedGroupMemberIds(readGroupChatBlockedMemberIds(conversationId));
+  }, [conversationId, isGistGroupChat]);
+
   const incomingClusterIdentities = useMemo(
-    () => (isGroupThread ? groupChatIncomingClusterIdentities(rows, userId) : []),
-    [isGroupThread, rows, userId],
+    () => (isGroupThread ? groupChatIncomingClusterIdentities(visibleRows, userId) : []),
+    [isGroupThread, visibleRows, userId],
   );
+
   const senderDisplayNameByUserId = useMemo(() => {
     const map = new Map<string, string>();
     for (const row of groupMembers.data ?? []) {
@@ -361,20 +422,79 @@ export function ConversationPage() {
     [queryClient, senderDisplayNameByUserId],
   );
 
-  const deleteGistMessage = useCallback(
-    async (messageId: string) => {
+  const hideGistMessageForViewer = useCallback(
+    (messageId: string) => {
+      if (!userId || !conversationId) return;
+      const next = hideGroupChatMessageLocally(userId, conversationId, messageId);
+      setLocallyHiddenMessageIds(next);
+      toast.success('Message removed from your view.');
+    },
+    [conversationId, userId],
+  );
+
+  const submitGistMessageReport = useCallback(
+    async (payload: { issueId: string; comment: string }) => {
+      const message = reportGistMessage;
+      if (!message) return;
       try {
-        await deleteGistGroupMessage(messageId);
-        if (conversationId) {
-          void queryClient.invalidateQueries({
-            queryKey: queryKeys.requestMessages(conversationId),
-          });
-        }
+        await reportGistGroupChatMessage(
+          message.id,
+          marketplaceReportReasonFromIssueId(payload.issueId),
+          payload.comment,
+        );
+        toast.success('Report submitted.');
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Could not delete message.');
+        toast.error(error instanceof Error ? error.message : 'Could not submit report.');
       }
     },
-    [conversationId, queryClient],
+    [reportGistMessage],
+  );
+
+  const confirmBlockGistMember = useCallback(async () => {
+    const message = blockGistMemberMessage;
+    if (!gistId || !conversationId || !message?.senderId) return;
+    setBlockingMember(true);
+    try {
+      await removeGistChatMember(gistId, message.senderId);
+      const next = blockGroupChatMemberLocally(conversationId, message.senderId);
+      setBlockedGroupMemberIds(next);
+      setBlockGistMemberMessage(null);
+      toast.success('Member blocked.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not block member.');
+    } finally {
+      setBlockingMember(false);
+    }
+  }, [blockGistMemberMessage, conversationId, gistId]);
+
+  const unblockGistMember = useCallback(
+    async (message: RequestMessage) => {
+      if (!gistId || !conversationId || !message.senderId) return;
+      try {
+        await restoreGistChatMember(gistId, message.senderId);
+        const next = unblockGroupChatMemberLocally(conversationId, message.senderId);
+        setBlockedGroupMemberIds(next);
+        setOpenGroupMenuMessageId(null);
+        toast.success('Member unblocked.');
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.resolvedRequestConversation(conversationId),
+        });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not unblock member.');
+      }
+    },
+    [conversationId, gistId, queryClient],
+  );
+
+  const requestGistMemberBlockMenu = useCallback(
+    (message: RequestMessage) => {
+      if (isGistGroupChatBlockedSender(message.senderId, blockedGroupMemberIds)) {
+        void unblockGistMember(message);
+        return;
+      }
+      setBlockGistMemberMessage(message);
+    },
+    [blockedGroupMemberIds, unblockGistMember],
   );
 
   const refreshGistPinnedState = useCallback(() => {
@@ -446,22 +566,30 @@ export function ConversationPage() {
       },
       onReply: startReply,
       onCopy: (row) => void copyMessage(row),
-      onDelete: isGistGroupChat
-        ? (messageId) => void deleteGistMessage(messageId)
+      isGistGroupChat,
+      onLocalDelete: isGistGroupChat ? hideGistMessageForViewer : undefined,
+      onReportMessage: isGistGroupChat
+        ? (message) => {
+            setReportGistMessage(message);
+          }
         : undefined,
+      onBlockMember: isGistGroupChat ? requestGistMemberBlockMenu : undefined,
+      blockedGistMemberIds: isGistGroupChat ? blockedGroupMemberIds : undefined,
       onPin: isGistGroupChat ? (messageId) => void pinGistMessage(messageId) : undefined,
       onUnpin: isGistGroupChat ? () => void unpinGistMessage() : undefined,
     };
   }, [
     conversation.data?.pinnedMessageId,
+    blockedGroupMemberIds,
     copyMessage,
-    deleteGistMessage,
     gistOwnerUserId,
+    hideGistMessageForViewer,
     isGistGroupChat,
     isGroupThread,
     openGroupMenuMessageId,
     openSenderProfile,
     pinGistMessage,
+    requestGistMemberBlockMenu,
     startReply,
     unpinGistMessage,
   ]);
@@ -475,6 +603,31 @@ export function ConversationPage() {
     if (!groupMenuMessage || !groupChatThreadActions) return null;
     return groupChatMessageMenuActions(groupMenuMessage, userId, groupChatThreadActions);
   }, [groupChatThreadActions, groupMenuMessage, userId]);
+
+  const toggleGistMessageEmojiReaction = useCallback(
+    async (messageId: string, emoji: string) => {
+      if (!conversationId) return;
+
+      try {
+        await setGistGroupMessageEmojiReaction(messageId, emoji);
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.requestMessages(conversationId),
+        });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not update reaction.');
+      }
+    },
+    [conversationId, queryClient],
+  );
+
+  const reactToGistMenuMessage = useCallback(
+    async (emoji: GroupChatQuickReactionEmoji) => {
+      const message = groupMenuMessage;
+      if (!message) return;
+      await toggleGistMessageEmojiReaction(message.id, emoji);
+    },
+    [groupMenuMessage, toggleGistMessageEmojiReaction],
+  );
 
   const sendOutgoingAttachments = useCallback(
     async (pendingId: string, body: string, pending: ComposerPendingAttachment[], isRetry: boolean) => {
@@ -689,9 +842,13 @@ export function ConversationPage() {
       ) : null}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain px-4 pt-3 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))]">
-        {messages.isPending && rows.length === 0 ? <ConversationMessagesSkeleton /> : null}
+        {messages.isPending && visibleRows.length === 0 ? <ConversationMessagesSkeleton /> : null}
         <div className="flex flex-col gap-2">
-          {rows.map((message, index) => {
+          {visibleRows.map((message, index) => {
+            if (isGistGroupChat && locallyHiddenMessageIds.has(message.id)) return null;
+            const blockedSenderMessage =
+              isGistGroupChat &&
+              isGistGroupChatBlockedSender(message.senderId, blockedGroupMemberIds);
             const isOutgoing = message.senderId === userId;
             const centeredTimeline =
               isProjectGroupAnnouncementMessage(message) ||
@@ -711,7 +868,7 @@ export function ConversationPage() {
                       : 'items-start',
               )}
             >
-              {shouldShowChatDaySeparatorChronological(rows, index) ? (
+              {shouldShowChatDaySeparatorChronological(visibleRows, index) ? (
                 <ConversationDateSeparator label={formatAgo(message.createdAt)} />
               ) : null}
               <ConversationMessageItem
@@ -726,7 +883,17 @@ export function ConversationPage() {
                 incomingClusterIdentity={
                   isGroupThread ? incomingClusterIdentities[index] : undefined
                 }
-                resolveReplyAuthorName={isGroupThread ? resolveReplyAuthorName : undefined}
+                gistReactionChips={
+                  isGistGroupChat && !blockedSenderMessage
+                    ? groupChatMessageReactionChips(message, userId)
+                    : undefined
+                }
+                onGistReactionChipPress={
+                  isGistGroupChat && !blockedSenderMessage
+                    ? (emoji) => void toggleGistMessageEmojiReaction(message.id, emoji)
+                    : undefined
+                }
+                blockedSenderMessage={blockedSenderMessage}
               />
             </div>
             );
@@ -737,44 +904,73 @@ export function ConversationPage() {
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col pb-[max(0px,env(safe-area-inset-bottom))]">
         <div className="pointer-events-auto flex w-full flex-col bg-gradient-to-t from-canvas from-70% to-transparent pt-4">
-          {messagingEnabled && requiresProfilePhotoToSend && !photoReady ? (
-            <div className="flex flex-col gap-3 px-4 pb-2">
-              <ProfilePhotoCaptureContent
-                variant="chat"
-                compact
-                avatarPath={profile.data?.avatar_path}
-                displayName={profile.data?.display_name}
-                error={capturePhoto.error}
-              />
-              <Button
-                label={captureButtonLabel}
-                size="lg"
-                variant="secondary"
-                loading={capturePhoto.isPending}
-                onClick={openCapture}
-              />
+          {viewerGistChatBlocked ? (
+            <div className="border-t border-border/60 px-4 py-3 text-center text-sm leading-5 text-muted">
+              {GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE}
             </div>
-          ) : null}
-          <ConversationComposer
-            onSend={onComposerSend}
-            onShareCurrentLocation={
-              messagingEnabled && (photoReady || isGistGroupChat) ? onShareCurrentLocation : undefined
-            }
-            sending={composerSending}
-            sharingLocation={sharingLocation}
-            disabled={!messagingEnabled}
-            disabledHint="Messaging is read-only for this conversation."
-            replyTarget={isGistGroupChat ? replyTarget : null}
-            onClearReply={isGistGroupChat ? () => setReplyTarget(null) : undefined}
-            profilePhotoRequired={requiresProfilePhotoToSend}
-          />
+          ) : (
+            <>
+              {messagingEnabled && requiresProfilePhotoToSend && !photoReady ? (
+                <div className="flex flex-col gap-3 px-4 pb-2">
+                  <ProfilePhotoCaptureContent
+                    variant="chat"
+                    compact
+                    avatarPath={profile.data?.avatar_path}
+                    displayName={profile.data?.display_name}
+                    error={capturePhoto.error}
+                  />
+                  <Button
+                    label={captureButtonLabel}
+                    size="lg"
+                    variant="secondary"
+                    loading={capturePhoto.isPending}
+                    onClick={openCapture}
+                  />
+                </div>
+              ) : null}
+              <ConversationComposer
+                onSend={onComposerSend}
+                onShareCurrentLocation={
+                  messagingEnabled && (photoReady || isGistGroupChat)
+                    ? onShareCurrentLocation
+                    : undefined
+                }
+                sending={composerSending}
+                sharingLocation={sharingLocation}
+                disabled={!messagingEnabled}
+                disabledHint="Messaging is read-only for this conversation."
+                replyTarget={isGistGroupChat ? replyTarget : null}
+                onClearReply={isGistGroupChat ? () => setReplyTarget(null) : undefined}
+                profilePhotoRequired={requiresProfilePhotoToSend}
+              />
+            </>
+          )}
         </div>
       </div>
 
       <GroupChatMessageActionsSheet
         open={groupMenuMessage !== null}
         menuActions={groupMenuSheetActions}
+        showQuickReactions={isGistGroupChat}
+        onQuickReact={isGistGroupChat ? (emoji) => void reactToGistMenuMessage(emoji) : undefined}
         onClose={() => setOpenGroupMenuMessageId(null)}
+      />
+
+      <ReportIssueModal
+        open={reportGistMessage !== null}
+        issues={GROUP_CHAT_MESSAGE_REPORT_ISSUES}
+        onClose={() => setReportGistMessage(null)}
+        onSubmit={(payload) => void submitGistMessageReport(payload)}
+      />
+
+      <GroupChatBlockMemberSheet
+        open={blockGistMemberMessage !== null}
+        memberLabel={
+          blockGistMemberMessage?.senderDisplayName?.trim().split(/\s+/)[0] ?? 'this member'
+        }
+        loading={blockingMember}
+        onClose={() => setBlockGistMemberMessage(null)}
+        onConfirm={() => void confirmBlockGistMember()}
       />
 
       <PersonProfileSheet

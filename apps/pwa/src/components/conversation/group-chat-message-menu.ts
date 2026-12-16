@@ -5,11 +5,16 @@ import { overflowMenuIcons } from '@/features/social/overflow-menu-actions';
 export type GroupChatMessageMenuActions = {
   canPin: boolean;
   isPinned: boolean;
-  canDelete: boolean;
+  canLocalDelete: boolean;
+  canReport: boolean;
+  canBlockMember: boolean;
+  blockMemberIsUnblock?: boolean;
   onReply: () => void;
   onPin: () => void;
   onUnpin: () => void;
-  onDelete: () => void;
+  onLocalDelete: () => void;
+  onReport: () => void;
+  onBlockMember: () => void;
   onCopy: () => void;
 };
 
@@ -49,6 +54,16 @@ const DELETE_ICON: GroupChatMessageSheetActionIcon = {
   src: ionIcons[overflowMenuIcons.delete],
 };
 
+const REPORT_ICON: GroupChatMessageSheetActionIcon = {
+  type: 'ion',
+  src: ionIcons[overflowMenuIcons.reportPost],
+};
+
+const BLOCK_ICON: GroupChatMessageSheetActionIcon = {
+  type: 'ion',
+  src: ionIcons[overflowMenuIcons.block],
+};
+
 export function groupChatMessageSheetActions(
   actions: GroupChatMessageMenuActions,
 ): GroupChatMessageSheetAction[] {
@@ -63,12 +78,24 @@ export function groupChatMessageSheetActions(
       items.push({ label: 'Pin', icon: PIN_ICON, onPress: actions.onPin });
     }
   }
-  if (actions.canDelete) {
+  if (actions.canReport) {
+    items.push({ label: 'Report', icon: REPORT_ICON, onPress: actions.onReport });
+  }
+  if (actions.canBlockMember) {
+    const isUnblock = Boolean(actions.blockMemberIsUnblock);
+    items.push({
+      label: isUnblock ? 'Unblock' : 'Block',
+      icon: BLOCK_ICON,
+      destructive: !isUnblock,
+      onPress: actions.onBlockMember,
+    });
+  }
+  if (actions.canLocalDelete) {
     items.push({
       label: 'Delete',
       icon: DELETE_ICON,
       destructive: true,
-      onPress: actions.onDelete,
+      onPress: actions.onLocalDelete,
     });
   }
   return items;

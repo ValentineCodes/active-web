@@ -4,6 +4,9 @@ import Link from '@/components/AppLink';
 
 import { GistGroupMessageAvatar } from '@/components/conversation/GistGroupMessageAvatar';
 import { Avatar } from '@/components/ui/Avatar';
+import { IonIcon } from '@/components/ui/IonIcon';
+import { ionIcons } from '@/components/ui/ion-icons';
+import { useColors } from '@/theme/ThemeProvider';
 import { useUserId } from '@/features/auth/use-user-id';
 import { formatInboxRelativeTime } from '@/features/notifications/presentation';
 import {
@@ -22,8 +25,13 @@ export function MessageInboxListItem({
   showTopDivider?: boolean;
 }) {
   const userId = useUserId();
-  const unread = row.unreadCount > 0;
-  const preview = messageInboxPreviewLine(row, userId);
+  const colors = useColors();
+  const gistViewerBlocked = row.kind === 'gist_group' && row.viewerGistChatBlocked;
+  const unread = !gistViewerBlocked && row.unreadCount > 0;
+  const preview = messageInboxPreviewLine(
+    gistViewerBlocked ? { ...row, messagingEnabled: true } : row,
+    userId,
+  );
   const kind = messageInboxKindLabel(row.kind);
 
   return (
@@ -79,7 +87,14 @@ export function MessageInboxListItem({
               {formatInboxRelativeTime(row.latestMessageAt)}
             </span>
           ) : null}
-          {unread ? (
+          {gistViewerBlocked ? (
+            <span
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-danger/15"
+              aria-label="You are blocked from this group"
+            >
+              <IonIcon icon={ionIcons['ban-outline']} size={14} color={colors.danger} />
+            </span>
+          ) : unread ? (
             <span className="rounded-full bg-danger px-2 py-0.5 text-[10px] font-bold text-white">
               {row.unreadCount}
             </span>

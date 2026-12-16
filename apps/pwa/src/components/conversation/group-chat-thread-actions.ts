@@ -10,7 +10,11 @@ export type GroupChatThreadActions = {
   onCopy: (message: RequestMessage) => void;
   onPin?: (messageId: string) => void;
   onUnpin?: () => void;
-  onDelete?: (messageId: string) => void;
+  onLocalDelete?: (messageId: string) => void;
+  onReportMessage?: (message: RequestMessage) => void;
+  onBlockMember?: (message: RequestMessage) => void;
+  isGistGroupChat?: boolean;
+  blockedGistMemberIds?: ReadonlySet<string>;
 };
 
 export function groupChatMessageMenuActions(
@@ -27,14 +31,32 @@ export function groupChatMessageMenuActions(
   const isPinned =
     actions.pinnedMessageId != null && message.id === actions.pinnedMessageId;
 
+  const gistGroup = Boolean(actions.isGistGroupChat);
+  const senderIsBlocked =
+    gistGroup &&
+    message.senderId != null &&
+    (actions.blockedGistMemberIds?.has(message.senderId) ?? false);
+
+  const canBlockMember =
+    gistGroup &&
+    isOwner &&
+    !isOwn &&
+    message.senderId != null &&
+    Boolean(actions.onBlockMember);
+
   return {
     canPin: isOwner && Boolean(actions.onPin) && Boolean(actions.onUnpin),
     isPinned,
-    canDelete: isOwn && Boolean(actions.onDelete),
+    canLocalDelete: gistGroup && Boolean(actions.onLocalDelete),
+    canReport: gistGroup && Boolean(actions.onReportMessage) && !isOwn,
+    canBlockMember,
+    blockMemberIsUnblock: canBlockMember && senderIsBlocked,
     onReply: () => actions.onReply(message),
     onPin: () => actions.onPin?.(message.id),
     onUnpin: () => actions.onUnpin?.(),
-    onDelete: () => actions.onDelete?.(message.id),
+    onLocalDelete: () => actions.onLocalDelete?.(message.id),
+    onReport: () => actions.onReportMessage?.(message),
+    onBlockMember: () => actions.onBlockMember?.(message),
     onCopy: () => actions.onCopy(message),
   };
 }

@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { groupChatSenderNameColor } from '@/components/conversation/group-chat-sender-name-color';
 import { useGroupChatMessageLongPress } from '@/components/conversation/use-group-chat-message-long-press';
 import { Avatar } from '@/components/ui/Avatar';
-import { cn } from '@/lib/cn';
 
 /** Incoming group cluster avatar column (matches Avatar `xxs` = 30px). */
 const INCOMING_CLUSTER_AVATAR_PX = 30;
@@ -17,18 +16,11 @@ function MessageBubbleActionsTarget({
   onOpenActions: () => void;
   children: ReactNode;
 }) {
-  const { pressing, ...longPress } = useGroupChatMessageLongPress(onOpenActions, true);
+  const longPress = useGroupChatMessageLongPress(onOpenActions, true);
 
   return (
     <div
-      className={cn(
-        'min-w-0 w-fit max-w-full touch-pan-y',
-        pressing ? 'select-none [&_*]:active:!opacity-100' : 'select-text',
-      )}
-      style={{
-        WebkitTapHighlightColor: 'transparent',
-        WebkitTouchCallout: 'none',
-      }}
+      className="min-w-0 w-fit max-w-full touch-pan-y select-text"
       {...longPress}
     >
       {children}

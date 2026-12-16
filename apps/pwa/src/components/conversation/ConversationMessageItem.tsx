@@ -4,6 +4,7 @@ import { memo, type ReactNode } from 'react';
 
 import { AttachmentMessageBubble } from '@/components/conversation/AttachmentMessageBubble';
 import { ConversationQuoteBlock } from '@/components/conversation/ConversationQuoteBlock';
+import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
 import { GroupChatMessageRow } from '@/components/conversation/GroupChatMessageRow';
 import type { GroupChatIncomingClusterIdentity } from '@/components/conversation/group-chat-incoming-cluster';
 import type { GroupChatThreadActions } from '@/components/conversation/group-chat-thread-actions';
@@ -23,6 +24,7 @@ import {
   projectAssignmentSubmissionDisplayNote,
 } from '@/features/projects/project-assignment-submission-message';
 import { viewerFacingSystemMessageBody } from '@/features/requests/conversation-system-message-display';
+import { GROUP_CHAT_BLOCKED_MEMBER_MESSAGE_PLACEHOLDER } from '@/features/gist/group-chat-blocked-members';
 import { cn } from '@/lib/cn';
 
 function ChatMessageColumn({
@@ -60,7 +62,9 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   groupChat,
   incomingClusterIdentity,
   onJumpToMessage,
-  resolveReplyAuthorName,
+  gistReactionChips,
+  onGistReactionChipPress,
+  blockedSenderMessage = false,
 }: {
   message: RequestMessage;
   isOutgoing: boolean;
@@ -71,7 +75,10 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   groupChat?: GroupChatThreadActions | null;
   incomingClusterIdentity?: GroupChatIncomingClusterIdentity;
   onJumpToMessage?: (messageId: string) => void;
-  resolveReplyAuthorName?: (replyToMessageId: string) => string | null;
+  gistReactionChips?: GroupChatReactionChip[];
+  onGistReactionChipPress?: (emoji: string) => void;
+  /** Gist group: replaced body when sender was removed by the owner. */
+  blockedSenderMessage?: boolean;
 }) {
   const senderDisplayName =
     message.senderDisplayName ?? senderDisplayNameByUserId?.get(message.senderId) ?? null;
@@ -91,9 +98,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
       ? quotedSenderId === viewerUserId
         ? 'You'
         : (senderDisplayNameByUserId?.get(quotedSenderId)?.trim() ?? 'Member')
-      : message.replyToMessageId && resolveReplyAuthorName
-        ? resolveReplyAuthorName(message.replyToMessageId)
-        : null;
+      : null;
 
   const quoteBlock =
     quoteExcerpt != null ? (
@@ -119,7 +124,10 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
     </ChatMessageColumn>
   );
 
-  const wrapGroup = (node: ReactNode) => {
+  const wrapGroup = (
+    node: ReactNode,
+    { includeQuote = true }: { includeQuote?: boolean } = {},
+  ) => {
     if (!groupChat) return wrapDirect(node);
 
     return (
@@ -137,7 +145,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
         onOpenSenderProfile={(senderId) => groupChat.onOpenSenderProfile(senderId, message)}
         onOpenMessageActions={() => groupChat.onOpenMenuMessageId(message.id)}
       >
-        {quoteBlock}
+        {includeQuote ? quoteBlock : null}
         <ChatMessageColumn
           isOutgoing={isOutgoing}
           isProjectGroupChat={isProjectGroupChat}
@@ -163,6 +171,20 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
     return <SystemMessageRow message={message} viewerUserId={viewerUserId} />;
   }
 
+  if (blockedSenderMessage && groupChat) {
+    return wrapGroup(
+      <MessageBubble
+        message={{ body: GROUP_CHAT_BLOCKED_MEMBER_MESSAGE_PLACEHOLDER }}
+        isOutgoing={isOutgoing}
+        createdAt={bubbleCreatedAt}
+        isGroupChat
+        isLastInSenderCluster={isLastInSenderCluster}
+        blockedSenderPlaceholder
+      />,
+      { includeQuote: false },
+    );
+  }
+
   if (isTextMessage(message)) {
     const chatMessage = isProjectAssignmentSubmissionMessage(message)
       ? { ...message, body: projectAssignmentSubmissionDisplayNote(message.body) }
@@ -184,6 +206,8 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
           createdAt={bubbleCreatedAt}
           isGroupChat={Boolean(groupChat)}
           isLastInSenderCluster={isLastInSenderCluster}
+          gistReactionChips={gistReactionChips}
+          onGistReactionChipPress={onGistReactionChipPress}
         />,
       );
     }
@@ -196,6 +220,8 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
           createdAt={bubbleCreatedAt}
           isGroupChat={Boolean(groupChat)}
           isLastInSenderCluster={isLastInSenderCluster}
+          gistReactionChips={gistReactionChips}
+          onGistReactionChipPress={onGistReactionChipPress}
         />,
       );
     }

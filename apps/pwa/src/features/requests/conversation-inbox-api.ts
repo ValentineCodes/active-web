@@ -35,6 +35,7 @@ export type ConversationInboxItem = {
   messagingEnabled: boolean;
   updatedAt: string;
   gistFeel: GistPostFeel | null;
+  viewerGistChatBlocked: boolean;
 };
 
 async function fetchConversationInbox(): Promise<ConversationInboxItem[]> {
@@ -60,6 +61,7 @@ async function fetchConversationInbox(): Promise<ConversationInboxItem[]> {
     messagingEnabled: row.messaging_enabled,
     updatedAt: row.updated_at,
     gistFeel: row.gist_feel ?? null,
+    viewerGistChatBlocked: row.viewer_gist_chat_blocked ?? false,
   }));
 }
 

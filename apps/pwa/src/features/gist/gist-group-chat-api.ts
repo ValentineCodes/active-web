@@ -85,6 +85,49 @@ export async function setGistGroupMessageReaction(
   if (error) throw error;
 }
 
+export async function setGistGroupMessageEmojiReaction(
+  messageId: string,
+  emoji: string,
+): Promise<void> {
+  const { error } = await supabase.rpc('set_gist_group_message_emoji_reaction', {
+    p_message_id: messageId,
+    p_emoji: emoji,
+  });
+  if (error) throw error;
+}
+
+export async function reportGistGroupChatMessage(
+  messageId: string,
+  reason: Database['public']['Enums']['marketplace_content_report_reason'],
+  description = '',
+): Promise<string> {
+  const { data, error } = await supabase.rpc('report_marketplace_content', {
+    p_subject_type: 'gist_chat_message',
+    p_subject_id: messageId,
+    p_reason: reason,
+    p_description: description,
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+/** Owner block/remove; server sends push to the removed member (`remove_gist_chat_member`). */
+export async function removeGistChatMember(gistId: string, userId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_gist_chat_member', {
+    p_gist_id: gistId,
+    p_user_id: userId,
+  });
+  if (error) throw error;
+}
+
+export async function restoreGistChatMember(gistId: string, userId: string): Promise<void> {
+  const { error } = await supabase.rpc('restore_gist_chat_member', {
+    p_gist_id: gistId,
+    p_user_id: userId,
+  });
+  if (error) throw error;
+}
+
 export async function fetchConversationMessagesAround(
   conversationId: string,
   messageId: string,

@@ -24,7 +24,10 @@ import {
   useNotificationUnreadCount,
   useRefreshNotificationInbox,
 } from '@/features/notifications/inbox';
-import { resolveNotificationInboxHref } from '@/features/notifications/navigation';
+import {
+  resolveGistGroupChatInboxHref,
+  resolveNotificationInboxHref,
+} from '@/features/notifications/navigation';
 import { notificationNavigationPath } from '@/features/requests/activity-list';
 import { queryKeys } from '@/lib/query/keys';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
@@ -87,6 +90,12 @@ export function NotificationsPage() {
 
     if (item.readAt === null) {
       void markNotificationInboxItemRead(item.id).then(refresh);
+    }
+
+    const gistGroupChatHref = resolveGistGroupChatInboxHref(item.type, item.metadata);
+    if (gistGroupChatHref) {
+      router.push(gistGroupChatHref);
+      return;
     }
 
     const stored = item.url?.trim();

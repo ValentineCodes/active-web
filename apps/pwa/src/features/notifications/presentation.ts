@@ -1,6 +1,6 @@
 import { format, formatDistanceToNowStrict, isToday, isYesterday, subDays } from 'date-fns';
 
-import type { IonIconName } from '@/components/ui/ion-icons';
+import { ionIcons, type IonIconName } from '@/components/ui/ion-icons';
 import type { NotificationType } from '@/features/notifications/types';
 import { getColors } from '@/theme/ThemeProvider';
 
@@ -42,8 +42,22 @@ type NotificationVisual = {
   useNairaSymbol?: boolean;
 };
 
-export function notificationVisual(type: NotificationType): NotificationVisual {
+function inboxIconFromMetadata(
+  metadata: Record<string, unknown> | null | undefined,
+): IonIconName | null {
+  const icon = metadata?.icon;
+  if (typeof icon === 'string' && icon in ionIcons) {
+    return icon as IonIconName;
+  }
+  return null;
+}
+
+export function notificationVisual(
+  type: NotificationType,
+  metadata?: Record<string, unknown> | null,
+): NotificationVisual {
   const colors = getColors();
+  const metadataIcon = inboxIconFromMetadata(metadata);
   const blue = {
     iconBackground: colors.notificationChipBlueBg,
     iconColor: colors.notificationChipBlueFg,
@@ -109,7 +123,20 @@ export function notificationVisual(type: NotificationType): NotificationVisual {
         iconColor: colors.warning,
         iconBackground: colors.warningSoft,
       };
+    case 'gist_chat_member_blocked':
+      return {
+        icon: metadataIcon ?? 'ban-outline',
+        ...red,
+      };
+    case 'gist_chat_member_unblocked':
+      return {
+        icon: metadataIcon ?? 'checkmark-circle',
+        ...blue,
+      };
     default:
+      if (metadataIcon) {
+        return { icon: metadataIcon, ...blue };
+      }
       return { icon: 'notifications-outline', ...blue };
   }
 }

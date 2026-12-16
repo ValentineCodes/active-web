@@ -36,6 +36,8 @@ export const NOTIFICATION_TYPES = [
   'project_vote_requested',
   'project_vote_passed',
   'project_vote_failed',
+  'gist_chat_member_blocked',
+  'gist_chat_member_unblocked',
 ] as const satisfies readonly NotificationType[];
 
 export type InboxNotification = {

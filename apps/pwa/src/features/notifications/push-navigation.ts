@@ -4,6 +4,7 @@ import {
   NOTIFICATION_TYPES,
   type NotificationType,
 } from '@/features/notifications/types';
+import { resolveGistGroupChatInboxHref } from '@/features/notifications/navigation';
 import {
   notificationNavigationPath,
   requestNavigationPath,
@@ -60,6 +61,9 @@ function normalizeNotificationHref(url: string | null | undefined): string | nul
 }
 
 export function resolveNotificationHref(item: NotificationNavigationInput): string | null {
+  const gistGroupChatHref = resolveGistGroupChatInboxHref(item.type, item.metadata);
+  if (gistGroupChatHref) return gistGroupChatHref;
+
   if (item.type === 'payment_released' && item.requestId) {
     return `/request/${item.requestId}`;
   }

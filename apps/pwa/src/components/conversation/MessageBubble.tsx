@@ -6,6 +6,8 @@ import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleT
 import { SharedLocationMessageBubble } from '@/components/conversation/SharedLocationMessageBubble';
 import type { RequestMessage } from '@/features/requests/conversation-message-model';
 import { parseSharedLocationMessageBody } from '@/features/requests/conversation-shared-location';
+import { GroupChatBubbleBottomReactionRow } from '@/components/conversation/GroupChatMessageReactionChips';
+import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
 import {
   CONVERSATION_BUBBLE_WRAP,
   CONVERSATION_BUBBLE_X,
@@ -24,14 +26,24 @@ function MessageBubbleBodyWithTime({
   body,
   createdAt,
   isOutgoing,
+  isGroupChat,
+  gistReactionChips,
+  onGistReactionChipPress,
+  italicBody,
 }: {
   body: string;
   createdAt: string;
   isOutgoing: boolean;
+  isGroupChat: boolean;
+  gistReactionChips?: GroupChatReactionChip[];
+  onGistReactionChipPress?: (emoji: string) => void;
+  italicBody?: boolean;
 }) {
+  const showGistChips = isGroupChat && (gistReactionChips?.length ?? 0) > 0;
   const shellRef = useRef<HTMLDivElement>(null);
   const [timeInCorner, setTimeInCorner] = useState(false);
   const tone = messageTextTone(isOutgoing);
+  const bodyTypography = cn(TEXT_CLASS, tone, italicBody && 'italic');
 
   useLayoutEffect(() => {
     const shell = shellRef.current;
@@ -58,15 +70,50 @@ function MessageBubbleBodyWithTime({
 
       {timeInCorner ? (
         <>
-          <span className={cn(TEXT_CLASS, tone, 'whitespace-pre-wrap break-words')}>{body}</span>
-          <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} layout="below" />
+          <span className={cn(bodyTypography, 'whitespace-pre-wrap break-words')}>{body}</span>
+          <GroupChatBubbleBottomReactionRow
+            chips={gistReactionChips}
+            isGroupChat={isGroupChat}
+            onToggleEmoji={onGistReactionChipPress}
+            timestamp={
+              <MessageBubbleTimestamp
+                createdAt={createdAt}
+                isOutgoing={isOutgoing}
+                layout={showGistChips ? 'embedded' : 'below'}
+              />
+            }
+          />
         </>
       ) : (
-        <span className={cn('inline-block', CONVERSATION_BUBBLE_WRAP, TEXT_CLASS, tone)}>
-          <span className="whitespace-pre-wrap break-words">{body}</span>
-          {'\u00a0'}
-          <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} layout="embedded" />
-        </span>
+        <>
+          <span className={cn('inline-block', CONVERSATION_BUBBLE_WRAP, bodyTypography)}>
+            <span className="whitespace-pre-wrap break-words">{body}</span>
+            {!showGistChips ? (
+              <>
+                {'\u00a0'}
+                <MessageBubbleTimestamp
+                  createdAt={createdAt}
+                  isOutgoing={isOutgoing}
+                  layout="embedded"
+                />
+              </>
+            ) : null}
+          </span>
+          {showGistChips ? (
+            <GroupChatBubbleBottomReactionRow
+              chips={gistReactionChips}
+              isGroupChat={isGroupChat}
+              onToggleEmoji={onGistReactionChipPress}
+              timestamp={
+                <MessageBubbleTimestamp
+                  createdAt={createdAt}
+                  isOutgoing={isOutgoing}
+                  layout="embedded"
+                />
+              }
+            />
+          ) : null}
+        </>
       )}
     </div>
   );
@@ -78,14 +125,22 @@ export function MessageBubble({
   createdAt,
   isGroupChat = false,
   isLastInSenderCluster = true,
+  gistReactionChips,
+  onGistReactionChipPress,
+  blockedSenderPlaceholder = false,
 }: {
   message: Pick<RequestMessage, 'body'>;
   isOutgoing: boolean;
   createdAt?: string | null;
   isGroupChat?: boolean;
   isLastInSenderCluster?: boolean;
+  gistReactionChips?: GroupChatReactionChip[];
+  onGistReactionChipPress?: (emoji: string) => void;
+  blockedSenderPlaceholder?: boolean;
 }) {
-  const sharedLocation = parseSharedLocationMessageBody(message.body);
+  const sharedLocation = blockedSenderPlaceholder
+    ? null
+    : parseSharedLocationMessageBody(message.body);
   if (sharedLocation) {
     return (
       <SharedLocationMessageBubble
@@ -94,6 +149,8 @@ export function MessageBubble({
         createdAt={createdAt}
         isGroupChat={isGroupChat}
         isLastInSenderCluster={isLastInSenderCluster}
+        gistReactionChips={gistReactionChips}
+        onGistReactionChipPress={onGistReactionChipPress}
       />
     );
   }
@@ -105,6 +162,7 @@ export function MessageBubble({
         CONVERSATION_BUBBLE_WRAP,
         CONVERSATION_BUBBLE_Y,
         CONVERSATION_BUBBLE_X,
+        'relative',
       )}
     >
       {message.body ? (
@@ -113,9 +171,21 @@ export function MessageBubble({
             body={message.body}
             createdAt={createdAt}
             isOutgoing={isOutgoing}
+            isGroupChat={isGroupChat}
+            gistReactionChips={gistReactionChips}
+            onGistReactionChipPress={onGistReactionChipPress}
+            italicBody={blockedSenderPlaceholder}
           />
         ) : (
-          <span className={cn(TEXT_CLASS, messageTextTone(isOutgoing))}>{message.body}</span>
+          <span
+            className={cn(
+              TEXT_CLASS,
+              messageTextTone(isOutgoing),
+              blockedSenderPlaceholder && 'italic',
+            )}
+          >
+            {message.body}
+          </span>
         )
       ) : null}
     </div>

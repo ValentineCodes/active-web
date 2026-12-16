@@ -1,6 +1,8 @@
 'use client';
 
+import { GroupChatBubbleBottomReactionRow } from '@/components/conversation/GroupChatMessageReactionChips';
 import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleTimestamp';
+import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import {
@@ -23,18 +25,22 @@ export function SharedLocationMessageBubble({
   createdAt,
   isGroupChat = false,
   isLastInSenderCluster = true,
+  gistReactionChips,
+  onGistReactionChipPress,
 }: {
   position: Position;
   isOutgoing: boolean;
   createdAt?: string | null;
   isGroupChat?: boolean;
   isLastInSenderCluster?: boolean;
+  gistReactionChips?: GroupChatReactionChip[];
+  onGistReactionChipPress?: (emoji: string) => void;
 }) {
   const colors = useColors();
   const mapsUrl = sharedLocationMapsUrl(position);
 
   return (
-    <div className={CONVERSATION_BUBBLE_WRAP}>
+    <div className={cn(CONVERSATION_BUBBLE_WRAP, 'relative')}>
       <a
         href={mapsUrl}
         target="_blank"
@@ -74,7 +80,18 @@ export function SharedLocationMessageBubble({
             color={isOutgoing ? colors.onBrand : colors.active}
           />
         </span>
-        {createdAt ? <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} /> : null}
+        {createdAt || (isGroupChat && (gistReactionChips?.length ?? 0) > 0) ? (
+          <GroupChatBubbleBottomReactionRow
+            chips={gistReactionChips}
+            isGroupChat={isGroupChat}
+            onToggleEmoji={onGistReactionChipPress}
+            timestamp={
+              createdAt ? (
+                <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} />
+              ) : null
+            }
+          />
+        ) : null}
       </a>
     </div>
   );

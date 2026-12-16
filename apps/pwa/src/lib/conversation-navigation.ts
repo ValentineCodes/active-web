@@ -4,6 +4,13 @@ export function parseConversationReturnTo(value: string | null): string | null {
   return value;
 }
 
+export function parseGistMemberBlockedNavigation(value: string | null): boolean {
+  return value === '1' || value === 'true';
+}
+
+export const GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE =
+  'You have been blocked from this group';
+
 export function messageThreadHref(conversationId: string, returnTo: string): string {
   const params = new URLSearchParams({ returnTo });
   return `/messages/${conversationId}?${params.toString()}`;
