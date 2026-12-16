@@ -16,9 +16,9 @@ import {
 } from '@/features/requests/request-post-video-policy';
 import { REQUEST_MEDIA_BUCKET } from '@/features/requests/request-media';
 import {
-  compressPostVideoForUpload,
+  compressVideoForUpload,
   PostVideoCompressionUnsupportedError,
-} from '@/features/requests/compress-request-post-video';
+} from '@/features/media/compress-video-for-upload';
 import { isAbortError, isNetworkError } from '@/lib/supabase/errors';
 export { canUseLivePostVideoRecorder } from '@/features/requests/capture-live-request-post-video';
 
@@ -463,7 +463,7 @@ export async function uploadRequestPostVideo(
   let uploadFile: File;
   let contentType: string;
   try {
-    const compressed = await compressPostVideoForUpload(sourceBlob, asset.durationMs);
+    const compressed = await compressVideoForUpload(sourceBlob, asset.durationMs, 'videoStandard');
     uploadFile = compressed.file;
     contentType = assertPostVideoMime(compressed.mimeType);
     onProgress?.(2);
@@ -722,9 +722,7 @@ export async function uploadGistPostVideo(
       const compressSignal = userSignal
         ? linkAbortSignals([userSignal, compressTimeout.signal])
         : compressTimeout.signal;
-      const compressed = await compressPostVideoForUpload(sourceBlob, asset.durationMs, {
-        quality: 'high',
-        fullLength: true,
+      const compressed = await compressVideoForUpload(sourceBlob, asset.durationMs, 'videoGist', {
         signal: compressSignal,
       });
       compressTimeout.cancel();

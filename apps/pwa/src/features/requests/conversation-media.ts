@@ -1,5 +1,11 @@
 import { CONVERSATION_ATTACHMENTS } from '@/config/index';
-import { contentTypeForAsset } from '@/features/profile/storage';
+import { compressImageForUploadFromUri } from '@/features/media/compress-image-for-upload';
+import {
+  compressVideoForUpload,
+  PostVideoCompressionUnsupportedError,
+} from '@/features/media/compress-video-for-upload';
+import { contentTypeForAsset, readUriBytes } from '@/features/profile/storage';
+import { REQUEST_POST_VIDEO_ERRORS } from '@/features/requests/request-post-video-policy';
 
 export const CONVERSATION_MEDIA_BUCKET = 'conversation-media';
 
@@ -58,25 +64,6 @@ export function inferConversationAttachmentKind(contentType: string): Conversati
   return 'file';
 }
 
-async function loadImage(uri: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Could not read the image.'));
-    img.src = uri;
-  });
-}
-
-async function canvasToBlob(canvas: HTMLCanvasElement, mime: string): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Could not process the image.'))),
-      mime,
-      mime === 'image/jpeg' ? 0.85 : undefined,
-    );
-  });
-}
-
 /** Re-encode images so location/device EXIF is not stored in conversation-media. */
 export async function sanitizeConversationImageForUpload(
   attachment: ConversationPickedAttachment,
@@ -98,37 +85,73 @@ export async function sanitizeConversationImageForUpload(
     return attachment;
   }
 
-  const mimeType =
-    declared === 'image/png' || extension === 'png'
-      ? 'image/png'
-      : declared === 'image/webp' || extension === 'webp'
-        ? 'image/webp'
-        : 'image/jpeg';
+  const { file, mimeType } = await compressImageForUploadFromUri(attachment.uri, {
+    profile: 'chat',
+    fileName: attachment.name,
+    declaredMime: attachment.mimeType,
+    existingFile: attachment.file,
+  });
 
-  const img = await loadImage(attachment.uri);
-  const canvas = document.createElement('canvas');
-  canvas.width = img.naturalWidth;
-  canvas.height = img.naturalHeight;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Could not process the image.');
-  ctx.drawImage(img, 0, 0);
-
-  const blob = await canvasToBlob(canvas, mimeType);
-  const file = new File([blob], attachment.name ?? `photo-${Date.now()}.jpg`, { type: mimeType });
-  URL.revokeObjectURL(attachment.uri);
-
-  let name = attachment.name;
-  if (name && mimeType === 'image/jpeg') {
-    name = name.replace(/\.(heic|heif|png|webp)$/i, '.jpg');
+  if (attachment.uri.startsWith('blob:')) {
+    URL.revokeObjectURL(attachment.uri);
   }
 
   return {
     uri: URL.createObjectURL(file),
     mimeType,
-    name,
+    name: file.name,
     durationMs: attachment.durationMs,
     fileSize: file.size,
     file,
+  };
+}
+
+export async function compressConversationVideoForUpload(
+  attachment: ConversationPickedAttachment,
+): Promise<ConversationPickedAttachment> {
+  const sourceMime = contentTypeForAsset(
+    { uri: attachment.uri, mimeType: attachment.mimeType },
+    'video',
+  );
+  const sourceBlob =
+    attachment.file ??
+    new Blob([new Uint8Array(await readUriBytes(attachment.uri))], {
+      type: sourceMime,
+    });
+  const durationMs = attachment.durationMs ?? 0;
+
+  let uploadFile: File;
+  let mimeType: string;
+  try {
+    const compressed = await compressVideoForUpload(sourceBlob, durationMs, 'videoChat');
+    uploadFile = compressed.file;
+    mimeType = compressed.mimeType;
+  } catch (error) {
+    if (error instanceof PostVideoCompressionUnsupportedError) {
+      throw new Error(REQUEST_POST_VIDEO_ERRORS.compressionUnsupported);
+    }
+    throw new Error(
+      error instanceof Error ? error.message : REQUEST_POST_VIDEO_ERRORS.compressionFailed,
+    );
+  }
+
+  if (attachment.uri.startsWith('blob:')) {
+    URL.revokeObjectURL(attachment.uri);
+  }
+
+  let name = attachment.name;
+  if (name) {
+    if (mimeType === 'video/mp4') name = name.replace(/\.(mov|webm)$/i, '.mp4');
+    else if (mimeType === 'video/webm') name = name.replace(/\.(mov|mp4)$/i, '.webm');
+  }
+
+  return {
+    uri: URL.createObjectURL(uploadFile),
+    mimeType,
+    name: name ?? uploadFile.name,
+    durationMs: attachment.durationMs,
+    fileSize: uploadFile.size,
+    file: uploadFile,
   };
 }
 

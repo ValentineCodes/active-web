@@ -12,6 +12,7 @@ import {
   type ConversationAttachmentKind,
   type ConversationPickedAttachment,
   inferConversationAttachmentKind,
+  compressConversationVideoForUpload,
   resolveConversationAttachmentContentType,
   sanitizeConversationImageForUpload,
 } from '@/features/requests/conversation-media';
@@ -99,8 +100,12 @@ export async function prepareConversationAttachment(
   localFile: ConversationPickedAttachment,
   kindHint: ConversationAttachmentKind,
 ): Promise<PreparedConversationAttachment> {
-  const source =
-    kindHint === 'image' ? await sanitizeConversationImageForUpload(localFile) : localFile;
+  let source = localFile;
+  if (kindHint === 'image') {
+    source = await sanitizeConversationImageForUpload(localFile);
+  } else if (kindHint === 'video') {
+    source = await compressConversationVideoForUpload(localFile);
+  }
 
   assertValidLocalUri(source.uri);
 

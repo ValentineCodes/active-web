@@ -1,3 +1,4 @@
+import { compressImageForUploadFromUri } from '@/features/media/compress-image-for-upload';
 import {
   contentTypeForAsset,
   extensionForMime,
@@ -124,10 +125,18 @@ export async function uploadRequestPhotos(
     const asset = assets[index];
     if (!asset) continue;
     assertRequestPhotoAsset(asset);
-    const contentType = contentTypeForAsset({ uri: asset.uri, mimeType: asset.mimeType }, 'photo');
+    const compressed = await compressImageForUploadFromUri(asset.uri, {
+      profile: 'listing',
+      declaredMime: asset.mimeType,
+      existingFile: asset.file,
+    });
+    const contentType = contentTypeForAsset(
+      { uri: asset.uri, mimeType: compressed.mimeType },
+      'photo',
+    );
     const extension = extensionForMime(contentType);
     const path = `${userId}/drafts/${draftKey}/${index}.${extension}`;
-    const bytes = asset.file ? new Uint8Array(await asset.file.arrayBuffer()) : await readUriBytes(asset.uri);
+    const bytes = new Uint8Array(await compressed.file.arrayBuffer());
     onProgress?.(null);
     await uploadPrivateObject(REQUEST_MEDIA_BUCKET, path, bytes, contentType, (fraction, lengthComputable) => {
       if (!onProgress) return;
@@ -135,7 +144,7 @@ export async function uploadRequestPhotos(
     });
     onProgress?.(100);
     paths.push(path);
-    if (!asset.file) URL.revokeObjectURL(asset.uri);
+    if (asset.uri.startsWith('blob:')) URL.revokeObjectURL(asset.uri);
   }
 
   return paths;

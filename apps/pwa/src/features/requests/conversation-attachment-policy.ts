@@ -1,4 +1,5 @@
 import { CONVERSATION_ATTACHMENTS } from '@/config/index';
+import { REQUEST_POST_VIDEO_ERRORS } from '@/features/requests/request-post-video-policy';
 import {
   isServerChatProfilePhotoRequiredError,
   SERVER_CHAT_PROFILE_PHOTO_REQUIRED_MESSAGE,
@@ -26,7 +27,10 @@ const EXT_BY_KIND = {
 const BLOCKED_EXT = new Set<string>(CONVERSATION_ATTACHMENTS.blockedExtensions);
 const BLOCKED_MIME = new Set<string>(CONVERSATION_ATTACHMENTS.blockedMimeTypes);
 
-const USER_ERROR_MESSAGES = new Set<string>(Object.values(CONVERSATION_ATTACHMENT_USER_ERRORS));
+const USER_ERROR_MESSAGES = new Set<string>([
+  ...Object.values(CONVERSATION_ATTACHMENT_USER_ERRORS),
+  ...Object.values(REQUEST_POST_VIDEO_ERRORS),
+]);
 
 export function normalizeConversationMime(mime: string | null | undefined): string {
   return mime?.split(';')[0]?.trim().toLowerCase() ?? '';
