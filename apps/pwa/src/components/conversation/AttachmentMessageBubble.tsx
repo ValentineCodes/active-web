@@ -65,9 +65,13 @@ function attachmentAccessibilityLabel(attachment: RequestMessageAttachment): str
 function ImageGalleryStack({
   images,
   upload,
+  onRetry,
+  onCancel,
 }: {
   images: RequestMessageAttachment[];
   upload?: ConversationAttachmentUploadState;
+  onRetry?: () => void;
+  onCancel?: () => void;
 }) {
   const [viewerOpen, setViewerOpen] = useState(false);
   const lead = images[0];
@@ -132,7 +136,18 @@ function ImageGalleryStack({
         />
         <ConversationImageCountBadge count={images.length} className="absolute bottom-2 right-2" />
         {showUploadOverlay ? (
-          <ConversationAttachmentUploadOverlay upload={upload} canRemove={false} />
+          <ConversationAttachmentUploadOverlay
+            upload={upload}
+            onRetry={upload?.phase === 'failed' ? onRetry : undefined}
+            onCancel={
+              upload &&
+              (upload.phase === 'preparing' ||
+                upload.phase === 'uploading' ||
+                upload.phase === 'retrying')
+                ? onCancel
+                : undefined
+            }
+          />
         ) : null}
       </button>
       {viewerOpen ? (
@@ -150,10 +165,14 @@ function AttachmentTile({
   attachment,
   isOutgoing,
   upload,
+  onRetry,
+  onCancel,
 }: {
   attachment: RequestMessageAttachment;
   isOutgoing: boolean;
   upload?: ConversationAttachmentUploadState;
+  onRetry?: () => void;
+  onCancel?: () => void;
 }) {
   const hasStorage = attachment.storagePath.length > 0;
   const localPreviewUri = attachment.localPreviewUri;
@@ -188,7 +207,18 @@ function AttachmentTile({
             minWidth={THUMB_WIDTH}
           />
           {showUploadOverlay ? (
-            <ConversationAttachmentUploadOverlay upload={upload} canRemove={false} />
+            <ConversationAttachmentUploadOverlay
+              upload={upload}
+              onRetry={upload?.phase === 'failed' ? onRetry : undefined}
+              onCancel={
+                upload &&
+                (upload.phase === 'preparing' ||
+                  upload.phase === 'uploading' ||
+                  upload.phase === 'retrying')
+                  ? onCancel
+                  : undefined
+              }
+            />
           ) : null}
         </div>
       );
@@ -282,7 +312,18 @@ function AttachmentTile({
         >
           <img src={resolvedUri} alt="" className="h-full w-full object-cover" />
           {showUploadOverlay ? (
-            <ConversationAttachmentUploadOverlay upload={upload} canRemove={false} />
+            <ConversationAttachmentUploadOverlay
+              upload={upload}
+              onRetry={upload?.phase === 'failed' ? onRetry : undefined}
+              onCancel={
+                upload &&
+                (upload.phase === 'preparing' ||
+                  upload.phase === 'uploading' ||
+                  upload.phase === 'retrying')
+                  ? onCancel
+                  : undefined
+              }
+            />
           ) : null}
         </button>
         {viewerOpen ? (
@@ -355,7 +396,18 @@ function AttachmentTile({
             </span>
           </span>
           {showUploadOverlay ? (
-            <ConversationAttachmentUploadOverlay upload={upload} canRemove={false} />
+            <ConversationAttachmentUploadOverlay
+              upload={upload}
+              onRetry={upload?.phase === 'failed' ? onRetry : undefined}
+              onCancel={
+                upload &&
+                (upload.phase === 'preparing' ||
+                  upload.phase === 'uploading' ||
+                  upload.phase === 'retrying')
+                  ? onCancel
+                  : undefined
+              }
+            />
           ) : null}
         </button>
         {viewerOpen ? (
@@ -383,6 +435,8 @@ export function AttachmentMessageBubble({
   isLastInSenderCluster = true,
   gistReactionChips,
   onGistReactionChipPress,
+  onRetry,
+  onCancel,
 }: {
   message: RequestMessage;
   isOutgoing: boolean;
@@ -392,6 +446,8 @@ export function AttachmentMessageBubble({
   isLastInSenderCluster?: boolean;
   gistReactionChips?: GroupChatReactionChip[];
   onGistReactionChipPress?: (emoji: string) => void;
+  onRetry?: () => void;
+  onCancel?: () => void;
 }) {
   const attachments = message.attachments;
   const { images, rest } = partitionMessageAttachments(attachments);
@@ -417,6 +473,8 @@ export function AttachmentMessageBubble({
               <ImageGalleryStack
                 images={images}
                 upload={galleryUploadState(images, uploadStateByAttachmentId)}
+                onRetry={onRetry}
+                onCancel={onCancel}
               />
             ) : (
               images.map((attachment) => (
@@ -425,6 +483,8 @@ export function AttachmentMessageBubble({
                   attachment={attachment}
                   isOutgoing={isOutgoing}
                   upload={uploadStateByAttachmentId?.[attachment.id]}
+                  onRetry={onRetry}
+                  onCancel={onCancel}
                 />
               ))
             )}
@@ -434,6 +494,8 @@ export function AttachmentMessageBubble({
                 attachment={attachment}
                 isOutgoing={isOutgoing}
                 upload={uploadStateByAttachmentId?.[attachment.id]}
+                onRetry={onRetry}
+                onCancel={onCancel}
               />
             ))}
           </div>

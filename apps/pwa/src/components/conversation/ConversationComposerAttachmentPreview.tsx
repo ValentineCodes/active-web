@@ -3,16 +3,18 @@
 import type { ComposerPendingAttachment } from '@/components/conversation/ConversationComposer';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
-import {
-  type ConversationAttachmentUploadState,
-  uploadPhaseLabel,
-} from '@/features/requests/conversation-attachment-upload-state';
+import { type ConversationAttachmentUploadState } from '@/features/requests/conversation-attachment-upload-state';
 import { formatFileSizeBytes } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useColors } from '@/theme/ThemeProvider';
 
 const PREVIEW_WIDTH = 112;
 const PREVIEW_HEIGHT = 80;
+
+const RING_SIZE = 48;
+const RING_STROKE = 3;
+const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 function formatDuration(durationMs: number): string {
   const totalSeconds = Math.floor(durationMs / 1000);
@@ -21,72 +23,151 @@ function formatDuration(durationMs: number): string {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
+function seekVideoPreviewPoster(video: HTMLVideoElement) {
+  const duration = video.duration;
+  if (!Number.isFinite(duration) || duration <= 0) {
+    video.currentTime = 0;
+    return;
+  }
+  video.currentTime = Math.min(0.1, duration * 0.02);
+}
+
+function ConversationComposerMediaPreview({
+  uri,
+  isVideo,
+  label,
+  width,
+  height,
+}: {
+  uri: string;
+  isVideo: boolean;
+  label: string;
+  width: number;
+  height: number;
+}) {
+  if (isVideo) {
+    return (
+      <video
+        src={uri}
+        muted
+        playsInline
+        preload="metadata"
+        aria-label={label}
+        className="h-full w-full object-cover"
+        width={width}
+        height={height}
+        onLoadedMetadata={(event) => seekVideoPreviewPoster(event.currentTarget)}
+      />
+    );
+  }
+
+  return (
+    <img
+      src={uri}
+      alt={label}
+      className="h-full w-full object-cover"
+      width={width}
+      height={height}
+    />
+  );
+}
+
 export function ConversationAttachmentUploadOverlay({
   upload,
   onRetry,
-  onRemove,
-  canRemove,
+  onCancel,
 }: {
   upload?: ConversationAttachmentUploadState;
   onRetry?: () => void;
-  onRemove?: () => void;
-  canRemove: boolean;
+  onCancel?: () => void;
 }) {
   if (!upload || upload.phase === 'idle') return null;
 
-  const label = uploadPhaseLabel(upload.phase);
+  const busy =
+    upload.phase === 'preparing' || upload.phase === 'uploading' || upload.phase === 'retrying';
+  const failed = upload.phase === 'failed';
   const showProgress =
     upload.phase === 'uploading' && upload.progress != null && Number.isFinite(upload.progress);
-  const progressPercent = showProgress ? Math.round(upload.progress! * 100) : null;
+  const progressFraction = showProgress ? Math.min(1, Math.max(0, upload.progress!)) : null;
+  const ringOffset =
+    progressFraction != null ? RING_CIRCUMFERENCE * (1 - progressFraction) : RING_CIRCUMFERENCE * 0.25;
+  const ringSpin = busy && progressFraction == null;
+
+  const centerAction = failed ? onRetry : busy ? onCancel : undefined;
+  const centerLabel = failed
+    ? 'Retry upload'
+    : busy
+      ? 'Cancel upload'
+      : upload.phase === 'uploaded'
+        ? 'Uploaded'
+        : upload.phase === 'cancelled'
+          ? 'Upload cancelled'
+          : undefined;
+
+  if (upload.phase === 'uploaded') {
+    return (
+      <div className="absolute inset-0 flex items-center justify-center bg-black/45">
+        <IonIcon icon={ionIcons['checkmark-circle']} size={28} color="#ffffff" aria-hidden />
+      </div>
+    );
+  }
+
+  if (upload.phase === 'cancelled') {
+    return (
+      <div className="absolute inset-0 flex items-center justify-center bg-black/45 px-2">
+        <span className="text-center text-xs font-medium text-white">Cancelled</span>
+      </div>
+    );
+  }
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/45 px-1">
-      {upload.phase === 'failed' ? (
-        <div className="flex flex-col items-center gap-1">
-          <IonIcon icon={ionIcons['alert-circle']} size={22} color="#ffffff" />
-          {label ? <span className="text-center text-xs font-semibold text-white">{label}</span> : null}
-          {upload.errorMessage ? (
-            <span className="line-clamp-2 text-center text-xs text-white/90">{upload.errorMessage}</span>
-          ) : null}
-          <div className="mt-1 flex flex-row gap-2">
-            {onRetry ? (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink"
-              >
-                Retry
-              </button>
-            ) : null}
-            {canRemove && onRemove ? (
-              <button
-                type="button"
-                onClick={onRemove}
-                className="rounded-full border border-white px-2.5 py-1 text-xs font-semibold text-white"
-              >
-                Remove
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : upload.phase === 'uploaded' ? (
-        <IonIcon icon={ionIcons['checkmark-circle']} size={28} color="#ffffff" />
-      ) : upload.phase === 'cancelled' ? (
-        <span className="text-center text-xs font-medium text-white">{label}</span>
-      ) : (
-        <div className="flex w-full flex-col items-center gap-1 px-2">
-          <span
-            className="h-6 w-6 animate-spin rounded-full border-2 border-white/40 border-t-white"
-            aria-hidden
+    <div className="absolute inset-0 flex items-center justify-center bg-black/45">
+      <div className="relative flex items-center justify-center" style={{ width: RING_SIZE, height: RING_SIZE }}>
+        <svg
+          width={RING_SIZE}
+          height={RING_SIZE}
+          className={cn('absolute inset-0', ringSpin ? 'animate-spin' : undefined)}
+          aria-hidden
+        >
+          <circle
+            cx={RING_SIZE / 2}
+            cy={RING_SIZE / 2}
+            r={RING_RADIUS}
+            fill="none"
+            stroke="rgba(255,255,255,0.28)"
+            strokeWidth={RING_STROKE}
           />
-          {label ? <span className="text-xs font-medium text-white">{label}</span> : null}
-          {progressPercent != null ? (
-            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/30">
-              <div className="h-full rounded-full bg-white" style={{ width: `${progressPercent}%` }} />
-            </div>
-          ) : null}
-        </div>
-      )}
+          <circle
+            cx={RING_SIZE / 2}
+            cy={RING_SIZE / 2}
+            r={RING_RADIUS}
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth={RING_STROKE}
+            strokeLinecap="round"
+            strokeDasharray={RING_CIRCUMFERENCE}
+            strokeDashoffset={ringOffset}
+            transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
+          />
+        </svg>
+        {centerAction ? (
+          <button
+            type="button"
+            aria-label={centerLabel}
+            onClick={(event) => {
+              event.stopPropagation();
+              centerAction();
+            }}
+            className="relative flex h-8 w-8 items-center justify-center rounded-full bg-black/55 active:opacity-90"
+          >
+            <IonIcon
+              icon={failed ? ionIcons['arrow-redo-outline'] : ionIcons.close}
+              size={failed ? 18 : 20}
+              color="#ffffff"
+            />
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -105,13 +186,15 @@ function PendingAttachmentTile({
   uploadLocked: boolean;
 }) {
   const colors = useColors();
-  const { prepared, attachment, kindHint, source } = item;
+  const { prepared, attachment, kindHint } = item;
   const displayName = prepared.fileName || attachment.name || 'File';
   const sizeLabel = formatFileSizeBytes(prepared.fileSize);
   const failed = upload?.phase === 'failed';
   const busy =
     upload?.phase === 'preparing' || upload?.phase === 'uploading' || upload?.phase === 'retrying';
   const canRemove = !uploadLocked || failed || upload?.phase === 'cancelled';
+  const isVideo = kindHint === 'video' || prepared.attachmentType === 'video';
+  const mediaLabel = isVideo ? 'Video attachment preview' : 'Photo attachment preview';
 
   return (
     <div className="relative mr-2 w-28 shrink-0">
@@ -129,14 +212,14 @@ function PendingAttachmentTile({
           </div>
         ) : (
           <div className="relative" style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }}>
-            <img
-              src={prepared.localUri}
-              alt={source === 'video' ? 'Video attachment preview' : 'Photo attachment preview'}
-              className="h-full w-full object-cover"
+            <ConversationComposerMediaPreview
+              uri={prepared.localUri}
+              isVideo={isVideo}
+              label={mediaLabel}
               width={PREVIEW_WIDTH}
               height={PREVIEW_HEIGHT}
             />
-            {source === 'video' && !busy && !failed ? (
+            {isVideo && !busy && !failed ? (
               <span className="absolute bottom-1 left-1 flex flex-row items-center gap-0.5 rounded bg-black/55 px-1.5 py-0.5">
                 <IonIcon icon={ionIcons.videocam} size={12} color="#ffffff" />
                 {attachment.durationMs != null ? (
@@ -149,11 +232,10 @@ function PendingAttachmentTile({
         <ConversationAttachmentUploadOverlay
           upload={upload}
           onRetry={failed ? onRetry : undefined}
-          onRemove={failed ? onRemove : undefined}
-          canRemove={canRemove}
+          onCancel={busy ? onRemove : undefined}
         />
       </div>
-      {canRemove && !failed ? (
+      {canRemove && !failed && !busy ? (
         <button
           type="button"
           aria-label="Remove attachment"

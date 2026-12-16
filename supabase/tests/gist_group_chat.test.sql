@@ -101,6 +101,18 @@ select lives_ok(
   'author can send'
 );
 
+select lives_ok(
+  format(
+    $sql$select * from public.begin_request_message_with_attachments(
+      %L::uuid,
+      '',
+      '[{"file_name":"notes.pdf","mime_type":"application/pdf","file_size":1024,"attachment_type":"file"}]'::jsonb
+    )$sql$,
+    :'gist_conv_id'
+  ),
+  'gist chat reserves file attachment slots'
+);
+
 select public.send_request_message(
   public.gist_group_conversation_for_gist(:'gist_id'::uuid, 'f1111111-1111-1111-1111-111111111111'::uuid),
   'Welcome again'

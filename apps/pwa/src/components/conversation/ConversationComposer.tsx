@@ -23,9 +23,41 @@ import {
   type ConversationPickedAttachment,
 } from '@/features/requests/conversation-media';
 import { cn } from '@/lib/cn';
+import type { RequestMessage } from '@/features/requests/conversation-message-model';
 import { toast } from 'sonner';
 
 const MAX_LENGTH = 2000;
+
+export function composerPendingFromOutgoingMessage(message: RequestMessage): ComposerPendingAttachment[] {
+  return message.attachments.map((attachment) => {
+    const localUri = attachment.localPreviewUri;
+    if (!localUri) {
+      throw new Error('Could not retry this attachment.');
+    }
+
+    const kindHint = attachment.attachmentType;
+    const source = kindHint === 'file' ? 'file' : kindHint === 'video' ? 'video' : 'photo';
+
+    return {
+      id: attachment.id,
+      attachment: {
+        uri: localUri,
+        mimeType: attachment.mimeType,
+        name: attachment.fileName ?? 'attachment',
+        fileSize: attachment.fileSize ?? 0,
+      },
+      kindHint,
+      source,
+      prepared: {
+        fileName: attachment.fileName ?? 'attachment',
+        mimeType: attachment.mimeType,
+        fileSize: attachment.fileSize ?? 0,
+        attachmentType: attachment.attachmentType,
+        localUri,
+      },
+    };
+  });
+}
 
 export type ComposerPendingAttachment = {
   id: string;

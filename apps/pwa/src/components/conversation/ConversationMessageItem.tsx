@@ -65,6 +65,8 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   gistReactionChips,
   onGistReactionChipPress,
   blockedSenderMessage = false,
+  onRetryOutgoing,
+  onCancelOutgoing,
 }: {
   message: RequestMessage;
   isOutgoing: boolean;
@@ -79,6 +81,8 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   onGistReactionChipPress?: (emoji: string) => void;
   /** Gist group: replaced body when sender was removed by the owner. */
   blockedSenderMessage?: boolean;
+  onRetryOutgoing?: () => void;
+  onCancelOutgoing?: () => void;
 }) {
   const senderDisplayName =
     message.senderDisplayName ?? senderDisplayNameByUserId?.get(message.senderId) ?? null;
@@ -208,6 +212,8 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
           isLastInSenderCluster={isLastInSenderCluster}
           gistReactionChips={gistReactionChips}
           onGistReactionChipPress={onGistReactionChipPress}
+          onRetry={isOutgoing ? onRetryOutgoing : undefined}
+          onCancel={isOutgoing ? onCancelOutgoing : undefined}
         />,
       );
     }

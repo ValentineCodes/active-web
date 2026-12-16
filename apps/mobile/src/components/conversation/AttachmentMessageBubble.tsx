@@ -141,8 +141,14 @@ const ImageGalleryStack = memo(function ImageGalleryStack({
           <ConversationAttachmentUploadOverlay
             upload={upload}
             onRetry={upload?.phase === 'failed' ? onRetry : undefined}
-            onRemove={upload?.phase === 'failed' ? onDelete : undefined}
-            canRemove={upload?.phase === 'failed'}
+            onCancel={
+              upload &&
+              (upload.phase === 'preparing' ||
+                upload.phase === 'uploading' ||
+                upload.phase === 'retrying')
+                ? onDelete
+                : undefined
+            }
           />
         ) : null}
       </Pressable>
@@ -237,8 +243,14 @@ const AttachmentTile = memo(function AttachmentTile({
             <ConversationAttachmentUploadOverlay
               upload={upload}
               onRetry={upload?.phase === 'failed' ? onRetry : undefined}
-              onRemove={upload?.phase === 'failed' ? onDelete : undefined}
-              canRemove={upload?.phase === 'failed'}
+              onCancel={
+                upload &&
+                (upload.phase === 'preparing' ||
+                  upload.phase === 'uploading' ||
+                  upload.phase === 'retrying')
+                  ? onDelete
+                  : undefined
+              }
             />
           ) : null}
         </View>
@@ -268,8 +280,14 @@ const AttachmentTile = memo(function AttachmentTile({
           <ConversationAttachmentUploadOverlay
             upload={upload}
             onRetry={upload?.phase === 'failed' ? onRetry : undefined}
-            onRemove={upload?.phase === 'failed' ? onDelete : undefined}
-            canRemove={upload?.phase === 'failed'}
+            onCancel={
+              upload &&
+              (upload.phase === 'preparing' ||
+                upload.phase === 'uploading' ||
+                upload.phase === 'retrying')
+                ? onDelete
+                : undefined
+            }
           />
         ) : null}
       </View>

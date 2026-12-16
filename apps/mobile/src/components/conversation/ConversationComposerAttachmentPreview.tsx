@@ -1,17 +1,34 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { ComposerPendingAttachment } from '@/components/conversation/ConversationComposer';
-import {
-  type ConversationAttachmentUploadState,
-  uploadPhaseLabel,
-} from '@/features/requests/conversation-attachment-upload-state';
+import { type ConversationAttachmentUploadState } from '@/features/requests/conversation-attachment-upload-state';
 import { formatFileSizeBytes } from '@/lib/format';
 import { useColors } from '@/theme';
 
 const PREVIEW_WIDTH = 112;
 const PREVIEW_HEIGHT = 80;
+
+const OVERLAY_CONTROL_SIZE = 48;
+
+function ComposerVideoPreview({ uri, width, height }: { uri: string; width: number; height: number }) {
+  const player = useVideoPlayer(uri, (instance) => {
+    instance.muted = true;
+    instance.loop = false;
+  });
+
+  return (
+    <VideoView
+      player={player}
+      contentFit="cover"
+      nativeControls={false}
+      accessibilityLabel="Video attachment preview"
+      style={{ width, height, backgroundColor: '#000' }}
+    />
+  );
+}
 
 function formatDuration(durationMs: number): string {
   const totalSeconds = Math.floor(durationMs / 1000);
@@ -23,73 +40,56 @@ function formatDuration(durationMs: number): string {
 export function ConversationAttachmentUploadOverlay({
   upload,
   onRetry,
-  onRemove,
-  canRemove,
+  onCancel,
 }: {
   upload?: ConversationAttachmentUploadState;
   onRetry?: () => void;
-  onRemove?: () => void;
-  canRemove: boolean;
+  onCancel?: () => void;
 }) {
   if (!upload || upload.phase === 'idle') return null;
 
-  const label = uploadPhaseLabel(upload.phase);
-  const showProgress =
-    upload.phase === 'uploading' && upload.progress != null && Number.isFinite(upload.progress);
-  const progressPercent = showProgress ? Math.round(upload.progress! * 100) : null;
+  const busy =
+    upload.phase === 'preparing' || upload.phase === 'uploading' || upload.phase === 'retrying';
+  const failed = upload.phase === 'failed';
+  const centerAction = failed ? onRetry : busy ? onCancel : undefined;
+  const centerLabel = failed ? 'Retry upload' : busy ? 'Cancel upload' : undefined;
+
+  if (upload.phase === 'uploaded') {
+    return (
+      <View className="absolute inset-0 items-center justify-center bg-black/45">
+        <Ionicons name="checkmark-circle" size={28} color="#fff" />
+      </View>
+    );
+  }
+
+  if (upload.phase === 'cancelled') {
+    return (
+      <View className="absolute inset-0 items-center justify-center bg-black/45 px-2">
+        <Text className="text-center text-xs font-medium text-white">Cancelled</Text>
+      </View>
+    );
+  }
 
   return (
-    <View className="absolute inset-0 items-center justify-center bg-black/45 px-1">
-      {upload.phase === 'failed' ? (
-        <View className="items-center gap-1">
-          <Ionicons name="alert-circle" size={22} color="#fff" />
-          <Text className="text-center text-xs font-semibold text-white">{label}</Text>
-          {upload.errorMessage ? (
-            <Text className="text-center text-xs text-white/90" numberOfLines={2}>
-              {upload.errorMessage}
-            </Text>
-          ) : null}
-          <View className="mt-1 flex-row gap-2">
-            {onRetry ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Retry upload"
-                onPress={onRetry}
-                className="rounded-full bg-white px-2.5 py-1"
-              >
-                <Text className="text-xs font-semibold text-ink">Retry</Text>
-              </Pressable>
-            ) : null}
-            {canRemove && onRemove ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Remove attachment"
-                onPress={onRemove}
-                className="rounded-full border border-white px-2.5 py-1"
-              >
-                <Text className="text-xs font-semibold text-white">Remove</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-      ) : upload.phase === 'uploaded' ? (
-        <Ionicons name="checkmark-circle" size={28} color="#fff" />
-      ) : upload.phase === 'cancelled' ? (
-        <Text className="text-center text-xs font-medium text-white">{label}</Text>
-      ) : (
-        <View className="w-full items-center gap-1 px-2">
-          <ActivityIndicator color="#fff" />
-          {label ? <Text className="text-xs font-medium text-white">{label}</Text> : null}
-          {progressPercent != null ? (
-            <View className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/30">
-              <View
-                className="h-full rounded-full bg-white"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </View>
-          ) : null}
-        </View>
-      )}
+    <View className="absolute inset-0 items-center justify-center bg-black/45">
+      <View
+        className="items-center justify-center rounded-full border-[3px] border-white/30"
+        style={{ width: OVERLAY_CONTROL_SIZE, height: OVERLAY_CONTROL_SIZE }}
+      >
+        {busy ? (
+          <ActivityIndicator color="#fff" style={{ position: 'absolute' }} />
+        ) : null}
+        {centerAction ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={centerLabel}
+            onPress={centerAction}
+            className="h-8 w-8 items-center justify-center rounded-full bg-black/55"
+          >
+            <Ionicons name={failed ? 'refresh' : 'close'} size={failed ? 18 : 20} color="#fff" />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -108,13 +108,14 @@ function PendingAttachmentTile({
   uploadLocked: boolean;
 }) {
   const colors = useColors();
-  const { prepared, attachment, kindHint, source } = item;
+  const { prepared, attachment, kindHint } = item;
   const displayName = prepared.fileName || attachment.name || 'File';
   const sizeLabel = formatFileSizeBytes(prepared.fileSize);
   const failed = upload?.phase === 'failed';
   const busy =
     upload?.phase === 'preparing' || upload?.phase === 'uploading' || upload?.phase === 'retrying';
   const canRemove = !uploadLocked || failed || upload?.phase === 'cancelled';
+  const isVideo = kindHint === 'video' || prepared.attachmentType === 'video';
 
   return (
     <View className="relative mr-2 w-28">
@@ -137,15 +138,21 @@ function PendingAttachmentTile({
           </View>
         ) : (
           <View style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }}>
-            <Image
-              source={{ uri: prepared.localUri }}
-              style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }}
-              contentFit="cover"
-              accessibilityLabel={
-                source === 'video' ? 'Video attachment preview' : 'Photo attachment preview'
-              }
-            />
-            {source === 'video' && !busy && !failed ? (
+            {isVideo ? (
+              <ComposerVideoPreview
+                uri={prepared.localUri}
+                width={PREVIEW_WIDTH}
+                height={PREVIEW_HEIGHT}
+              />
+            ) : (
+              <Image
+                source={{ uri: prepared.localUri }}
+                style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }}
+                contentFit="cover"
+                accessibilityLabel="Photo attachment preview"
+              />
+            )}
+            {isVideo && !busy && !failed ? (
               <View className="absolute bottom-1 left-1 flex-row items-center gap-0.5 rounded bg-black/55 px-1.5 py-0.5">
                 <Ionicons name="videocam" size={12} color="#fff" />
                 {attachment.durationMs != null ? (
@@ -160,11 +167,10 @@ function PendingAttachmentTile({
         <ConversationAttachmentUploadOverlay
           upload={upload}
           onRetry={failed ? onRetry : undefined}
-          onRemove={failed ? onRemove : undefined}
-          canRemove={canRemove}
+          onCancel={busy ? onRemove : undefined}
         />
       </View>
-      {canRemove && !failed ? (
+      {canRemove && !failed && !busy ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Remove attachment"
