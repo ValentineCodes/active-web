@@ -468,15 +468,7 @@ export function RespondPage() {
   const workerDiscussConversationId =
     existingResponse && preHandshakeConversation.data ? preHandshakeConversation.data : null;
 
-  const showRespondFab =
-    participationVisible &&
-    !declinedParticipation &&
-    !existingResponse &&
-    hasSession &&
-    respondAllowed;
-
-  const scrollBottomPadding =
-    workerDiscussConversationId || showRespondFab ? 'pb-32' : 'pb-12';
+  const scrollBottomPadding = workerDiscussConversationId ? 'pb-32' : 'pb-12';
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col bg-canvas">
@@ -563,12 +555,11 @@ export function RespondPage() {
               onClick={() => contextualAuth.requestAuth({ type: 'respond', requestId: id })}
             />
           ) : null}
-        </div>
-      </div>
-
-      {showRespondFab ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="pointer-events-auto w-full max-w-lg shadow-card">
+          {participationVisible &&
+          !declinedParticipation &&
+          !existingResponse &&
+          hasSession &&
+          respondAllowed ? (
             <Button
               label="Respond"
               variant="active"
@@ -576,9 +567,9 @@ export function RespondPage() {
               corner="2xl"
               onClick={tryBeginFlow}
             />
-          </div>
+          ) : null}
         </div>
-      ) : null}
+      </div>
 
       <PersonProfileSheet
         open={requesterProfileOpen}

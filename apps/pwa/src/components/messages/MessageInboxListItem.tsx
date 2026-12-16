@@ -46,7 +46,7 @@ export function MessageInboxListItem({
           <Avatar
             path={row.counterpartyAvatarPath ?? row.thumbnailPath}
             name={row.counterpartyDisplayName ?? row.title}
-            size="md"
+            size="sm"
           />
         )}
       </span>

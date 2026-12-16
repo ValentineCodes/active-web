@@ -40,7 +40,7 @@ describe('messageInboxPreviewLine', () => {
     expect(messageInboxPreviewLine(row, 'viewer-id')).toBe('You: Sent an attachment');
   });
 
-  it('does not prefix read-only when messaging is disabled', () => {
+  it('prefixes group chats with the sender name', () => {
     const row: ConversationInboxItem = {
       ...baseRow,
       messagingEnabled: false,
@@ -50,5 +50,18 @@ describe('messageInboxPreviewLine', () => {
       latestMessageSenderDisplayName: 'Ada',
     };
     expect(messageInboxPreviewLine(row, 'viewer-id')).toBe('Ada: Hello');
+  });
+
+  it('omits sender prefix for direct request and pre-handshake chats', () => {
+    const row: ConversationInboxItem = {
+      ...baseRow,
+      kind: 'request',
+      title: 'Fix my sink',
+      latestMessageBody: 'On my way',
+      latestMessageAt: '2026-01-02T00:00:00.000Z',
+      latestMessageSenderId: 'other-id',
+      latestMessageSenderDisplayName: 'Ada',
+    };
+    expect(messageInboxPreviewLine(row, 'viewer-id')).toBe('On my way');
   });
 });

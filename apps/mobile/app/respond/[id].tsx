@@ -409,9 +409,7 @@ export default function RespondScreen() {
   const workerDiscussConversationId =
     existingResponse && preHandshakeConversation.data ? preHandshakeConversation.data : null;
 
-  const showRespondFab = !declinedParticipation && !existingResponse && respondAllowed;
-  const scrollBottomPadding =
-    workerDiscussConversationId || showRespondFab ? 'pb-32' : 'pb-12';
+  const scrollBottomPadding = workerDiscussConversationId ? 'pb-32' : 'pb-12';
 
   return (
     <Screen className="relative flex-1" edges={['top', 'bottom']}>
@@ -495,16 +493,16 @@ export default function RespondScreen() {
         {respond.isError ? <InlineError error={respond.error} /> : null}
         {withdrawResponse.isError ? <InlineError error={withdrawResponse.error} /> : null}
 
+        {!declinedParticipation && !existingResponse && respondAllowed ? (
+          <Button
+            label="Respond"
+            variant="active"
+            size="lg"
+            corner="2xl"
+            onPress={beginFlow}
+          />
+        ) : null}
       </ScrollView>
-
-      {showRespondFab ? (
-        <View
-          className="absolute bottom-0 left-0 right-0 z-40 px-5 pt-3"
-          style={{ paddingBottom: Math.max(safeInsets.bottom, 16) }}
-        >
-          <Button label="Respond" variant="active" size="lg" corner="2xl" onPress={beginFlow} />
-        </View>
-      ) : null}
 
       <PersonProfileBottomSheet
         key={request.requester_id}

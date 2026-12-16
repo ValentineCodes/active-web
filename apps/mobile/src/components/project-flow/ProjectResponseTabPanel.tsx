@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { ExistingResponseCard } from '@/components/request-flow/ExistingResponseCard';
 import { RequestCallout } from '@/components/request-flow/RequestCallout';
+import { Button } from '@/components/ui/Button';
 import { InlineError } from '@/components/ui/StateView';
 import { MARKET } from '@/config';
 import type { ExistingResponse } from '@/features/requests/responses-api';
@@ -15,6 +16,7 @@ export function ProjectResponseTabPanel({
   respondError,
   withdrawError,
   withdrawLoading,
+  onBeginRespond,
   onEditResponse,
   onCancelResponse,
 }: {
@@ -24,6 +26,7 @@ export function ProjectResponseTabPanel({
   respondError: Error | null;
   withdrawError: Error | null;
   withdrawLoading: boolean;
+  onBeginRespond: () => void;
   onEditResponse: () => void;
   onCancelResponse: () => void;
 }) {
@@ -67,6 +70,15 @@ export function ProjectResponseTabPanel({
       {respondError ? <InlineError error={respondError} /> : null}
       {withdrawError ? <InlineError error={withdrawError} /> : null}
 
+      {!existingResponse && respondAllowed ? (
+        <Button
+          label="Respond"
+          variant="active"
+          size="lg"
+          corner="2xl"
+          onPress={onBeginRespond}
+        />
+      ) : null}
     </View>
   );
 }

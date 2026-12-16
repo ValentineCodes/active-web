@@ -19,6 +19,10 @@ export function messageInboxKindLabel(kind: MessageConversationKind): string {
 
 const INBOX_ATTACHMENT_ONLY_PREVIEW = 'Sent an attachment';
 
+function isGroupInboxConversation(kind: MessageConversationKind): boolean {
+  return kind === 'gist_group' || kind === 'project_group';
+}
+
 function inboxHasLatestMessage(row: ConversationInboxItem): boolean {
   return row.latestMessageAt != null || row.latestMessageSenderId != null;
 }
@@ -51,6 +55,8 @@ export function messageInboxPreviewLine(
   if (!body) {
     return 'No messages yet';
   }
-  const sender = messageInboxSenderLabel(row, viewerUserId);
+  const sender = isGroupInboxConversation(row.kind)
+    ? messageInboxSenderLabel(row, viewerUserId)
+    : null;
   return sender ? `${sender}: ${body}` : body;
 }

@@ -423,15 +423,8 @@ export function ProjectDetailPage() {
   const workerPreHandshakeConversationId = hasSession ? (workerPreHandshakeChat.data ?? null) : null;
   const showWorkerDiscussFab = Boolean(workerPreHandshakeConversationId);
   const showGroupChatFab = Boolean(groupChatConversationId);
-  const showRespondFab =
-    tab === 'response' &&
-    showResponseTab &&
-    !existingResponse &&
-    hasSession &&
-    respondAllowed &&
-    !workerHasActiveWork;
   const scrollBottomPadding =
-    showWorkerDiscussFab || showGroupChatFab || showRespondFab ? 'pb-32' : 'pb-12';
+    showWorkerDiscussFab || showGroupChatFab ? 'pb-32' : 'pb-12';
 
   const canEditProject =
     detail.viewer_is_creator &&
@@ -605,6 +598,7 @@ export function ProjectDetailPage() {
                   respondError={respond.error instanceof Error ? respond.error : null}
                   withdrawError={withdraw.error instanceof Error ? withdraw.error : null}
                   withdrawLoading={withdraw.isPending}
+                  onBeginRespond={beginFlow}
                   onEditResponse={beginFlow}
                   onCancelResponse={confirmWithdraw}
                   onGuestSignInToRespond={!hasSession ? openGuestRespondAuth : undefined}
@@ -662,20 +656,6 @@ export function ProjectDetailPage() {
           projectId={id}
           onClose={() => setInviteOpen(false)}
         />
-      ) : null}
-
-      {showRespondFab ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="pointer-events-auto w-full max-w-lg shadow-card">
-            <Button
-              label="Respond"
-              variant="active"
-              size="lg"
-              corner="2xl"
-              onClick={beginFlow}
-            />
-          </div>
-        </div>
       ) : null}
 
       {workerPreHandshakeConversationId ? (

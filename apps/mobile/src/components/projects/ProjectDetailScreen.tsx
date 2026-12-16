@@ -401,6 +401,7 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
             respondError={respond.error}
             withdrawError={withdraw.error}
             withdrawLoading={withdraw.isPending}
+            onBeginRespond={beginFlow}
             onEditResponse={beginFlow}
             onCancelResponse={confirmWithdraw}
           />
@@ -459,9 +460,6 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   );
 
   const workerPreHandshakeConversationId = workerPreHandshakeChat.data ?? null;
-  const showRespondFab =
-    tab === 'response' && showResponseTab && !existingResponse && respondAllowed;
-
   const canEditProject =
     detail.viewer_is_creator &&
     isProjectEditable({
@@ -528,8 +526,7 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
           contentContainerStyle={{
             gap: 12,
             paddingHorizontal: 20,
-            paddingBottom:
-              workerPreHandshakeConversationId || showRespondFab ? 128 : 48,
+            paddingBottom: workerPreHandshakeConversationId ? 128 : 48,
             flexGrow: listData.length === 0 ? 1 : undefined,
           }}
           keyboardShouldPersistTaps="handled"
@@ -590,15 +587,6 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
           });
         }}
       />
-
-      {showRespondFab ? (
-        <View
-          className="absolute bottom-0 left-0 right-0 z-40 px-5 pt-3"
-          style={{ paddingBottom: Math.max(safeInsets.bottom, 16) }}
-        >
-          <Button label="Respond" variant="active" size="lg" corner="2xl" onPress={beginFlow} />
-        </View>
-      ) : null}
 
       {workerPreHandshakeConversationId ? (
         <ProjectGroupChatFab
