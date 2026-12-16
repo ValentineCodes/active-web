@@ -58,6 +58,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   viewerUserId,
   outgoingUploadStateByAttachmentId,
   isProjectGroupChat,
+  directPrivateChat = false,
   senderDisplayNameByUserId,
   groupChat,
   incomingClusterIdentity,
@@ -73,6 +74,8 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   viewerUserId?: string | null;
   outgoingUploadStateByAttachmentId?: Record<string, ConversationAttachmentUploadState>;
   isProjectGroupChat?: boolean;
+  /** Request / project pre-handshake 1:1 — group row layout without sender name. */
+  directPrivateChat?: boolean;
   senderDisplayNameByUserId?: ReadonlyMap<string, string>;
   groupChat?: GroupChatThreadActions | null;
   incomingClusterIdentity?: GroupChatIncomingClusterIdentity;
@@ -141,10 +144,18 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
         senderAvatarPath={senderAvatarPath}
         isOutgoing={isOutgoing}
         showSenderName={
-          isOutgoing ? true : (incomingClusterIdentity?.showSenderName ?? true)
+          directPrivateChat
+            ? false
+            : isOutgoing
+              ? true
+              : (incomingClusterIdentity?.showSenderName ?? true)
         }
         showSenderAvatar={
-          isOutgoing ? true : (incomingClusterIdentity?.showSenderAvatar ?? true)
+          directPrivateChat
+            ? false
+            : isOutgoing
+              ? true
+              : (incomingClusterIdentity?.showSenderAvatar ?? true)
         }
         onOpenSenderProfile={(senderId) => groupChat.onOpenSenderProfile(senderId, message)}
         onOpenMessageActions={() => groupChat.onOpenMenuMessageId(message.id)}

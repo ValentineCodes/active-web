@@ -104,8 +104,8 @@ export function GroupChatMessageActionsSheet({
       {showQuickReactions && onQuickReact ? (
         <GroupChatQuickReactionRow
           onReact={(emoji) => {
-            onClose();
             onQuickReact(emoji);
+            onClose();
           }}
         />
       ) : null}
@@ -115,8 +115,8 @@ export function GroupChatMessageActionsSheet({
             key={action.label}
             action={action}
             onSelect={() => {
-              onClose();
               action.onPress();
+              onClose();
             }}
           />
         ))}

@@ -2461,7 +2461,9 @@ export type Database = {
           id: string
           message_type: Database["public"]["Enums"]["conversation_message_type"]
           metadata: Json | null
+          quote_snapshot: Json | null
           read_at: string | null
+          reply_to_message_id: string | null
           sender_id: string
           updated_at: string
         }
@@ -2472,7 +2474,9 @@ export type Database = {
           id?: string
           message_type?: Database["public"]["Enums"]["conversation_message_type"]
           metadata?: Json | null
+          quote_snapshot?: Json | null
           read_at?: string | null
+          reply_to_message_id?: string | null
           sender_id: string
           updated_at?: string
         }
@@ -2483,7 +2487,9 @@ export type Database = {
           id?: string
           message_type?: Database["public"]["Enums"]["conversation_message_type"]
           metadata?: Json | null
+          quote_snapshot?: Json | null
           read_at?: string | null
+          reply_to_message_id?: string | null
           sender_id?: string
           updated_at?: string
         }
@@ -3234,7 +3240,9 @@ export type Database = {
           id: string
           message_type: Database["public"]["Enums"]["conversation_message_type"]
           metadata: Json | null
+          quote_snapshot: Json | null
           read_at: string | null
+          reply_to_message_id: string | null
           sender_id: string
           updated_at: string
         }
@@ -3245,7 +3253,9 @@ export type Database = {
           id?: string
           message_type?: Database["public"]["Enums"]["conversation_message_type"]
           metadata?: Json | null
+          quote_snapshot?: Json | null
           read_at?: string | null
+          reply_to_message_id?: string | null
           sender_id: string
           updated_at?: string
         }
@@ -3256,7 +3266,9 @@ export type Database = {
           id?: string
           message_type?: Database["public"]["Enums"]["conversation_message_type"]
           metadata?: Json | null
+          quote_snapshot?: Json | null
           read_at?: string | null
+          reply_to_message_id?: string | null
           sender_id?: string
           updated_at?: string
         }
@@ -8287,6 +8299,7 @@ export type Database = {
         | "project"
         | "gist"
         | "gist_chat_message"
+        | "request_chat_message"
       message_conversation_kind:
         | "request"
         | "project_prehandshake"
@@ -8624,6 +8637,7 @@ export const Constants = {
         "project",
         "gist",
         "gist_chat_message",
+        "request_chat_message",
       ],
       message_conversation_kind: [
         "request",

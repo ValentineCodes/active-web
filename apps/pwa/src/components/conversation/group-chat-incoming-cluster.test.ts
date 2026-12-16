@@ -61,6 +61,38 @@ describe('groupChatIncomingClusterIdentities', () => {
     });
   });
 
+  it('never shows sender names when hideSenderNames is set', () => {
+    const viewer = 'viewer';
+    const alice = 'alice';
+    const rows = [
+      row('a', alice, '2026-01-01T10:00:00.000Z', viewer),
+      row('b', alice, '2026-01-01T10:00:20.000Z', viewer),
+    ];
+
+    const identities = groupChatIncomingClusterIdentities(rows, viewer, {
+      hideSenderNames: true,
+    });
+
+    expect(identities[0]?.showSenderName).toBe(false);
+    expect(identities[1]?.showSenderName).toBe(false);
+  });
+
+  it('never shows sender avatars when hideSenderAvatars is set', () => {
+    const viewer = 'viewer';
+    const alice = 'alice';
+    const rows = [
+      row('a', alice, '2026-01-01T10:00:00.000Z', viewer),
+      row('b', alice, '2026-01-01T10:00:20.000Z', viewer),
+    ];
+
+    const identities = groupChatIncomingClusterIdentities(rows, viewer, {
+      hideSenderAvatars: true,
+    });
+
+    expect(identities[0]?.showSenderAvatar).toBe(false);
+    expect(identities[1]?.showSenderAvatar).toBe(false);
+  });
+
   it('marks only the last row sharp in a three-message outgoing burst', () => {
     const viewer = 'viewer';
     const rows = [

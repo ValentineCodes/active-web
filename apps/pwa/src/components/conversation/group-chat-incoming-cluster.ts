@@ -98,10 +98,13 @@ function applySenderBurstSharpCorners(
 export function groupChatIncomingClusterIdentities(
   rows: RequestMessage[],
   viewerUserId: string | null | undefined,
+  options?: { hideSenderNames?: boolean; hideSenderAvatars?: boolean },
 ): GroupChatIncomingClusterIdentity[] {
+  const hideSenderNames = options?.hideSenderNames === true;
+  const hideSenderAvatars = options?.hideSenderAvatars === true;
   const identities: GroupChatIncomingClusterIdentity[] = rows.map(() => ({
-    showSenderName: true,
-    showSenderAvatar: true,
+    showSenderName: !hideSenderNames,
+    showSenderAvatar: !hideSenderAvatars,
     isLastInSenderCluster: true,
   }));
 
@@ -128,8 +131,8 @@ export function groupChatIncomingClusterIdentities(
         const isFirst = clusterIndex === index;
         const isLast = clusterIndex === end;
         identities[clusterIndex] = {
-          showSenderName: isFirst,
-          showSenderAvatar: isLast,
+          showSenderName: hideSenderNames ? false : isFirst,
+          showSenderAvatar: hideSenderAvatars ? false : isLast,
           isLastInSenderCluster: isLast,
         };
       }

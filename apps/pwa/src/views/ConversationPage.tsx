@@ -105,6 +105,7 @@ import {
   personProfilePreviewFromProfileRow,
 } from '@/features/profile/person-profile-preview';
 import { isChatProfilePhotoRequiredForConversation } from '@/features/requests/chat-send-eligibility';
+import { conversationMessageCopyText } from '@/features/requests/conversation-message-copy-text';
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard';
 import type { RequestMessage } from '@/features/requests/conversation-message-model';
 import { useQueryClient } from '@tanstack/react-query';
@@ -132,6 +133,7 @@ import { useMarkConversationReadWhenVisible } from '@/features/requests/conversa
 import {
   closeRequestConversation,
   reopenRequestConversation,
+  reportRequestChatMessage,
 } from '@/features/requests/request-conversation-chat-api';
 
 function outgoingMessageUploadFailed(
@@ -198,7 +200,7 @@ export function ConversationPage() {
   const [blockedGroupMemberIds, setBlockedGroupMemberIds] = useState<Set<string>>(
     () => new Set(),
   );
-  const [reportGistMessage, setReportGistMessage] = useState<RequestMessage | null>(null);
+  const [reportChatMessage, setReportChatMessage] = useState<RequestMessage | null>(null);
   const [blockGistMemberMessage, setBlockGistMemberMessage] = useState<RequestMessage | null>(
     null,
   );
@@ -210,6 +212,8 @@ export function ConversationPage() {
   const isProjectChat =
     conversationKind === 'project_prehandshake' || conversationKind === 'project_group';
   const isGroupThread = isGistGroupChat || isProjectGroupChat;
+  const isDirectPrivateChat = isRequestChat || conversationKind === 'project_prehandshake';
+  const usesGroupBubbleLayout = isGroupThread || isDirectPrivateChat;
   const withChatSendGate = useCallback(
     async (send: () => void | Promise<void>) => {
       if (!requiresProfilePhotoToSend) {
@@ -309,8 +313,14 @@ export function ConversationPage() {
   }, [conversationId, isGistGroupChat]);
 
   const incomingClusterIdentities = useMemo(
-    () => (isGroupThread ? groupChatIncomingClusterIdentities(visibleRows, userId) : []),
-    [isGroupThread, visibleRows, userId],
+    () =>
+      usesGroupBubbleLayout
+        ? groupChatIncomingClusterIdentities(visibleRows, userId, {
+            hideSenderNames: isDirectPrivateChat,
+            hideSenderAvatars: isDirectPrivateChat,
+          })
+        : [],
+    [isDirectPrivateChat, usesGroupBubbleLayout, visibleRows, userId],
   );
 
   const senderDisplayNameByUserId = useMemo(() => {
@@ -429,15 +439,16 @@ export function ConversationPage() {
     [replyAuthorLabel],
   );
 
-  const copyMessage = useCallback(async (message: RequestMessage) => {
-    const text = message.body.trim() || gistQuoteExcerpt(message);
-    if (!text) {
+  const copyMessage = useCallback((message: RequestMessage) => {
+    const text = conversationMessageCopyText(message);
+    if (!text.trim()) {
       toast.error('Nothing to copy.');
       return;
     }
-    const copied = await copyTextToClipboard(text);
-    if (copied) toast.success('Copied.');
-    else toast.error('Could not copy.');
+    void copyTextToClipboard(text).then((copied) => {
+      if (copied) toast.success('Copied.');
+      else toast.error('Could not copy.');
+    });
   }, []);
 
   const openSenderProfile = useCallback(
@@ -475,22 +486,24 @@ export function ConversationPage() {
     [conversationId, userId],
   );
 
-  const submitGistMessageReport = useCallback(
+  const submitChatMessageReport = useCallback(
     async (payload: { issueId: string; comment: string }) => {
-      const message = reportGistMessage;
+      const message = reportChatMessage;
       if (!message) return;
+      const reason = marketplaceReportReasonFromIssueId(payload.issueId);
       try {
-        await reportGistGroupChatMessage(
-          message.id,
-          marketplaceReportReasonFromIssueId(payload.issueId),
-          payload.comment,
-        );
+        if (isGistGroupChat) {
+          await reportGistGroupChatMessage(message.id, reason, payload.comment);
+        } else {
+          await reportRequestChatMessage(message.id, reason, payload.comment);
+        }
         toast.success('Report submitted.');
+        setReportChatMessage(null);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'Could not submit report.');
       }
     },
-    [reportGistMessage],
+    [isGistGroupChat, reportChatMessage],
   );
 
   const confirmBlockGistMember = useCallback(async () => {
@@ -700,7 +713,7 @@ export function ConversationPage() {
   }, [conversationId, pinnedMessage, unpinGistMessage, userId, viewerIsGistOwner]);
 
   const groupChatThreadActions = useMemo((): GroupChatThreadActions | null => {
-    if (!isGroupThread) return null;
+    if (!usesGroupBubbleLayout) return null;
     return {
       gistOwnerUserId: isGistGroupChat ? gistOwnerUserId : undefined,
       pinnedMessageId: isGistGroupChat ? conversation.data?.pinnedMessageId : undefined,
@@ -712,12 +725,14 @@ export function ConversationPage() {
       onReply: startReply,
       onCopy: (row) => void copyMessage(row),
       isGistGroupChat,
+      isDirectPrivateChat,
       onLocalDelete: isGistGroupChat ? hideGistMessageForViewer : undefined,
-      onReportMessage: isGistGroupChat
-        ? (message) => {
-            setReportGistMessage(message);
-          }
-        : undefined,
+      onReportMessage:
+        isGistGroupChat || isDirectPrivateChat
+          ? (message) => {
+              setReportChatMessage(message);
+            }
+          : undefined,
       onBlockMember: isGistGroupChat ? requestGistMemberBlockMenu : undefined,
       blockedGistMemberIds: isGistGroupChat ? blockedGroupMemberIds : undefined,
       onPin: isGistGroupChat ? (messageId) => void pinGistMessage(messageId) : undefined,
@@ -729,8 +744,9 @@ export function ConversationPage() {
     copyMessage,
     gistOwnerUserId,
     hideGistMessageForViewer,
+    isDirectPrivateChat,
     isGistGroupChat,
-    isGroupThread,
+    usesGroupBubbleLayout,
     openGroupMenuMessageId,
     openSenderProfile,
     pinGistMessage,
@@ -1073,7 +1089,7 @@ export function ConversationPage() {
             const outgoingUploadStates = outgoingUploadByMessageId[message.id];
             const centeredTimeline =
               isProjectGroupAnnouncementMessage(message) ||
-              (isGroupThread && isSystemMessage(message));
+              (usesGroupBubbleLayout && isSystemMessage(message));
             return (
             <div
               key={message.id}
@@ -1082,7 +1098,7 @@ export function ConversationPage() {
                 'flex w-full flex-col',
                 centeredTimeline
                   ? 'items-center'
-                  : isGroupThread
+                  : usesGroupBubbleLayout
                     ? 'items-stretch'
                     : isOutgoing
                       ? 'items-end'
@@ -1097,12 +1113,13 @@ export function ConversationPage() {
                 isOutgoing={isOutgoing}
                 viewerUserId={userId}
                 outgoingUploadStateByAttachmentId={outgoingUploadByMessageId[message.id]}
-                isProjectGroupChat={isGroupThread}
+                isProjectGroupChat={usesGroupBubbleLayout}
+                directPrivateChat={isDirectPrivateChat}
                 senderDisplayNameByUserId={senderDisplayNameByUserId}
                 onJumpToMessage={(messageId) => void jumpToMessage(messageId)}
                 groupChat={groupChatThreadActions}
                 incomingClusterIdentity={
-                  isGroupThread ? incomingClusterIdentities[index] : undefined
+                  usesGroupBubbleLayout ? incomingClusterIdentities[index] : undefined
                 }
                 gistReactionChips={
                   isGistGroupChat && !blockedSenderMessage
@@ -1191,8 +1208,8 @@ export function ConversationPage() {
                 sharingLocation={sharingLocation}
                 disabled={!messagingEnabled}
                 disabledHint="Messaging is read-only for this conversation."
-                replyTarget={isGistGroupChat ? replyTarget : null}
-                onClearReply={isGistGroupChat ? () => setReplyTarget(null) : undefined}
+                replyTarget={groupChatThreadActions ? replyTarget : null}
+                onClearReply={groupChatThreadActions ? () => setReplyTarget(null) : undefined}
                 profilePhotoRequired={requiresProfilePhotoToSend}
               />
             </>
@@ -1209,10 +1226,10 @@ export function ConversationPage() {
       />
 
       <ReportIssueModal
-        open={reportGistMessage !== null}
+        open={reportChatMessage !== null}
         issues={GROUP_CHAT_MESSAGE_REPORT_ISSUES}
-        onClose={() => setReportGistMessage(null)}
-        onSubmit={(payload) => void submitGistMessageReport(payload)}
+        onClose={() => setReportChatMessage(null)}
+        onSubmit={(payload) => void submitChatMessageReport(payload)}
       />
 
       <GroupChatBlockMemberSheet

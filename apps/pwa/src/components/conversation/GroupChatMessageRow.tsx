@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { groupChatSenderNameColor } from '@/components/conversation/group-chat-sender-name-color';
 import { useGroupChatMessageLongPress } from '@/components/conversation/use-group-chat-message-long-press';
 import { Avatar } from '@/components/ui/Avatar';
+import { cn } from '@/lib/cn';
 
 /** Incoming group cluster avatar column (matches Avatar `xxs` = 30px). */
 const INCOMING_CLUSTER_AVATAR_PX = 30;
@@ -65,13 +66,12 @@ export function GroupChatMessageRow({
   }
 
   return (
-    <div className="flex w-full max-w-full items-stretch gap-2">
-      <div
-        className="flex shrink-0 flex-col justify-end"
-        style={{ width: INCOMING_CLUSTER_AVATAR_PX }}
-        aria-hidden={!showSenderAvatar}
-      >
-        {showSenderAvatar ? (
+    <div className={cn('flex w-full max-w-full items-stretch', showSenderAvatar && 'gap-2')}>
+      {showSenderAvatar ? (
+        <div
+          className="flex shrink-0 flex-col justify-end"
+          style={{ width: INCOMING_CLUSTER_AVATAR_PX }}
+        >
           <button
             type="button"
             onClick={openProfile}
@@ -80,9 +80,14 @@ export function GroupChatMessageRow({
           >
             <Avatar path={senderAvatarPath} name={senderDisplayName ?? label} size="xxs" />
           </button>
-        ) : null}
-      </div>
-      <div className="flex min-w-0 max-w-[calc(100%-30px-0.5rem)] flex-col items-start gap-0.5">
+        </div>
+      ) : null}
+      <div
+        className={cn(
+          'flex min-w-0 flex-col items-start gap-0.5',
+          showSenderAvatar ? 'max-w-[calc(100%-30px-0.5rem)]' : 'max-w-full',
+        )}
+      >
         {showSenderName ? (
           <button
             type="button"

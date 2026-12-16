@@ -14,6 +14,7 @@ export type GroupChatThreadActions = {
   onReportMessage?: (message: RequestMessage) => void;
   onBlockMember?: (message: RequestMessage) => void;
   isGistGroupChat?: boolean;
+  isDirectPrivateChat?: boolean;
   blockedGistMemberIds?: ReadonlySet<string>;
 };
 
@@ -32,6 +33,7 @@ export function groupChatMessageMenuActions(
     actions.pinnedMessageId != null && message.id === actions.pinnedMessageId;
 
   const gistGroup = Boolean(actions.isGistGroupChat);
+  const directPrivateChat = Boolean(actions.isDirectPrivateChat);
   const senderIsBlocked =
     gistGroup &&
     message.senderId != null &&
@@ -48,7 +50,8 @@ export function groupChatMessageMenuActions(
     canPin: isOwner && Boolean(actions.onPin) && Boolean(actions.onUnpin),
     isPinned,
     canLocalDelete: gistGroup && Boolean(actions.onLocalDelete),
-    canReport: gistGroup && Boolean(actions.onReportMessage) && !isOwn,
+    canReport:
+      (gistGroup || directPrivateChat) && Boolean(actions.onReportMessage) && !isOwn,
     canBlockMember,
     blockMemberIsUnblock: canBlockMember && senderIsBlocked,
     onReply: () => actions.onReply(message),

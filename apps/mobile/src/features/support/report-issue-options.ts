@@ -22,6 +22,13 @@ export const APP_REPORT_ISSUES: ReportIssueOption[] = [
 ];
 
 /** Browse / feed listing reports — ids match `marketplace_content_report_reason`. */
+export const GROUP_CHAT_MESSAGE_REPORT_ISSUES: ReportIssueOption[] = [
+  { id: 'spam', label: 'Spam' },
+  { id: 'harassment', label: 'Harassment' },
+  { id: 'inappropriate', label: 'Inappropriate content' },
+  { id: SOMETHING_ELSE_ISSUE_ID, label: 'Other' },
+];
+
 export const MARKETPLACE_CONTENT_REPORT_ISSUES: ReportIssueOption[] = [
   { id: 'spam', label: 'Spam or scam' },
   { id: 'misleading', label: 'Misleading listing' },

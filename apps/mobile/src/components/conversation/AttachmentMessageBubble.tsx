@@ -15,6 +15,11 @@ import type {
 } from '@/features/requests/conversation-message-model';
 import type { ConversationAttachmentUploadState } from '@/features/requests/conversation-attachment-upload-state';
 import { useConversationAttachmentUrl } from '@/features/requests/conversation-attachment-url';
+import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleTimestamp';
+import {
+  CONVERSATION_BUBBLE_X,
+  messageBubbleShellClassName,
+} from '@/components/conversation/conversation-bubble-layout';
 import { formatFileSizeBytes } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { showAppToast } from '@/lib/toast';
@@ -431,12 +436,18 @@ export function AttachmentMessageBubble({
   message,
   isOutgoing,
   uploadStateByAttachmentId,
+  createdAt = null,
+  isGroupChat = false,
+  isLastInSenderCluster = true,
   onRetry,
   onDelete,
 }: {
   message: RequestMessage;
   isOutgoing: boolean;
   uploadStateByAttachmentId?: Record<string, ConversationAttachmentUploadState>;
+  createdAt?: string | null;
+  isGroupChat?: boolean;
+  isLastInSenderCluster?: boolean;
   onRetry?: () => void;
   onDelete?: () => void;
 }) {
@@ -446,16 +457,11 @@ export function AttachmentMessageBubble({
   const body = message.body.trim();
   const hasBody = body.length > 0;
 
+  const shell = messageBubbleShellClassName({ isOutgoing, isGroupChat, isLastInSenderCluster });
+
   return (
-    <View className={cn('max-w-[85%]', isOutgoing ? 'self-end' : 'self-start')}>
-      <View
-        className={cn(
-          'overflow-hidden rounded-2xl',
-          isOutgoing
-            ? 'rounded-br-md bg-active'
-            : 'rounded-bl-md border border-hairline bg-elevated',
-        )}
-      >
+    <View className={cn('w-fit max-w-full', !isGroupChat && 'max-w-[85%]', isOutgoing && !isGroupChat && 'self-end')}>
+      <View className={cn('overflow-hidden', shell)}>
         <View className="gap-0.5">
           {useImageGallery ? (
             <ImageGalleryStack
@@ -488,13 +494,18 @@ export function AttachmentMessageBubble({
           ))}
         </View>
         {hasBody ? (
-          <View className="px-4 py-2.5">
+          <View className={cn(CONVERSATION_BUBBLE_X, 'pb-2 pt-2')}>
             <Text
               selectable
               className={cn('text-base leading-6', isOutgoing ? 'text-on-brand' : 'text-ink')}
             >
               {body}
             </Text>
+          </View>
+        ) : null}
+        {createdAt ? (
+          <View className={cn(CONVERSATION_BUBBLE_X, 'pb-2', !hasBody && 'pt-1')}>
+            <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} />
           </View>
         ) : null}
       </View>

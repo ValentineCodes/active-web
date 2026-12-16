@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, FlatList, Platform, Text, View } from 'react-native';
+import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { Redirect, router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -7,7 +8,13 @@ import {
   ConversationComposer,
   composerPendingFromOutgoingMessage,
   type ComposerPendingAttachment,
+  type ComposerReplyTarget,
 } from '@/components/conversation/ConversationComposer';
+import { GroupChatMessageActionsSheet } from '@/components/conversation/GroupChatMessageActionsSheet';
+import { groupChatIncomingClusterIdentities } from '@/components/conversation/group-chat-incoming-cluster';
+import type { GroupChatThreadActions } from '@/components/conversation/group-chat-thread-actions';
+import { PersonProfileBottomSheet } from '@/components/PersonProfileBottomSheet';
+import { ReportIssueModal } from '@/components/ReportIssueModal';
 import { ConversationHeader } from '@/components/conversation/ConversationHeader';
 import { ProjectChatHeaderMenu } from '@/components/conversation/ProjectChatHeaderMenu';
 import { RequestChatHeaderMenu } from '@/components/conversation/RequestChatHeaderMenu';
@@ -51,7 +58,14 @@ import { useEngagement } from '@/features/requests/requester-api';
 import {
   closeRequestConversation,
   reopenRequestConversation,
+  reportRequestChatMessage,
 } from '@/features/requests/request-conversation-chat-api';
+import { conversationMessageCopyText } from '@/features/requests/conversation-message-copy-text';
+import * as Clipboard from 'expo-clipboard';
+import { conversationQuoteExcerpt } from '@/features/requests/conversation-quote-excerpt';
+import { profileQueryOptions } from '@/features/profile/api';
+import { marketplaceReportReasonFromIssueId } from '@/features/social/map-marketplace-report-reason';
+import { GROUP_CHAT_MESSAGE_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { REQUEST_CHAT_CLOSED_MESSAGE } from '@/lib/conversation-messages';
 import { useChatSendGate } from '@/features/profile/use-chat-send-gate';
 import { queryKeys } from '@/lib/query/keys';
@@ -121,6 +135,25 @@ export default function ConversationScreen() {
   const [outgoingUploadByMessageId, setOutgoingUploadByMessageId] = useState<
     Record<string, Record<string, ConversationAttachmentUploadState>>
   >({});
+  const [replyTarget, setReplyTarget] = useState<ComposerReplyTarget | null>(null);
+  const [openMenuMessageId, setOpenMenuMessageId] = useState<string | null>(null);
+  const [reportChatMessage, setReportChatMessage] = useState<RequestMessage | null>(null);
+  const profileSheetRef = useRef<BottomSheetModal>(null);
+  const [profileSheetUserId, setProfileSheetUserId] = useState<string | null>(null);
+  const [profileSheetHint, setProfileSheetHint] = useState<{
+    displayName: string | null;
+    avatarPath: string | null;
+    identityVerified: boolean;
+  } | null>(null);
+  const [profileSheetLoaded, setProfileSheetLoaded] = useState<{
+    displayName: string | null;
+    avatarPath: string | null;
+    bio: string | null;
+    ratingAverage: number | null;
+    ratingCount: number | null;
+    completionPercent: number | null;
+    identityVerified: boolean;
+  } | null>(null);
 
   const clearOutgoingUploadState = useCallback((messageId: string) => {
     setOutgoingUploadByMessageId((current) => {
@@ -273,7 +306,12 @@ export default function ConversationScreen() {
 
     try {
       if (pending.length === 0) {
-        await sendMessage.mutateAsync({ body, pendingId });
+        await sendMessage.mutateAsync({
+          body,
+          pendingId,
+          replyToMessageId: replyTarget?.messageId ?? null,
+        });
+        setReplyTarget(null);
       } else {
         scrollToLatest();
         await sendOutgoingAttachments(pendingId, body, pending, false);
@@ -406,9 +444,142 @@ export default function ConversationScreen() {
   const composerSending = sendMessage.isPending;
   const messages = messagesQuery.messages;
 
+  const conversationKind = conversation.data?.conversationKind;
+  const isRequestChat = conversationKind === 'request';
+  const isDirectPrivateChat =
+    isRequestChat || conversationKind === 'project_prehandshake';
+  const usesGroupBubbleLayout = isDirectPrivateChat;
+
+  const incomingClusterIdentities = useMemo(
+    () =>
+      usesGroupBubbleLayout
+        ? groupChatIncomingClusterIdentities(messages, userId, {
+            hideSenderNames: isDirectPrivateChat,
+            hideSenderAvatars: isDirectPrivateChat,
+          })
+        : [],
+    [isDirectPrivateChat, messages, userId, usesGroupBubbleLayout],
+  );
+
+  const replyAuthorLabel = useCallback(
+    (message: RequestMessage) => {
+      if (userId && message.senderId === userId) return 'You';
+      const name = message.senderDisplayName?.trim() ?? null;
+      return name ?? conversation.data?.counterpartyDisplayName?.trim() ?? 'Member';
+    },
+    [conversation.data?.counterpartyDisplayName, userId],
+  );
+
+  const startReply = useCallback(
+    (message: RequestMessage) => {
+      setReplyTarget({
+        messageId: message.id,
+        authorLabel: replyAuthorLabel(message),
+        excerpt: conversationQuoteExcerpt(message).slice(0, 120),
+      });
+    },
+    [replyAuthorLabel],
+  );
+
+  const copyMessage = useCallback((message: RequestMessage) => {
+    const text = conversationMessageCopyText(message);
+    if (!text.trim()) {
+      showAppToast('Nothing to copy.', 'warning');
+      return;
+    }
+    void Clipboard.setStringAsync(text)
+      .then(() => showAppToast('Copied.', 'success'))
+      .catch(() => showAppToast('Could not copy.', 'danger'));
+  }, []);
+
+  const openSenderProfile = useCallback(
+    (senderId: string, hint?: RequestMessage) => {
+      if (!senderId || senderId === userId) return;
+      const thread = conversation.data;
+      const displayName =
+        hint?.senderDisplayName?.trim() ??
+        (senderId === thread?.counterpartyId ? thread.counterpartyDisplayName : null);
+      const avatarPath =
+        hint?.senderAvatarPath ??
+        (senderId === thread?.counterpartyId ? thread.counterpartyAvatarPath : null);
+      const identityVerified =
+        senderId === thread?.counterpartyId ? thread.counterpartyIdentityVerified : false;
+
+      setProfileSheetUserId(senderId);
+      setProfileSheetHint({ displayName, avatarPath, identityVerified });
+      setProfileSheetLoaded(null);
+      profileSheetRef.current?.present();
+
+      void (async () => {
+        try {
+          const row = await queryClient.fetchQuery(profileQueryOptions(senderId));
+          setProfileSheetLoaded({
+            displayName: row.display_name,
+            avatarPath: row.avatar_path,
+            bio: row.bio,
+            ratingAverage: row.rating_average,
+            ratingCount: row.rating_count,
+            completionPercent: null,
+            identityVerified: profileSheetHint?.identityVerified ?? false,
+          });
+        } catch {
+          // Keep header hint from the message.
+        }
+      })();
+    },
+    [conversation.data, queryClient, userId],
+  );
+
+  const groupChatThreadActions = useMemo((): GroupChatThreadActions | null => {
+    if (!usesGroupBubbleLayout) return null;
+    return {
+      openMenuMessageId: openMenuMessageId,
+      onOpenMenuMessageId: setOpenMenuMessageId,
+      onOpenSenderProfile: (senderId, hint) => openSenderProfile(senderId, hint),
+      onReply: startReply,
+      onCopy: (row) => void copyMessage(row),
+      isDirectPrivateChat,
+      onReportMessage: (message) => setReportChatMessage(message),
+    };
+  }, [
+    copyMessage,
+    isDirectPrivateChat,
+    openMenuMessageId,
+    openSenderProfile,
+    startReply,
+    usesGroupBubbleLayout,
+  ]);
+
+  const menuMessage = useMemo(() => {
+    if (!openMenuMessageId) return null;
+    return messages.find((row) => row.id === openMenuMessageId) ?? null;
+  }, [messages, openMenuMessageId]);
+
+  const submitChatMessageReport = useCallback(
+    async (payload: { issueId: string; comment: string }) => {
+      const message = reportChatMessage;
+      if (!message) return;
+      try {
+        await reportRequestChatMessage(
+          message.id,
+          marketplaceReportReasonFromIssueId(payload.issueId),
+          payload.comment,
+        );
+        showAppToast('Report submitted.', 'success');
+        setReportChatMessage(null);
+      } catch (error) {
+        showAppToast(
+          error instanceof Error ? error.message : 'Could not submit report.',
+          'danger',
+        );
+      }
+    },
+    [reportChatMessage],
+  );
+
   const renderMessage = useCallback(
     ({ item, index }: { item: RequestMessage; index: number }) => (
-      <View className="gap-3">
+      <View className="gap-2">
         {shouldShowChatDaySeparator(messages, index) ? (
           <ConversationDateSeparator iso={item.createdAt} />
         ) : null}
@@ -416,6 +587,10 @@ export default function ConversationScreen() {
           message={item}
           isOutgoing={item.senderId === userId}
           viewerUserId={userId}
+          directPrivateChat={isDirectPrivateChat}
+          counterpartyDisplayName={conversation.data?.counterpartyDisplayName}
+          groupChat={groupChatThreadActions}
+          incomingClusterIdentity={usesGroupBubbleLayout ? incomingClusterIdentities[index] : undefined}
           outgoingUploadStateByAttachmentId={outgoingUploadByMessageId[item.id]}
           onRetryOutgoing={
             outgoingMessageUploadFailed(outgoingUploadByMessageId[item.id])
@@ -431,12 +606,17 @@ export default function ConversationScreen() {
       </View>
     ),
     [
+      conversation.data?.counterpartyDisplayName,
       deleteOutgoingMessage,
       gateChatSend,
+      groupChatThreadActions,
+      incomingClusterIdentities,
+      isDirectPrivateChat,
       messages,
       outgoingUploadByMessageId,
       retryOutgoingMessage,
       userId,
+      usesGroupBubbleLayout,
     ],
   );
 
@@ -507,8 +687,6 @@ export default function ConversationScreen() {
   }
 
   const thread = conversation.data;
-  const conversationKind = thread.conversationKind;
-  const isRequestChat = conversationKind === 'request';
   const isProjectChat =
     conversationKind === 'project_prehandshake' || conversationKind === 'project_group';
   const viewerIsRequestOwner = userId === thread.requesterId;
@@ -607,6 +785,8 @@ export default function ConversationScreen() {
                       ? 'This discussion is closed'
                       : 'This request is closed'
                 }
+                replyTarget={groupChatThreadActions ? replyTarget : null}
+                onClearReply={groupChatThreadActions ? () => setReplyTarget(null) : undefined}
               />
             ) : null}
           </View>
@@ -654,6 +834,37 @@ export default function ConversationScreen() {
           />
         )}
       </KeyboardStickyFooter>
+
+      <GroupChatMessageActionsSheet
+        message={menuMessage}
+        viewerUserId={userId}
+        threadActions={groupChatThreadActions}
+        onClose={() => setOpenMenuMessageId(null)}
+      />
+
+      <ReportIssueModal
+        visible={reportChatMessage !== null}
+        issues={GROUP_CHAT_MESSAGE_REPORT_ISSUES}
+        onClose={() => setReportChatMessage(null)}
+        onSubmit={(payload) => void submitChatMessageReport(payload)}
+      />
+
+      {profileSheetUserId ? (
+        <PersonProfileBottomSheet
+          key={profileSheetUserId}
+          sheetRef={profileSheetRef}
+          userId={profileSheetUserId}
+          displayName={profileSheetLoaded?.displayName ?? profileSheetHint?.displayName ?? null}
+          avatarPath={profileSheetLoaded?.avatarPath ?? profileSheetHint?.avatarPath ?? null}
+          bio={profileSheetLoaded?.bio}
+          ratingAverage={profileSheetLoaded?.ratingAverage ?? null}
+          ratingCount={profileSheetLoaded?.ratingCount ?? null}
+          completionPercent={profileSheetLoaded?.completionPercent}
+          identityVerified={
+            profileSheetLoaded?.identityVerified ?? profileSheetHint?.identityVerified ?? false
+          }
+        />
+      ) : null}
     </Screen>
   );
 }

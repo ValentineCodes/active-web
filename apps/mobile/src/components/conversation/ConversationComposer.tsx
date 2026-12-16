@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
 import { ConversationComposerAttachmentPreview } from '@/components/conversation/ConversationComposerAttachmentPreview';
 import {
@@ -70,6 +70,12 @@ export type ComposerPendingAttachment = {
   prepared: PreparedConversationAttachment;
 };
 
+export type ComposerReplyTarget = {
+  messageId: string;
+  authorLabel: string;
+  excerpt: string;
+};
+
 export function ConversationComposer({
   onSend,
   sending,
@@ -79,6 +85,8 @@ export function ConversationComposer({
   uploadActive = false,
   onCancelUpload,
   onClearUploadState,
+  replyTarget,
+  onClearReply,
 }: {
   onSend: (body: string, pendingAttachments: ComposerPendingAttachment[]) => void | Promise<void>;
   sending: boolean;
@@ -88,6 +96,8 @@ export function ConversationComposer({
   uploadActive?: boolean;
   onCancelUpload?: () => void;
   onClearUploadState?: (attachmentId: string) => void;
+  replyTarget?: ComposerReplyTarget | null;
+  onClearReply?: () => void;
 }) {
   const colors = useColors();
   const [text, setText] = useState('');
@@ -208,6 +218,24 @@ export function ConversationComposer({
 
   return (
     <>
+      {replyTarget ? (
+        <View className="mx-4 mb-2 flex-row items-center gap-2 rounded-xl border border-hairline bg-elevated px-3 py-2">
+          <View className="min-w-0 flex-1">
+            <Text className="text-xs font-semibold text-ink" numberOfLines={1}>
+              {replyTarget.authorLabel}
+            </Text>
+            <Text className="text-sm text-muted" numberOfLines={1}>
+              {replyTarget.excerpt}
+            </Text>
+          </View>
+          <IconButton
+            icon="close"
+            accessibilityLabel="Cancel reply"
+            variant="ghost"
+            onPress={() => onClearReply?.()}
+          />
+        </View>
+      ) : null}
       <ConversationComposerAttachmentPreview
         items={pendingAttachments}
         uploadStateById={uploadStateById}

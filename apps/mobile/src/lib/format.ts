@@ -66,6 +66,11 @@ export function formatWhenHome(scheduledFor: string | null): string {
   return `${format(date, 'd MMM yyyy')}, ${time}`;
 }
 
+/** Group chat bubble corner time (24-hour, e.g. 14:34). */
+export function formatChatBubbleTime(createdAt: string): string {
+  return format(new Date(createdAt), 'HH:mm');
+}
+
 export function formatGreeting(displayName: string | null): string {
   const period = formatGreetingPeriod();
   const first = formatGreetingFirstName(displayName);

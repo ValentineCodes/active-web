@@ -16,6 +16,7 @@ import {
   type RequestMessage,
   type RequestMessageAttachment,
 } from '@/features/requests/conversation-message-model';
+import { quoteSnapshotForReplyParent } from '@/features/requests/conversation-reply-quote';
 import { mapConversationAttachmentError } from '@/features/requests/conversation-attachment-policy';
 import {
   uploadConversationChatMessage,
@@ -638,8 +639,11 @@ export function useSendRequestMessage(conversationId: string, requestId: string)
 
       return { messageId: data as string, body: trimmed };
     },
-    onMutate: async ({ body, pendingId }) => {
+    onMutate: async ({ body, pendingId, replyToMessageId }) => {
       const trimmed = body.trim();
+      const replyParent = replyToMessageId
+        ? readCachedMessage(queryClient, conversationId, replyToMessageId)
+        : undefined;
       const optimistic: RequestMessage = {
         id: pendingId,
         senderId: userId,
@@ -649,11 +653,16 @@ export function useSendRequestMessage(conversationId: string, requestId: string)
         attachments: [],
         createdAt: new Date().toISOString(),
         readAt: null,
+        replyToMessageId: replyToMessageId ?? null,
+        quoteSnapshot: quoteSnapshotForReplyParent(replyParent),
       };
       upsertMessageInCache(queryClient, conversationId, optimistic);
-      return { pendingId };
+      return { pendingId, replyToMessageId };
     },
-    onSuccess: ({ messageId, body }, { pendingId }) => {
+    onSuccess: ({ messageId, body }, { pendingId, replyToMessageId }) => {
+      const replyParent = replyToMessageId
+        ? readCachedMessage(queryClient, conversationId, replyToMessageId)
+        : undefined;
       replacePendingInCache(queryClient, conversationId, pendingId, {
         id: messageId,
         senderId: userId,
@@ -663,7 +672,10 @@ export function useSendRequestMessage(conversationId: string, requestId: string)
         attachments: [],
         createdAt: new Date().toISOString(),
         readAt: null,
+        replyToMessageId: replyToMessageId ?? null,
+        quoteSnapshot: quoteSnapshotForReplyParent(replyParent),
       });
+      void hydrateRequestMessageInCache(queryClient, conversationId, messageId);
       void queryClient.invalidateQueries({ queryKey: queryKeys.requestConversation(requestId) });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.workerProjectPreHandshakeConversation(requestId),
