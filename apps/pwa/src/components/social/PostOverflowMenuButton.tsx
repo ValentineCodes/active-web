@@ -22,6 +22,8 @@ type Props = {
   lightIcon?: boolean;
   /** Larger touch target (home feed cards) without shifting postcard row layout. */
   expandedHitTarget?: boolean;
+  /** Vertically center in flex parents (e.g. conversation headers). Default top-aligns for feed rows. */
+  crossAlign?: 'start' | 'center';
 };
 
 export function PostOverflowMenuButton({
@@ -31,6 +33,7 @@ export function PostOverflowMenuButton({
   style,
   lightIcon,
   expandedHitTarget = false,
+  crossAlign = 'start',
 }: Props) {
   const colors = useColors();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -89,7 +92,8 @@ export function PostOverflowMenuButton({
     <div
       ref={menuRef}
       className={cn(
-        'relative shrink-0 self-start pointer-events-auto',
+        'relative shrink-0 pointer-events-auto',
+        crossAlign === 'center' ? 'self-center' : 'self-start',
         menuOpen ? 'z-50' : 'z-[4]',
         className,
       )}

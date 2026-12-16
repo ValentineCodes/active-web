@@ -17,6 +17,7 @@ export function GistChatMemberHeaderMenu({
 
   return (
     <PostOverflowMenuButton
+      crossAlign="center"
       menuActions={menuActions}
       accessibilityLabel="Gist chat options"
     />

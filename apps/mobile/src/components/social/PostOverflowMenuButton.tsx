@@ -18,6 +18,7 @@ type Props = {
   accessibilityLabel?: string;
   lightIcon?: boolean;
   expandedHitTarget?: boolean;
+  crossAlign?: 'start' | 'center';
 };
 
 export function PostOverflowMenuButton({
@@ -25,6 +26,7 @@ export function PostOverflowMenuButton({
   accessibilityLabel = 'Post options',
   lightIcon,
   expandedHitTarget = false,
+  crossAlign = 'start',
 }: Props) {
   const colors = useColors();
   const buttonRef = useRef<View>(null);
@@ -63,7 +65,11 @@ export function PostOverflowMenuButton({
 
   return (
     <>
-      <View ref={buttonRef} style={{ zIndex: 4 }} className="pointer-events-auto">
+      <View
+        ref={buttonRef}
+        style={{ zIndex: 4 }}
+        className={crossAlign === 'center' ? 'pointer-events-auto self-center' : 'pointer-events-auto self-start'}
+      >
         <Pressable
           onPress={(event) => {
             event.stopPropagation?.();

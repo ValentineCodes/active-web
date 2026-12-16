@@ -3034,6 +3034,7 @@ export type Database = {
       }
       request_conversations: {
         Row: {
+          chat_access_mode: Database["public"]["Enums"]["gist_chat_access_mode"]
           created_at: string
           id: string
           request_id: string
@@ -3043,6 +3044,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          chat_access_mode?: Database["public"]["Enums"]["gist_chat_access_mode"]
           created_at?: string
           id?: string
           request_id: string
@@ -3052,6 +3054,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          chat_access_mode?: Database["public"]["Enums"]["gist_chat_access_mode"]
           created_at?: string
           id?: string
           request_id?: string
@@ -6001,6 +6004,10 @@ export type Database = {
             Returns: string
           }
       crown_tier_for_points: { Args: { p_points: number }; Returns: string }
+      close_request_conversation: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
       decline_response: {
         Args: { p_reason?: string; p_response_id: string }
         Returns: undefined
@@ -7434,6 +7441,10 @@ export type Database = {
       }
       reject_gist_chat_member: {
         Args: { p_gist_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      reopen_request_conversation: {
+        Args: { p_conversation_id: string }
         Returns: undefined
       }
       reject_project_worker_response: {

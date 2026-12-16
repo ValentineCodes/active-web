@@ -1,0 +1,1 @@
+export const REQUEST_CHAT_CLOSED_MESSAGE = 'This chat has been closed';

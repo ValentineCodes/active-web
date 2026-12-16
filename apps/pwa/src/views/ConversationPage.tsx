@@ -3,6 +3,7 @@
 import {
   GIST_GROUP_CHAT_CLOSED_MESSAGE,
   GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE,
+  REQUEST_CHAT_CLOSED_MESSAGE,
   leaveMessageThread,
   parseConversationReturnTo,
 } from '@/lib/conversation-navigation';
@@ -31,6 +32,9 @@ import { GistChatCloseConfirmModal } from '@/components/conversation/GistChatClo
 import { GistChatLeaveConfirmModal } from '@/components/conversation/GistChatLeaveConfirmModal';
 import { GistChatMemberHeaderMenu } from '@/components/conversation/GistChatMemberHeaderMenu';
 import { GistChatOwnerHeaderMenu } from '@/components/conversation/GistChatOwnerHeaderMenu';
+import { ProjectChatHeaderMenu } from '@/components/conversation/ProjectChatHeaderMenu';
+import { RequestChatCloseConfirmModal } from '@/components/conversation/RequestChatCloseConfirmModal';
+import { RequestChatHeaderMenu } from '@/components/conversation/RequestChatHeaderMenu';
 import { ConversationMessageItem } from '@/components/conversation/ConversationMessageItem';
 import { groupChatIncomingClusterIdentities } from '@/components/conversation/group-chat-incoming-cluster';
 import {
@@ -53,6 +57,7 @@ import { shouldShowChatDaySeparatorChronological } from '@/features/requests/cha
 import { isProjectGroupAnnouncementMessage } from '@/features/projects/project-group-announcement';
 import {
   createPendingMessageId,
+  invalidateConversationInboxQueries,
   removeMessageFromCache,
   upsertMessageInCache,
   useLiveConversationMessages,
@@ -124,6 +129,10 @@ import {
   groupMemberLineLabels,
 } from '@/features/projects/project-group-chat-display';
 import { useMarkConversationReadWhenVisible } from '@/features/requests/conversation-inbox-api';
+import {
+  closeRequestConversation,
+  reopenRequestConversation,
+} from '@/features/requests/request-conversation-chat-api';
 
 function outgoingMessageUploadFailed(
   states: Record<string, ConversationAttachmentUploadState> | undefined,
@@ -197,6 +206,9 @@ export function ConversationPage() {
 
   const isGistGroupChat = conversationKind === 'gist_group';
   const isProjectGroupChat = conversationKind === 'project_group';
+  const isRequestChat = conversationKind === 'request';
+  const isProjectChat =
+    conversationKind === 'project_prehandshake' || conversationKind === 'project_group';
   const isGroupThread = isGistGroupChat || isProjectGroupChat;
   const withChatSendGate = useCallback(
     async (send: () => void | Promise<void>) => {
@@ -571,6 +583,9 @@ export function ConversationPage() {
   const [gistChatCloseConfirmOpen, setGistChatCloseConfirmOpen] = useState(false);
   const [gistChatCloseLoading, setGistChatCloseLoading] = useState(false);
   const [gistChatCloseError, setGistChatCloseError] = useState<string | null>(null);
+  const [requestChatCloseConfirmOpen, setRequestChatCloseConfirmOpen] = useState(false);
+  const [requestChatCloseLoading, setRequestChatCloseLoading] = useState(false);
+  const [requestChatReopenLoading, setRequestChatReopenLoading] = useState(false);
 
   const confirmCloseGistChat = useCallback(async () => {
     if (!gistId) return;
@@ -598,6 +613,44 @@ export function ConversationPage() {
       toast.error(error instanceof Error ? error.message : 'Could not reopen chat.');
     }
   }, [gistId, refreshGistConversationState]);
+
+  const refreshRequestConversationState = useCallback(() => {
+    if (!conversationId) return;
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.resolvedRequestConversation(conversationId),
+    });
+    invalidateConversationInboxQueries(queryClient);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.requestConversation(requestId) });
+  }, [conversationId, queryClient, requestId]);
+
+  const confirmCloseRequestChat = useCallback(async () => {
+    if (!conversationId) return;
+    setRequestChatCloseLoading(true);
+    try {
+      await closeRequestConversation(conversationId);
+      refreshRequestConversationState();
+      setRequestChatCloseConfirmOpen(false);
+      toast.success('Chat closed. Members can read messages but cannot send new ones.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not close chat.');
+    } finally {
+      setRequestChatCloseLoading(false);
+    }
+  }, [conversationId, refreshRequestConversationState]);
+
+  const reopenRequestChatForOwner = useCallback(async () => {
+    if (!conversationId) return;
+    setRequestChatReopenLoading(true);
+    try {
+      await reopenRequestConversation(conversationId);
+      refreshRequestConversationState();
+      toast.success('Chat reopened.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not reopen chat.');
+    } finally {
+      setRequestChatReopenLoading(false);
+    }
+  }, [conversationId, refreshRequestConversationState]);
 
   const [gistChatLeaveConfirmOpen, setGistChatLeaveConfirmOpen] = useState(false);
   const [gistChatLeaveLoading, setGistChatLeaveLoading] = useState(false);
@@ -958,6 +1011,9 @@ export function ConversationPage() {
   const messagingEnabled = conversation.data.messagingEnabled;
   const gistChatClosed =
     isGistGroupChat && conversation.data.chatAccessMode === 'closed';
+  const viewerIsRequestOwner = userId === conversation.data.requesterId;
+  const requestChatClosed =
+    isRequestChat && conversation.data.chatAccessMode === 'closed';
 
   return (
     <Screen className="relative h-full min-h-0 overflow-hidden">
@@ -970,7 +1026,17 @@ export function ConversationPage() {
         gistFeel={conversation.data.gistFeel}
         onBack={goBack}
         actions={
-          isGistGroupChat && gistId ? (
+          isRequestChat ? (
+            <RequestChatHeaderMenu
+              viewerIsOwner={viewerIsRequestOwner}
+              chatAccessMode={conversation.data.chatAccessMode}
+              onGoToRequest={() => router.push(`/request/${requestId}`)}
+              onRequestCloseChat={() => setRequestChatCloseConfirmOpen(true)}
+              onReopenChat={() => void reopenRequestChatForOwner()}
+            />
+          ) : isProjectChat ? (
+            <ProjectChatHeaderMenu onGoToProject={() => router.push(`/project/${requestId}`)} />
+          ) : isGistGroupChat && gistId ? (
             viewerIsGistOwner ? (
               <GistChatOwnerHeaderMenu
                 chatAccessMode={conversation.data.chatAccessMode}
@@ -1073,6 +1139,23 @@ export function ConversationPage() {
             <div className="border-t border-border/60 px-4 py-3 text-center text-sm leading-5 text-muted">
               {GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE}
             </div>
+          ) : requestChatClosed ? (
+            viewerIsRequestOwner ? (
+              <div className="border-t border-border/60 px-4 py-3">
+                <Button
+                  label="Reopen chat"
+                  size="lg"
+                  variant="secondary"
+                  className="w-full"
+                  loading={requestChatReopenLoading}
+                  onClick={() => void reopenRequestChatForOwner()}
+                />
+              </div>
+            ) : (
+              <div className="border-t border-border/60 px-4 py-3 text-center text-sm leading-5 text-muted">
+                {REQUEST_CHAT_CLOSED_MESSAGE}
+              </div>
+            )
           ) : gistChatClosed ? (
             <div className="border-t border-border/60 px-4 py-3 text-center text-sm leading-5 text-muted">
               {GIST_GROUP_CHAT_CLOSED_MESSAGE}
@@ -1153,6 +1236,17 @@ export function ConversationPage() {
           }
         }}
         onConfirm={() => void confirmCloseGistChat()}
+      />
+
+      <RequestChatCloseConfirmModal
+        open={requestChatCloseConfirmOpen}
+        loading={requestChatCloseLoading}
+        onClose={() => {
+          if (!requestChatCloseLoading) {
+            setRequestChatCloseConfirmOpen(false);
+          }
+        }}
+        onConfirm={() => void confirmCloseRequestChat()}
       />
 
       <GistChatLeaveConfirmModal

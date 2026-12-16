@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, FlatList, Platform, Text, View } from 'react-native';
+import { Alert, AppState, FlatList, Platform, Text, View } from 'react-native';
 import { Redirect, router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -9,7 +9,8 @@ import {
   type ComposerPendingAttachment,
 } from '@/components/conversation/ConversationComposer';
 import { ConversationHeader } from '@/components/conversation/ConversationHeader';
-import { ConversationHeaderActions } from '@/components/conversation/ConversationHeaderActions';
+import { ProjectChatHeaderMenu } from '@/components/conversation/ProjectChatHeaderMenu';
+import { RequestChatHeaderMenu } from '@/components/conversation/RequestChatHeaderMenu';
 import { ConversationDateSeparator } from '@/components/conversation/ConversationDateSeparator';
 import { ConversationMessageItem } from '@/components/conversation/ConversationMessageItem';
 import { shouldShowChatDaySeparator } from '@/features/requests/chat-day-separators';
@@ -25,6 +26,7 @@ import { useUserId } from '@/features/auth/session';
 import { useMarkConversationReadWhenVisible } from '@/features/requests/conversation-inbox-api';
 import {
   createPendingMessageId,
+  invalidateConversationInboxQueries,
   removeMessageFromCache,
   useLiveConversationMessages,
   useRequestConversationFocus,
@@ -46,6 +48,11 @@ import {
 } from '@/features/requests/conversation-attachment-upload-state';
 import { showAppToast } from '@/lib/toast';
 import { useEngagement } from '@/features/requests/requester-api';
+import {
+  closeRequestConversation,
+  reopenRequestConversation,
+} from '@/features/requests/request-conversation-chat-api';
+import { REQUEST_CHAT_CLOSED_MESSAGE } from '@/lib/conversation-messages';
 import { useChatSendGate } from '@/features/profile/use-chat-send-gate';
 import { queryKeys } from '@/lib/query/keys';
 import { useColors } from '@/theme';
@@ -332,7 +339,69 @@ export default function ConversationScreen() {
     [clearOutgoingUploadState, conversationId, queryClient],
   );
 
+  const [requestChatCloseLoading, setRequestChatCloseLoading] = useState(false);
+  const [requestChatReopenLoading, setRequestChatReopenLoading] = useState(false);
+
+  const refreshRequestConversationState = useCallback(() => {
+    if (!conversationId) return;
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.resolvedRequestConversation(conversationId),
+    });
+    invalidateConversationInboxQueries(queryClient);
+  }, [conversationId, queryClient]);
+
+  const runCloseRequestChat = useCallback(async () => {
+    if (!conversationId) return;
+    setRequestChatCloseLoading(true);
+    try {
+      await closeRequestConversation(conversationId);
+      refreshRequestConversationState();
+      showAppToast('Chat closed. Members can read messages but cannot send new ones.', 'success');
+    } catch (error) {
+      showAppToast(error instanceof Error ? error.message : 'Could not close chat.', 'warning');
+    } finally {
+      setRequestChatCloseLoading(false);
+    }
+  }, [conversationId, refreshRequestConversationState]);
+
+  const promptCloseRequestChat = useCallback(() => {
+    Alert.alert(
+      'Close chat?',
+      'They will be notified. Everyone can still read messages, but no one will be able to send new ones until you reopen the chat.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Close chat',
+          style: 'destructive',
+          onPress: () => void runCloseRequestChat(),
+        },
+      ],
+    );
+  }, [runCloseRequestChat]);
+
+  const reopenRequestChatForOwner = useCallback(() => {
+    if (!conversationId) return;
+    void (async () => {
+      setRequestChatReopenLoading(true);
+      try {
+        await reopenRequestConversation(conversationId);
+        refreshRequestConversationState();
+        showAppToast('Chat reopened.', 'success');
+      } catch (error) {
+        showAppToast(
+          error instanceof Error ? error.message : 'Could not reopen chat.',
+          'warning',
+        );
+      } finally {
+        setRequestChatReopenLoading(false);
+      }
+    })();
+  }, [conversationId, refreshRequestConversationState]);
+
   const messagingEnabled = conversation.data?.messagingEnabled ?? false;
+  const requestChatClosed =
+    conversation.data?.conversationKind === 'request' &&
+    conversation.data.chatAccessMode === 'closed';
   const isPreHandshake = conversation.data?.isPreHandshake ?? false;
   const composerSending = sendMessage.isPending;
   const messages = messagesQuery.messages;
@@ -374,7 +443,7 @@ export default function ConversationScreen() {
   const listFooter = useCallback(
     () => (
       <View className="gap-2">
-        {!messagingEnabled ? (
+        {!messagingEnabled && !requestChatClosed ? (
           <View className="mb-2 rounded-xl border border-hairline bg-elevated px-4 py-3">
             <Text className="text-center text-sm text-muted">
               {isPreHandshake
@@ -390,7 +459,7 @@ export default function ConversationScreen() {
         ) : null}
       </View>
     ),
-    [colors.active, isPreHandshake, messagesQuery.isFetchingNextPage, messagingEnabled],
+    [isPreHandshake, messagesQuery.isFetchingNextPage, messagingEnabled, requestChatClosed],
   );
 
   const awaitingEngagement =
@@ -438,12 +507,19 @@ export default function ConversationScreen() {
   }
 
   const thread = conversation.data;
-  const counterpartyId = thread.counterpartyId;
+  const conversationKind = thread.conversationKind;
+  const isRequestChat = conversationKind === 'request';
+  const isProjectChat =
+    conversationKind === 'project_prehandshake' || conversationKind === 'project_group';
+  const viewerIsRequestOwner = userId === thread.requesterId;
   const viewerIsResponder = userId === thread.selectedUserId;
   const awaitingRequesterMessage =
-    thread.isPreHandshake && !thread.messagingEnabled && viewerIsResponder;
+    thread.isPreHandshake &&
+    !thread.messagingEnabled &&
+    !requestChatClosed &&
+    viewerIsResponder;
   const headerStatusLabel =
-    thread.isPreHandshake && !thread.messagingEnabled
+    thread.isPreHandshake && !thread.messagingEnabled && !requestChatClosed
       ? awaitingRequesterMessage
         ? 'Waiting for them to message you'
         : 'This discussion is closed'
@@ -459,13 +535,17 @@ export default function ConversationScreen() {
         statusLabel={headerStatusLabel}
         onBack={() => router.back()}
         actions={
-          thread.isPreHandshake ? null : (
-            <ConversationHeaderActions
-              conversationId={thread.conversationId}
-              requestId={requestId}
-              counterpartyId={counterpartyId}
+          isRequestChat ? (
+            <RequestChatHeaderMenu
+              viewerIsOwner={viewerIsRequestOwner}
+              chatAccessMode={thread.chatAccessMode}
+              onGoToRequest={() => router.push(`/request/${requestId}`)}
+              onRequestCloseChat={promptCloseRequestChat}
+              onReopenChat={reopenRequestChatForOwner}
             />
-          )
+          ) : isProjectChat ? (
+            <ProjectChatHeaderMenu onGoToProject={() => router.push(`/project/${requestId}`)} />
+          ) : null
         }
       />
 
@@ -473,7 +553,23 @@ export default function ConversationScreen() {
         className="flex-1"
         footer={
           <View>
-            {thread.messagingEnabled && !photoReady ? (
+            {requestChatClosed ? (
+              viewerIsRequestOwner ? (
+                <View className="border-t border-hairline px-4 py-3">
+                  <Button
+                    label="Reopen chat"
+                    size="lg"
+                    variant="secondary"
+                    loading={requestChatReopenLoading}
+                    onPress={reopenRequestChatForOwner}
+                  />
+                </View>
+              ) : (
+                <View className="border-t border-hairline px-4 py-3">
+                  <Text className="text-center text-sm text-muted">{REQUEST_CHAT_CLOSED_MESSAGE}</Text>
+                </View>
+              )
+            ) : thread.messagingEnabled && !photoReady ? (
               <View className="gap-3 border-t border-hairline px-4 pb-2 pt-4">
                 <ProfilePhotoCaptureContent
                   variant="chat"
@@ -499,18 +595,20 @@ export default function ConversationScreen() {
                 />
               </View>
             ) : null}
-            <ConversationComposer
-              onSend={onComposerSend}
-              sending={composerSending}
-              disabled={!thread.messagingEnabled}
-              disabledHint={
-                awaitingRequesterMessage
-                  ? 'You can reply after they send a message'
-                  : thread.isPreHandshake
-                    ? 'This discussion is closed'
-                    : 'This request is closed'
-              }
-            />
+            {!requestChatClosed ? (
+              <ConversationComposer
+                onSend={onComposerSend}
+                sending={composerSending}
+                disabled={!thread.messagingEnabled}
+                disabledHint={
+                  awaitingRequesterMessage
+                    ? 'You can reply after they send a message'
+                    : thread.isPreHandshake
+                      ? 'This discussion is closed'
+                      : 'This request is closed'
+                }
+              />
+            ) : null}
           </View>
         }
       >

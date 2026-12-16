@@ -26,31 +26,37 @@ export function ConversationHeader({
 
   return (
     <View className="border-b border-hairline bg-canvas px-2 pb-3 pt-1">
-      <View className="flex-row items-center gap-1">
-        <IconButton icon="chevron-back" accessibilityLabel="Go back" onPress={onBack} />
+      <View className="min-h-12 flex-row items-center gap-1">
+        <View className="shrink-0 self-center">
+          <IconButton icon="chevron-back" accessibilityLabel="Go back" onPress={onBack} />
+        </View>
         <Pressable
           accessibilityRole="header"
-          className="min-w-0 flex-1 flex-row items-center gap-3 py-1"
+          className="min-w-0 flex-1 flex-row items-center gap-3"
         >
-          <AvatarWithViewer path={counterpartyAvatarPath} name={counterpartyName} size="sm" />
-          <View className="min-w-0 flex-1 gap-0.5">
+          <View className="shrink-0 self-center">
+            <AvatarWithViewer path={counterpartyAvatarPath} name={counterpartyName} size="sm" />
+          </View>
+          <View className="min-w-0 flex-1 justify-center gap-0.5">
             <View className="max-w-full flex-row items-center gap-1">
-              <Text className="shrink text-lg font-bold text-ink" numberOfLines={1}>
+              <Text className="shrink text-lg font-bold leading-5 text-ink" numberOfLines={1}>
                 {firstName}
               </Text>
               {counterpartyIdentityVerified ? <IdentityVerifiedBadge size={20} /> : null}
             </View>
-            <Text className="text-sm text-muted" numberOfLines={2}>
+            <Text className="text-sm leading-5 text-muted" numberOfLines={2}>
               {requestTitle}
             </Text>
             {statusLabel ? (
-              <Text className="text-xs text-muted" numberOfLines={1}>
+              <Text className="text-xs leading-4 text-muted" numberOfLines={1}>
                 {statusLabel}
               </Text>
             ) : null}
           </View>
         </Pressable>
-        {actions ? <View className="shrink-0 flex-row items-center">{actions}</View> : null}
+        {actions ? (
+          <View className="shrink-0 flex-row items-center self-center">{actions}</View>
+        ) : null}
       </View>
     </View>
   );

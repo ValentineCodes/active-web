@@ -33,7 +33,7 @@ export function AvatarWithViewer({
     <>
       <button
         type="button"
-        className="rounded-full active:opacity-90"
+        className="flex shrink-0 items-center justify-center rounded-full active:opacity-90"
         aria-label={name ? `View ${name}'s profile photo` : 'View profile photo'}
         onClick={() => setViewerOpen(true)}
       >
