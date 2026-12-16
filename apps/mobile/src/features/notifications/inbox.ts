@@ -14,6 +14,7 @@ async function fetchInbox(): Promise<InboxNotification[]> {
     .select(
       'id, user_id, type, title, body, url, request_id, response_id, payment_transition_id, wallet_ledger_id, related_user_id, metadata, created_at, read_at',
     )
+    .neq('type', 'new_message')
     .order('created_at', { ascending: false })
     .limit(INBOX_LIMIT);
 
@@ -41,6 +42,7 @@ async function fetchUnreadCount(): Promise<number> {
   const { count, error } = await supabase
     .from('notification_inbox')
     .select('id', { count: 'exact', head: true })
+    .neq('type', 'new_message')
     .is('read_at', null);
 
   if (error) throw error;

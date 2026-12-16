@@ -29,15 +29,31 @@ export type RequestMessageAttachment = {
   localPreviewUri?: string;
 };
 
+export type GistMessageQuoteSnapshot = {
+  sender_id?: string;
+  body_excerpt?: string;
+  message_type?: ConversationMessageType;
+};
+
+export type GistMessageReactionRow = {
+  user_id: string;
+  reaction: string;
+};
+
 export type RequestMessage = {
   id: string;
   senderId: string;
+  senderDisplayName?: string | null;
+  senderAvatarPath?: string | null;
   messageType: ConversationMessageType;
   body: string;
   metadata: ConversationMessageMetadata | null;
   attachments: RequestMessageAttachment[];
   createdAt: string;
   readAt: string | null;
+  replyToMessageId?: string | null;
+  quoteSnapshot?: GistMessageQuoteSnapshot | null;
+  reactions?: GistMessageReactionRow[];
 };
 
 export function parseRequestMessageAttachments(

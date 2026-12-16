@@ -3,7 +3,12 @@
 import { memo, type ReactNode } from 'react';
 
 import { AttachmentMessageBubble } from '@/components/conversation/AttachmentMessageBubble';
-import { GroupChatMessageShell } from '@/components/conversation/GroupChatMessageShell';
+import { ConversationQuoteBlock } from '@/components/conversation/ConversationQuoteBlock';
+import { GroupChatMessageRow } from '@/components/conversation/GroupChatMessageRow';
+import {
+  groupChatMessageMenuActions,
+  type GroupChatThreadActions,
+} from '@/components/conversation/group-chat-thread-actions';
 import { MessageBubble } from '@/components/conversation/MessageBubble';
 import { GroupAnnouncementRow } from '@/components/conversation/GroupAnnouncementRow';
 import { SystemMessageRow } from '@/components/conversation/SystemMessageRow';
@@ -31,12 +36,11 @@ function ChatMessageColumn({
   isProjectGroupChat?: boolean;
   children: ReactNode;
 }) {
-  const wideIncomingGroup = Boolean(isProjectGroupChat) && !isOutgoing;
   return (
     <div
       className={cn(
-        'flex w-max shrink-0 flex-col',
-        wideIncomingGroup ? 'max-w-[92%]' : 'max-w-[85%]',
+        'flex w-max min-w-0 max-w-full flex-col',
+        isProjectGroupChat ? 'max-w-full' : 'max-w-[85%]',
         isOutgoing ? 'items-end' : 'items-start',
       )}
     >
@@ -52,6 +56,8 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   outgoingUploadStateByAttachmentId,
   isProjectGroupChat,
   senderDisplayNameByUserId,
+  groupChat,
+  onJumpToMessage,
 }: {
   message: RequestMessage;
   isOutgoing: boolean;
@@ -59,22 +65,68 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   outgoingUploadStateByAttachmentId?: Record<string, ConversationAttachmentUploadState>;
   isProjectGroupChat?: boolean;
   senderDisplayNameByUserId?: ReadonlyMap<string, string>;
+  groupChat?: GroupChatThreadActions | null;
+  onJumpToMessage?: (messageId: string) => void;
 }) {
-  const wrapForDisplay = (node: ReactNode) => (
-    <ChatMessageColumn isOutgoing={isOutgoing} isProjectGroupChat={isProjectGroupChat}>
-      <GroupChatMessageShell
-        showSenderName={Boolean(isProjectGroupChat)}
+  const senderDisplayName =
+    message.senderDisplayName ?? senderDisplayNameByUserId?.get(message.senderId) ?? null;
+  const senderAvatarPath = message.senderAvatarPath ?? null;
+
+  const quoteExcerpt =
+    message.quoteSnapshot?.body_excerpt?.trim() ||
+    (message.replyToMessageId ? 'Quoted message' : null);
+
+  const quoteBlock =
+    quoteExcerpt != null ? (
+      <ConversationQuoteBlock
+        excerpt={quoteExcerpt}
         isOutgoing={isOutgoing}
-        senderName={
-          message.senderDisplayName ??
-          senderDisplayNameByUserId?.get(message.senderId) ??
-          null
+        onPress={
+          message.replyToMessageId
+            ? () => onJumpToMessage?.(message.replyToMessageId!)
+            : undefined
         }
-      >
-        {node}
-      </GroupChatMessageShell>
+      />
+    ) : null;
+
+  const wrapDirect = (node: ReactNode) => (
+    <ChatMessageColumn isOutgoing={isOutgoing} isProjectGroupChat={isProjectGroupChat}>
+      {quoteBlock}
+      {node}
     </ChatMessageColumn>
   );
+
+  const wrapGroup = (node: ReactNode) => {
+    if (!groupChat) return wrapDirect(node);
+
+    const menu = groupChatMessageMenuActions(message, viewerUserId, groupChat);
+
+    const menuOpen = groupChat.openMenuMessageId === message.id;
+    const onMenuOpenChange = (open: boolean) => {
+      groupChat.onOpenMenuMessageId(open ? message.id : null);
+    };
+
+    return (
+      <GroupChatMessageRow
+        messageId={message.id}
+        senderId={message.senderId}
+        senderDisplayName={senderDisplayName}
+        senderAvatarPath={senderAvatarPath}
+        isOutgoing={isOutgoing}
+        onOpenSenderProfile={groupChat.onOpenSenderProfile}
+        menu={menu}
+        menuOpen={menuOpen}
+        onMenuOpenChange={onMenuOpenChange}
+      >
+        {quoteBlock}
+        <ChatMessageColumn isOutgoing={isOutgoing} isProjectGroupChat={isProjectGroupChat}>
+          {node}
+        </ChatMessageColumn>
+      </GroupChatMessageRow>
+    );
+  };
+
+  const wrap = groupChat ? wrapGroup : wrapDirect;
 
   if (isProjectGroupAnnouncementMessage(message)) {
     return (
@@ -101,7 +153,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
     }
 
     if (hasAttachments) {
-      return wrapForDisplay(
+      return wrap(
         <AttachmentMessageBubble
           message={chatMessage}
           isOutgoing={isOutgoing}
@@ -111,7 +163,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
     }
 
     if (hasBody) {
-      return wrapForDisplay(<MessageBubble message={chatMessage} isOutgoing={isOutgoing} />);
+      return wrap(<MessageBubble message={chatMessage} isOutgoing={isOutgoing} />);
     }
 
     return null;

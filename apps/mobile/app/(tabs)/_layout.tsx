@@ -54,6 +54,16 @@ function TabsNavigator() {
           src={<VectorIcon family={Ionicons} name="add" />}
         />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="messages" accessibilityLabel="Messages">
+        <NativeTabs.Trigger.Label hidden />
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'message', selected: 'message.fill' }}
+          src={{
+            default: <VectorIcon family={Ionicons} name="chatbubbles-outline" />,
+            selected: <VectorIcon family={Ionicons} name="chatbubbles" />,
+          }}
+        />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="notifications" accessibilityLabel="Notifications">
         <NativeTabs.Trigger.Label hidden />
         <NativeTabs.Trigger.Icon

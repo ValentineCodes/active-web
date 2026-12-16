@@ -220,12 +220,14 @@ export function resolveNotificationHref(item: NotificationNavigationInput): stri
   const withdrawalHref = withdrawalDetailHrefFromMetadata(item.metadata);
   if (withdrawalHref) return withdrawalHref;
 
-  if (item.type === 'new_message' && item.requestId) {
+  if (item.type === 'new_message') {
     const conversationId = item.metadata?.conversation_id;
     if (typeof conversationId === 'string' && conversationId.length > 0) {
-      return `/conversation/${conversationId}`;
+      return `/messages/${conversationId}`;
     }
-    return `/conversation/${item.requestId}`;
+    const fromUrl = normalizeNotificationHref(item.url);
+    if (fromUrl?.startsWith('/messages/')) return fromUrl;
+    return null;
   }
 
   if (item.requestId) {

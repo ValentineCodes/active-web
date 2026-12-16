@@ -44,7 +44,7 @@ describe('gist detail feed preview', () => {
     expect(preview.like_count).toBe(0);
     expect(preview.dislike_count).toBe(0);
     expect(preview.reactionCountsReady).toBe(false);
-    expect(preview.comment_count).toBe(0);
+    expect(preview.chat_participant_count).toBe(0);
   });
 
   it('maps browse_gist reaction counts onto detail', () => {

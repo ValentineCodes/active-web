@@ -586,7 +586,7 @@ export default function EngagementScreen() {
 
           <View className="gap-3">
             <RequestConnectionActions
-              onChat={() => router.push(`/conversation/${id}`)}
+              onChat={() => router.push(`/messages/${id}`)}
               showCall={data.viewer_is_requester || helperActive}
               callDisabled={!data.counterparty_phone}
               onCall={() => Linking.openURL(`tel:${data.counterparty_phone}`)}
@@ -628,7 +628,7 @@ export default function EngagementScreen() {
               currency={data.currency}
               viewerIsRequester={data.viewer_is_requester}
               paymentDisputed={data.payment_status === 'disputed' || data.request_status === 'disputed'}
-              onOpenChat={() => router.push(`/conversation/${id}`)}
+              onOpenChat={() => router.push(`/messages/${id}`)}
             />
           ) : null}
 

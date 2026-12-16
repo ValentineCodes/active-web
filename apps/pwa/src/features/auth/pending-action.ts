@@ -115,6 +115,9 @@ export function contextualAuthActionForPath(pathname: string): PendingActionInpu
   if (pathname === '/profile' || pathname.startsWith('/profile/')) {
     return { type: 'profile' };
   }
+  if (pathname === '/messages') {
+    return { type: 'navigate', path: '/messages' };
+  }
   if (pathname === '/notifications' || pathname.startsWith('/notifications/')) {
     return { type: 'notifications' };
   }

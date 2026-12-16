@@ -35,6 +35,11 @@ export type ComposerPendingAttachment = {
   prepared: PreparedConversationAttachment;
 };
 
+export type ComposerReplyTarget = {
+  messageId: string;
+  label: string;
+};
+
 export function ConversationComposer({
   onSend,
   onShareCurrentLocation,
@@ -46,6 +51,8 @@ export function ConversationComposer({
   uploadActive = false,
   onCancelUpload,
   onClearUploadState,
+  replyTarget,
+  onClearReply,
 }: {
   onSend: (body: string, pendingAttachments: ComposerPendingAttachment[]) => void | Promise<void>;
   onShareCurrentLocation?: () => void | Promise<void>;
@@ -57,6 +64,8 @@ export function ConversationComposer({
   uploadActive?: boolean;
   onCancelUpload?: () => void;
   onClearUploadState?: (attachmentId: string) => void;
+  replyTarget?: ComposerReplyTarget | null;
+  onClearReply?: () => void;
 }) {
   const [text, setText] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState<ComposerPendingAttachment[]>([]);
@@ -173,6 +182,21 @@ export function ConversationComposer({
 
   return (
     <>
+      {replyTarget ? (
+        <div className="mx-4 mb-2 flex items-center gap-2 rounded-xl border border-hairline bg-elevated px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-semibold uppercase text-subtle">Reply</p>
+            <p className="truncate text-sm text-ink">{replyTarget.label}</p>
+          </div>
+          <IconButton
+            icon="close"
+            accessibilityLabel="Cancel reply"
+            variant="ghost"
+            size={36}
+            onClick={() => onClearReply?.()}
+          />
+        </div>
+      ) : null}
       <ConversationComposerAttachmentPreview
         items={pendingAttachments}
         uploadStateById={uploadStateById}

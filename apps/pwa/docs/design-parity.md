@@ -30,8 +30,8 @@ pnpm pwa:typecheck && pnpm pwa:lint && pnpm pwa:test && pnpm pwa:build
 | `/request/[id]` (respond) | `RespondPage` | `app/respond/[id]` | Aligned | Browse preview without blocking on location; `RequestLocationModal` on Respond (saved places + share), wizard, header menu, `?start=1` |
 | `/engagement/[id]` | `EngagementPage` | engagement | Aligned | `RequestFlowHeader`, `Card`, report sheet |
 | `/rate/[id]` | `RatePage` | rate | Aligned | Star pills `bg-active` |
-| `/conversation/[id]` | `ConversationPage` | chat | Mostly | Bubbles, header, attach `BottomSheet`; composer simpler than native |
-| `/messages` | `MessagesPage` | messages list | Aligned | Inbox rows (not in tab bar) |
+| `/messages` | `MessagesPage` | messages inbox tab | Aligned | Fifth tab (Create ↔ Notifications); request/project/gist rows |
+| `/messages/[id]` | `ConversationPage` | chat thread | Mostly | Gist group: quote-reply, pin bar, reactions; full-screen (no tab bar) |
 | `/search` | `SearchPage` | search | Aligned | `FlowScreen`, recents |
 | `/profile` | `ProfilePage` | `app/profile/index` | Mostly | Theme segment; catalogue rail / tag interests thinner than native |
 | `/profile/edit` | `ProfileEditPage` | edit profile | Mostly | `FlowScreen`, `ProfileTagInterestPicker`; camera sheet chrome differs (web file input) |

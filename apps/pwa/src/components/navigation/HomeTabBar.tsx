@@ -16,7 +16,7 @@ import { useConversationInboxUnreadCount } from '@/features/requests/conversatio
 import { useNotificationUnreadCount } from '@/features/notifications/inbox';
 import { useColors } from '@/theme/ThemeProvider';
 
-const TAB_COUNT = 4;
+const TAB_COUNT = 5;
 
 function TabBarSlot({ children }: { children: ReactNode }) {
   return <span className="tab-bar-slot">{children}</span>;
@@ -79,7 +79,8 @@ function resolveActiveTabIndex(pathname: string, createActive: boolean): number 
   if (createActive) return 2;
   if (pathname === '/home') return 0;
   if (pathname === '/search' || pathname.startsWith('/search/')) return 1;
-  if (pathname === '/notifications' || pathname.startsWith('/notifications/')) return 3;
+  if (pathname === '/messages') return 3;
+  if (pathname === '/notifications' || pathname.startsWith('/notifications/')) return 4;
   return 0;
 }
 
@@ -95,18 +96,25 @@ export function HomeTabBar() {
   const contextualAuth = useContextualAuth();
   const colors = useColors();
   const unread = useNotificationUnreadCount();
+  const messageUnread = useConversationInboxUnreadCount();
   const { isOpen, openCreateComposer } = useCreateComposer();
-  useConversationInboxUnreadCount();
 
   const rowRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<(HTMLElement | null)[]>(Array.from({ length: TAB_COUNT }, () => null));
 
   const notificationBadge =
     hasSession && unread.data && unread.data > 0 ? unread.data : undefined;
+  const messagesBadge =
+    hasSession && messageUnread.data && messageUnread.data > 0 ? messageUnread.data : undefined;
 
   const onCreateTabPress = () => {
     if (hasSession) openCreateComposer();
     else contextualAuth.requestAuth({ type: 'create' });
+  };
+
+  const onMessagesTabPress = () => {
+    if (hasSession) router.push('/messages');
+    else contextualAuth.requestAuth({ type: 'navigate', path: '/messages' });
   };
 
   const onNotificationsTabPress = () => {
@@ -169,6 +177,7 @@ export function HomeTabBar() {
 
   const homeActive = isTabActive(pathname, '/home', true);
   const searchActive = isTabActive(pathname, '/search');
+  const messagesActive = isTabActive(pathname, '/messages', true);
   const notificationsActive = isTabActive(pathname, '/notifications');
 
   return (
@@ -227,10 +236,40 @@ export function HomeTabBar() {
           </button>
           {hasSession ? (
             <TabIcon
+              href="/messages"
+              end
+              label="Messages"
+              isActive={messagesActive}
+              slotRef={assignTabSlotRef(slotRefs, 3)}
+              iconOutline={ionIcons['chatbubbles-outline']}
+              iconSelected={ionIcons['chatbubbles-outline']}
+              badge={messagesBadge}
+              activeColor={activeColor}
+              inactiveColor={inactiveColor}
+            />
+          ) : (
+            <button
+              ref={assignTabSlotRef(slotRefs, 3)}
+              type="button"
+              aria-label="Messages"
+              onClick={onMessagesTabPress}
+              className="relative z-[1] flex min-h-11 flex-1 flex-col items-center justify-center py-0.5 active:opacity-90"
+            >
+              <TabBarSlot>
+                <IonIcon
+                  icon={ionIcons['chatbubbles-outline']}
+                  size={24}
+                  color={messagesActive ? activeColor : inactiveColor}
+                />
+              </TabBarSlot>
+            </button>
+          )}
+          {hasSession ? (
+            <TabIcon
               href="/notifications"
               label="Notifications"
               isActive={notificationsActive}
-              slotRef={assignTabSlotRef(slotRefs, 3)}
+              slotRef={assignTabSlotRef(slotRefs, 4)}
               iconOutline={ionIcons['notifications-outline']}
               iconSelected={ionIcons.notifications}
               badge={notificationBadge}
@@ -239,7 +278,7 @@ export function HomeTabBar() {
             />
           ) : (
             <button
-              ref={assignTabSlotRef(slotRefs, 3)}
+              ref={assignTabSlotRef(slotRefs, 4)}
               type="button"
               aria-label="Notifications"
               onClick={onNotificationsTabPress}

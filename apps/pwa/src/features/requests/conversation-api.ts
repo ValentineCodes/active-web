@@ -55,6 +55,12 @@ export type RequestConversation = {
   counterpartyIdentityVerified: boolean;
   createdAt: string;
   updatedAt: string;
+  conversationKind: Database['public']['Enums']['message_conversation_kind'];
+  gistId: string | null;
+  gistAttachmentPath: string | null;
+  gistFeel: Database['public']['Enums']['gist_post_feel'] | null;
+  pinnedMessageId: string | null;
+  chatAccessMode: Database['public']['Enums']['gist_chat_access_mode'] | null;
 };
 
 function mapResolvedConversationRow(
@@ -77,6 +83,12 @@ function mapResolvedConversationRow(
     counterpartyIdentityVerified: row.counterparty_identity_verified,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    conversationKind: row.conversation_kind,
+    gistId: row.gist_id,
+    gistAttachmentPath: row.gist_attachment_path,
+    gistFeel: row.gist_feel ?? null,
+    pinnedMessageId: row.pinned_message_id,
+    chatAccessMode: row.chat_access_mode,
   };
 }
 
@@ -86,12 +98,16 @@ type MessageRow = {
   message_id: string;
   sender_id: string;
   sender_display_name?: string | null;
+  sender_avatar_path?: string | null;
   message_type: ConversationMessageType;
   body: string;
   metadata: Json;
   attachments: Json;
   created_at: string;
   read_at: string | null;
+  reply_to_message_id?: string | null;
+  quote_snapshot?: Json | null;
+  reactions?: Json | null;
 };
 
 function mapMessageMetadata(metadata: Json): RequestMessage['metadata'] {
@@ -117,13 +133,33 @@ function mapMessage(row: MessageRow): RequestMessage {
     id: row.message_id,
     senderId: row.sender_id,
     senderDisplayName: row.sender_display_name ?? null,
+    senderAvatarPath: row.sender_avatar_path ?? null,
     messageType: row.message_type,
     body: row.body,
     metadata: mapMessageMetadata(row.metadata),
     attachments: parseRequestMessageAttachments(row.attachments),
     createdAt: row.created_at,
     readAt: row.read_at,
+    replyToMessageId: row.reply_to_message_id ?? null,
+    quoteSnapshot:
+      row.quote_snapshot && typeof row.quote_snapshot === 'object' && !Array.isArray(row.quote_snapshot)
+        ? (row.quote_snapshot as RequestMessage['quoteSnapshot'])
+        : null,
+    reactions: parseGistMessageReactions(row.reactions),
   };
+}
+
+function parseGistMessageReactions(value: Json | null | undefined): RequestMessage['reactions'] {
+  if (!value || !Array.isArray(value)) return [];
+  const rows: NonNullable<RequestMessage['reactions']> = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const record = item as Record<string, Json | undefined>;
+    if (typeof record.user_id === 'string' && typeof record.reaction === 'string') {
+      rows.push({ user_id: record.user_id, reaction: record.reaction });
+    }
+  }
+  return rows;
 }
 
 function mergeMessageAttachments(
@@ -288,6 +324,25 @@ export function invalidateConversationInboxQueries(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: queryKeys.conversationInboxUnreadCount });
 }
 
+type ConversationInboxRow = { conversationId: string; unreadCount: number };
+
+/** Optimistic inbox row + tab badge while mark-read RPC runs. */
+export function clearConversationInboxUnreadLocally(
+  queryClient: QueryClient,
+  conversationId: string,
+) {
+  queryClient.setQueryData<ConversationInboxRow[]>(queryKeys.conversationInbox, (rows) => {
+    if (!rows) return rows;
+    return rows.map((row) =>
+      row.conversationId === conversationId ? { ...row, unreadCount: 0 } : row,
+    );
+  });
+
+  const rows = queryClient.getQueryData<ConversationInboxRow[]>(queryKeys.conversationInbox);
+  const total = rows?.reduce((sum, row) => sum + row.unreadCount, 0) ?? 0;
+  queryClient.setQueryData(queryKeys.conversationInboxUnreadCount, total);
+}
+
 export function markIncomingMessagesReadInCache(
   queryClient: QueryClient,
   conversationId: string,
@@ -326,6 +381,8 @@ export async function persistConversationRead(
   conversationId: string,
   viewerId: string,
 ) {
+  clearConversationInboxUnreadLocally(queryClient, conversationId);
+
   const { error } = await supabase.rpc('mark_request_conversation_read', {
     p_conversation_id: conversationId,
   });
@@ -562,7 +619,14 @@ export function useSendRequestMessage(conversationId: string, requestId: string)
   const userId = useUserId();
 
   return useMutation({
-    mutationFn: async ({ body }: { body: string; pendingId: string }) => {
+    mutationFn: async ({
+      body,
+      replyToMessageId,
+    }: {
+      body: string;
+      pendingId: string;
+      replyToMessageId?: string | null;
+    }) => {
       const trimmed = body.trim();
       if (!trimmed) {
         throw new Error('Message cannot be empty');
@@ -571,6 +635,7 @@ export function useSendRequestMessage(conversationId: string, requestId: string)
       const { data, error } = await supabase.rpc('send_request_message', {
         p_conversation_id: conversationId,
         p_body: trimmed,
+        p_reply_to_message_id: replyToMessageId ?? undefined,
       });
       if (error) throw error;
 
@@ -809,6 +874,16 @@ function createLiveConversationChannel(
     .on(
       'postgres_changes',
       {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'gist_group_messages',
+        filter: `conversation_id=eq.${conversationId}`,
+      },
+      onMessageInsert,
+    )
+    .on(
+      'postgres_changes',
+      {
         event: 'UPDATE',
         schema: 'public',
         table: 'request_message_attachments',
@@ -922,6 +997,61 @@ function createLiveConversationChannel(
           if (hydrated) {
             upsertMessageInCache(queryClient, conversationId, hydrated);
           }
+        } catch {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.requestMessages(conversationId),
+          });
+        }
+      },
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'gist_group_messages',
+        filter: `conversation_id=eq.${conversationId}`,
+      },
+      async (payload) => {
+        const row = payload.new as RealtimeMessageRow;
+        const oldRow = payload.old as RealtimeMessageRow | undefined;
+        if (!row?.id || row.conversation_id !== conversationId) return;
+
+        if (oldRow?.read_at !== row.read_at) {
+          patchMessageReadAtInCache(queryClient, conversationId, row.id, row.read_at);
+        }
+
+        try {
+          const hydrated = await fetchRequestMessageForViewer(row.id);
+          if (hydrated) {
+            upsertMessageInCache(queryClient, conversationId, hydrated);
+          }
+        } catch {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.requestMessages(conversationId),
+          });
+        }
+      },
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'gist_group_message_attachments',
+        filter: `conversation_id=eq.${conversationId}`,
+      },
+      async (payload) => {
+        const row = payload.new as {
+          message_id?: string;
+          uploaded_at?: string | null;
+          conversation_id?: string;
+        };
+        if (!row?.message_id || row.conversation_id !== conversationId) return;
+        if (!row.uploaded_at) return;
+
+        try {
+          await hydrateRequestMessageInCache(queryClient, conversationId, row.message_id);
         } catch {
           void queryClient.invalidateQueries({
             queryKey: queryKeys.requestMessages(conversationId),

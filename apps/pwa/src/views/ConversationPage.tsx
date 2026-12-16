@@ -9,7 +9,13 @@ import { ProfilePhotoCaptureContent } from '@/components/profile/ProfilePhotoCap
 import {
   ConversationComposer,
   type ComposerPendingAttachment,
+  type ComposerReplyTarget,
 } from '@/components/conversation/ConversationComposer';
+import { ConversationPinnedBar } from '@/components/conversation/ConversationPinnedBar';
+import {
+  PersonProfileSheet,
+  type PersonProfilePreview,
+} from '@/components/profile/PersonProfileSheet';
 import { ConversationDateSeparator } from '@/components/conversation/ConversationDateSeparator';
 import { ConversationHeader } from '@/components/conversation/ConversationHeader';
 import { ConversationMessageItem } from '@/components/conversation/ConversationMessageItem';
@@ -29,12 +35,28 @@ import { shouldShowChatDaySeparatorChronological } from '@/features/requests/cha
 import { isProjectGroupAnnouncementMessage } from '@/features/projects/project-group-announcement';
 import {
   createPendingMessageId,
+  upsertMessageInCache,
   useLiveConversationMessages,
   useResolvedRequestConversation,
   useRequestMessages,
   useSendRequestMessage,
   useSendRequestMessageAttachment,
 } from '@/features/requests/conversation-api';
+import {
+  deleteGistGroupMessage,
+  fetchConversationMessagesAround,
+  gistQuoteExcerpt,
+  setGistChatPinnedMessage,
+} from '@/features/gist/gist-group-chat-api';
+import { profileQueryOptions } from '@/features/profile/api';
+import {
+  personProfilePreviewFromMessageSender,
+  personProfilePreviewFromProfileRow,
+} from '@/features/profile/person-profile-preview';
+import { copyTextToClipboard } from '@/lib/copy-to-clipboard';
+import type { RequestMessage } from '@/features/requests/conversation-message-model';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query/keys';
 import { isSystemMessage } from '@/features/requests/conversation-message-model';
 import {
   initialUploadStates,
@@ -53,15 +75,15 @@ import { useProjectGroupConversationMembers } from '@/features/projects/project-
 import {
   formatGroupMemberNames,
   groupMemberLineLabels,
-  isProjectGroupConversation,
 } from '@/features/projects/project-group-chat-display';
+import { useMarkConversationReadWhenVisible } from '@/features/requests/conversation-inbox-api';
 
 export function ConversationPage() {
   const router = useRouter();
   const search = useSearchParams();
   const id = useRouteParam('id');
   const returnTo = parseConversationReturnTo(search.get('returnTo'));
-
+  const queryClient = useQueryClient();
   const goBack = () => leaveMessageThread(router, returnTo);
   const userId = useUserId();
   const conversation = useResolvedRequestConversation(id);
@@ -82,10 +104,16 @@ export function ConversationPage() {
   const [focused, setFocused] = useState(true);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [sharingLocation, setSharingLocation] = useState(false);
+  const [replyTarget, setReplyTarget] = useState<ComposerReplyTarget | null>(null);
+  const [scrollTargetMessageId, setScrollTargetMessageId] = useState<string | null>(null);
+  const [profilePreview, setProfilePreview] = useState<PersonProfilePreview | null>(null);
+  const [openGroupMenuMessageId, setOpenGroupMenuMessageId] = useState<string | null>(null);
 
-  const isProjectGroupChat = isProjectGroupConversation(
-    conversation.data?.counterpartyDisplayName ?? null,
-  );
+  const isGistGroupChat = conversation.data?.conversationKind === 'gist_group';
+  const isProjectGroupChat = conversation.data?.conversationKind === 'project_group';
+  const isGroupThread = isGistGroupChat || isProjectGroupChat;
+  const gistId = conversation.data?.gistId;
+  const gistOwnerUserId = conversation.data?.requesterId ?? '';
   const groupMembers = useProjectGroupConversationMembers(conversationId, isProjectGroupChat);
   const groupMemberSubtitle = isProjectGroupChat
     ? formatGroupMemberNames(groupMemberLineLabels(groupMembers.data ?? [], userId ?? undefined))
@@ -130,6 +158,11 @@ export function ConversationPage() {
     [],
   );
 
+  const threadVisible =
+    focused && Boolean(conversationId) && conversation.isSuccess && !conversation.isPending;
+
+  useMarkConversationReadWhenVisible(conversationId, userId ?? undefined, threadVisible);
+
   useLiveConversationMessages(
     conversationId,
     requestId,
@@ -149,6 +182,147 @@ export function ConversationPage() {
   }, []);
 
   const rows = messages.messagesChronological ?? [];
+  const gistSenderSubtitle = useMemo(() => {
+    if (!isGistGroupChat) return null;
+
+    const senderIds: string[] = [];
+    for (const message of rows) {
+      if (isProjectGroupAnnouncementMessage(message) || isSystemMessage(message)) continue;
+      if (!senderIds.includes(message.senderId)) senderIds.push(message.senderId);
+    }
+
+    const ordered: string[] = [];
+    const viewerIsGistOwner = userId === gistOwnerUserId;
+    if (viewerIsGistOwner) {
+      for (const senderId of senderIds) {
+        if (senderId !== gistOwnerUserId) ordered.push(senderId);
+      }
+      if (senderIds.includes(gistOwnerUserId)) ordered.push(gistOwnerUserId);
+    } else {
+      if (senderIds.includes(gistOwnerUserId)) ordered.push(gistOwnerUserId);
+      for (const senderId of senderIds) {
+        if (senderId !== gistOwnerUserId) ordered.push(senderId);
+      }
+    }
+
+    const labels = ordered.map((senderId) => {
+      if (userId === senderId) return 'You';
+      const fromMessage = rows.find((row) => row.senderId === senderId)?.senderDisplayName?.trim();
+      return fromMessage || senderDisplayNameByUserId.get(senderId) || 'Member';
+    });
+
+    const line = formatGroupMemberNames(labels);
+    return line || null;
+  }, [gistOwnerUserId, isGistGroupChat, rows, senderDisplayNameByUserId, userId]);
+
+  const pinnedMessage = useMemo(() => {
+    const pinnedId = conversation.data?.pinnedMessageId;
+    if (!pinnedId) return null;
+    return rows.find((row) => row.id === pinnedId) ?? null;
+  }, [conversation.data?.pinnedMessageId, rows]);
+
+  const scrollToMessage = useCallback((messageId: string) => {
+    const el = document.getElementById(`conversation-message-${messageId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return true;
+    }
+    return false;
+  }, []);
+
+  const jumpToMessage = useCallback(
+    async (messageId: string) => {
+      if (!conversationId) return;
+      if (scrollToMessage(messageId)) return;
+
+      try {
+        const around = await fetchConversationMessagesAround(conversationId, messageId);
+        for (const row of around) {
+          upsertMessageInCache(queryClient, conversationId, row);
+        }
+        setScrollTargetMessageId(messageId);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not load message.');
+      }
+    },
+    [conversationId, queryClient, scrollToMessage],
+  );
+
+  useEffect(() => {
+    if (!scrollTargetMessageId) return;
+    if (scrollToMessage(scrollTargetMessageId)) {
+      setScrollTargetMessageId(null);
+    }
+  }, [rows, scrollTargetMessageId, scrollToMessage]);
+
+  const startReply = useCallback((message: RequestMessage) => {
+    setReplyTarget({
+      messageId: message.id,
+      label: gistQuoteExcerpt(message).slice(0, 120),
+    });
+  }, []);
+
+  const copyMessage = useCallback(async (message: RequestMessage) => {
+    const text = message.body.trim() || gistQuoteExcerpt(message);
+    if (!text) {
+      toast.error('Nothing to copy.');
+      return;
+    }
+    const copied = await copyTextToClipboard(text);
+    if (copied) toast.success('Copied.');
+    else toast.error('Could not copy.');
+  }, []);
+
+  const openSenderProfile = useCallback(
+    async (senderId: string, hint?: RequestMessage) => {
+      try {
+        const row = await queryClient.fetchQuery(profileQueryOptions(senderId));
+        setProfilePreview(personProfilePreviewFromProfileRow(row));
+      } catch {
+        setProfilePreview(
+          personProfilePreviewFromMessageSender({
+            senderId,
+            senderDisplayName:
+              hint?.senderDisplayName ?? senderDisplayNameByUserId.get(senderId),
+            senderAvatarPath: hint?.senderAvatarPath,
+          }),
+        );
+      }
+    },
+    [queryClient, senderDisplayNameByUserId],
+  );
+
+  const deleteGistMessage = useCallback(
+    async (messageId: string) => {
+      try {
+        await deleteGistGroupMessage(messageId);
+        if (conversationId) {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.requestMessages(conversationId),
+          });
+        }
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not delete message.');
+      }
+    },
+    [conversationId, queryClient],
+  );
+
+  const pinGistMessage = useCallback(
+    async (messageId: string) => {
+      if (!gistId) return;
+      try {
+        await setGistChatPinnedMessage(gistId, messageId);
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.resolvedRequestConversation(conversationId ?? ''),
+        });
+        toast.success('Message pinned.');
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not pin message.');
+      }
+    },
+    [conversationId, gistId, queryClient],
+  );
 
   const sendOutgoingAttachments = useCallback(
     async (pendingId: string, body: string, pending: ComposerPendingAttachment[], isRetry: boolean) => {
@@ -228,7 +402,12 @@ export function ConversationPage() {
 
     try {
       if (pending.length === 0) {
-        await sendText.mutateAsync({ body, pendingId });
+        await sendText.mutateAsync({
+          body,
+          pendingId,
+          replyToMessageId: replyTarget?.messageId ?? null,
+        });
+        setReplyTarget(null);
       } else {
         scrollToLatest();
         await sendOutgoingAttachments(pendingId, body, pending, false);
@@ -327,9 +506,18 @@ export function ConversationPage() {
         counterpartyName={conversation.data.counterpartyDisplayName}
         counterpartyAvatarPath={conversation.data.counterpartyAvatarPath}
         requestTitle={conversation.data.requestTitle}
-        groupMemberSubtitle={groupMemberSubtitle}
+        groupMemberSubtitle={isGistGroupChat ? gistSenderSubtitle : groupMemberSubtitle}
+        isGistGroupChat={isGistGroupChat}
+        gistFeel={conversation.data.gistFeel}
         onBack={goBack}
       />
+
+      {pinnedMessage ? (
+        <ConversationPinnedBar
+          excerpt={gistQuoteExcerpt(pinnedMessage)}
+          onPress={() => void jumpToMessage(pinnedMessage.id)}
+        />
+      ) : null}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-3 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))]">
         {messages.isPending && rows.length === 0 ? <ConversationMessagesSkeleton /> : null}
@@ -338,13 +526,20 @@ export function ConversationPage() {
             const isOutgoing = message.senderId === userId;
             const centeredTimeline =
               isProjectGroupAnnouncementMessage(message) ||
-              (isProjectGroupChat && isSystemMessage(message));
+              (isGroupThread && isSystemMessage(message));
             return (
             <div
               key={message.id}
+              id={`conversation-message-${message.id}`}
               className={cn(
                 'flex w-full flex-col',
-                centeredTimeline ? 'items-center' : isOutgoing ? 'items-end' : 'items-start',
+                centeredTimeline
+                  ? 'items-center'
+                  : isGroupThread
+                    ? 'items-stretch'
+                    : isOutgoing
+                      ? 'items-end'
+                      : 'items-start',
               )}
             >
               {shouldShowChatDaySeparatorChronological(rows, index) ? (
@@ -355,8 +550,28 @@ export function ConversationPage() {
                 isOutgoing={isOutgoing}
                 viewerUserId={userId}
                 outgoingUploadStateByAttachmentId={outgoingUploadByMessageId[message.id]}
-                isProjectGroupChat={isProjectGroupChat}
+                isProjectGroupChat={isGroupThread}
                 senderDisplayNameByUserId={senderDisplayNameByUserId}
+                onJumpToMessage={(messageId) => void jumpToMessage(messageId)}
+                groupChat={
+                  isGroupThread
+                    ? {
+                        gistOwnerUserId: isGistGroupChat ? gistOwnerUserId : undefined,
+                        openMenuMessageId: openGroupMenuMessageId,
+                        onOpenMenuMessageId: setOpenGroupMenuMessageId,
+                        onOpenSenderProfile: (senderId) =>
+                          void openSenderProfile(senderId, message),
+                        onReply: startReply,
+                        onCopy: (row) => void copyMessage(row),
+                        onDelete: isGistGroupChat
+                          ? (messageId) => void deleteGistMessage(messageId)
+                          : undefined,
+                        onPin: isGistGroupChat
+                          ? (messageId) => void pinGistMessage(messageId)
+                          : undefined,
+                      }
+                    : null
+                }
               />
             </div>
             );
@@ -392,9 +607,17 @@ export function ConversationPage() {
             sharingLocation={sharingLocation}
             disabled={!messagingEnabled}
             disabledHint="Messaging is read-only for this conversation."
+            replyTarget={isGistGroupChat ? replyTarget : null}
+            onClearReply={isGistGroupChat ? () => setReplyTarget(null) : undefined}
           />
         </div>
       </div>
+
+      <PersonProfileSheet
+        open={profilePreview !== null}
+        profile={profilePreview}
+        onClose={() => setProfilePreview(null)}
+      />
 
       {captureOpen && userId ? (
         <LiveProfilePhotoCapture

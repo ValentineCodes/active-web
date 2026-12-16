@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { HomeTabBar } from '@/components/ui/HomeTabBar';
 import { useTrackTabForCreateReturn } from '@/features/navigation/use-track-tab-for-create-return';
+import { useConversationInboxUnreadCount } from '@/features/requests/conversation-inbox-api';
 import { useNotificationUnreadCount } from '@/features/notifications/inbox';
 import { useNotificationBridge } from '@/lib/notifications';
 import { useColors } from '@/theme';
@@ -25,6 +26,7 @@ export default function TabsLayout() {
   useTrackTabForCreateReturn();
   const colors = useColors();
   const unread = useNotificationUnreadCount();
+  const messageUnread = useConversationInboxUnreadCount();
 
   useNotificationBridge();
 
@@ -65,6 +67,15 @@ export default function TabsLayout() {
         options={{
           title: 'Create',
           href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="messages"
+        options={{
+          title: 'Messages',
+          tabBarIcon: (props) => <TabIcon {...props} name="chatbubbles-outline" />,
+          tabBarBadge:
+            messageUnread.data && messageUnread.data > 0 ? messageUnread.data : undefined,
         }}
       />
       <Tabs.Screen

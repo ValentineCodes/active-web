@@ -604,7 +604,7 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
         <ProjectGroupChatFab
           accessibilityLabel="Open chat with creator"
           onPress={() =>
-            router.push(`/conversation/${workerPreHandshakeConversationId}` as Href)
+            router.push(`/messages/${workerPreHandshakeConversationId}` as Href)
           }
         />
       ) : null}

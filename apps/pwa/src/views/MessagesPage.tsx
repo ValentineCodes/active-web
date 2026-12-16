@@ -1,81 +1,97 @@
-import Link from '@/components/AppLink';
+'use client';
 
-import { FlowScreen } from '@/components/layout/FlowScreen';
-import { conversationHref } from '@/lib/conversation-navigation';
-import { Avatar } from '@/components/ui/Avatar';
-import { MessagesInboxSkeleton } from '@/components/ui/content-skeletons';
+import { useMemo, useRef } from 'react';
+
+import {
+  MessageInboxListItem,
+  MessageInboxListItemSkeleton,
+} from '@/components/messages/MessageInboxListItem';
+import { Screen } from '@/components/ui/Screen';
+import { SkeletonBlock } from '@/components/ui/Skeleton';
+import { readAppTabBarInset } from '@/components/ui/tab-bar-insets';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
-import { useConversationInbox } from '@/features/requests/conversation-inbox-api';
-import { formatAgo } from '@/lib/format';
-
-function InboxRow({
-  conversationId,
-  title,
-  preview,
-  at,
-  unread,
-  avatarPath,
-  name,
-}: {
-  conversationId: string;
-  title: string;
-  preview: string | null;
-  at: string | null;
-  unread: number;
-  avatarPath: string | null;
-  name: string | null;
-}) {
-  return (
-    <Link
-      href={conversationHref(conversationId, '/messages')}
-      className="shadow-card flex items-center gap-3 rounded-2xl border border-hairline bg-elevated p-4 active:opacity-90"
-    >
-      <Avatar path={avatarPath} name={name} size="md" />
-      <p className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-ink">{title}</span>
-        <span className="block truncate text-xs text-subtle">{preview ?? 'No messages yet'}</span>
-      </p>
-      <span className="flex flex-col items-end gap-1">
-        {at ? <span className="text-[10px] text-subtle">{formatAgo(at)}</span> : null}
-        {unread > 0 ? (
-          <span className="rounded-full bg-danger px-2 py-0.5 text-[10px] font-bold text-white">{unread}</span>
-        ) : null}
-      </span>
-    </Link>
-  );
-}
+import {
+  useConversationInbox,
+  useConversationInboxUnreadCount,
+} from '@/features/requests/conversation-inbox-api';
+import { useElementScrollRestoration } from '@/lib/navigation/use-element-scroll-restoration';
+import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 
 export function MessagesPage() {
   const inbox = useConversationInbox();
+  const unread = useConversationInboxUnreadCount();
+  const inboxSkeleton = showQuerySkeleton(inbox);
+  const paddingBottom = readAppTabBarInset(24);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollReady = inbox.isSuccess || inbox.isError;
+  const onPersistScroll = useElementScrollRestoration('screen:messages', scrollRef, scrollReady);
+
+  const unreadCount = unread.data ?? 0;
+  const unreadLabel = useMemo(() => {
+    if (unreadCount === 0) return 'No unread messages';
+    if (unreadCount === 1) return '1 unread message';
+    return `${unreadCount} unread messages`;
+  }, [unreadCount]);
+
+  const inboxEmpty = (inbox.isSuccess || inbox.isError) && (inbox.data?.length ?? 0) === 0;
+
+  if (inbox.isError) {
+    return (
+      <Screen className="px-5 pt-4">
+        <InlineError error={inbox.error} />
+      </Screen>
+    );
+  }
 
   return (
-    <FlowScreen title="Messages" backTo="/home" bodyClassName="flex flex-col gap-3">
-      {inbox.isLoading ? <MessagesInboxSkeleton /> : null}
-      {inbox.isError ? <InlineError error={inbox.error} /> : null}
+    <Screen className="h-full min-h-0 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex flex-row items-center justify-between gap-3 px-5 pb-3 pt-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h1 className="text-2xl font-bold text-ink">Messages</h1>
+            {inboxSkeleton ? (
+              <SkeletonBlock className="mt-1 h-3 w-28 rounded-md" />
+            ) : (
+              <p className="text-xs text-muted">{unreadLabel}</p>
+            )}
+          </div>
+        </div>
 
-      {!inbox.isLoading && inbox.data?.length === 0 ? (
-        <EmptyState
-          icon="notifications-outline"
-          title="No conversations"
-          message="Chats appear after you connect on a request."
-        />
-      ) : null}
-
-      <ul className="flex flex-col gap-3">
-        {inbox.data?.map((row) => (
-          <li key={row.conversationId}>
-            <InboxRow
-              conversationId={row.conversationId}
-              title={row.requestTitle}
-              preview={row.latestMessageBody}
-              at={row.latestMessageAt}
-              unread={row.unreadCount}
-              avatarPath={row.counterpartyAvatarPath}
-              name={row.counterpartyDisplayName}
-            />
-          </li>
-        ))}
-      </ul>
-    </FlowScreen>
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto pt-1"
+          style={{ paddingBottom }}
+          onScroll={onPersistScroll}
+        >
+          {inboxSkeleton ? (
+            <>
+              {Array.from({ length: 6 }, (_, index) => (
+                <MessageInboxListItemSkeleton key={index} showTopDivider={index > 0} />
+              ))}
+            </>
+          ) : inboxEmpty ? (
+            <div className="flex min-h-full flex-col justify-center px-5">
+              <EmptyState
+                layout="list"
+                icon="chatbubbles-outline"
+                title="No conversations"
+                message="Join a gist chat or connect on a request to start messaging."
+                messageClassName="max-w-52 text-center text-sm"
+              />
+            </div>
+          ) : (
+            <>
+              {inbox.data?.map((row, index) => (
+                <MessageInboxListItem
+                  key={row.conversationId}
+                  row={row}
+                  showTopDivider={index > 0}
+                />
+              ))}
+            </>
+          )}
+        </div>
+      </div>
+    </Screen>
   );
 }

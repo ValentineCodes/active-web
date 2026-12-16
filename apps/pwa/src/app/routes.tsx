@@ -33,7 +33,6 @@ import { ProjectAssignmentRatePage } from '@/views/ProjectAssignmentRatePage';
 import { ProjectDetailPage } from '@/views/ProjectDetailPage';
 import { ProjectNewPage } from '@/views/ProjectNewPage';
 import { GistDetailPage } from '@/views/GistDetailPage';
-import { GistCommentsPage } from '@/views/GistCommentsPage';
 import { GistNewPage } from '@/views/GistNewPage';
 import { SettingsPage } from '@/views/SettingsPage';
 import { PrivacySettingsPage } from '@/views/settings/PrivacySettingsPage';
@@ -156,7 +155,6 @@ export function AppRoutes() {
           <Route path="/respond/:id" element={<RespondRedirectPageRoute />} />
           <Route path="/project/:id" element={<ProjectDetailPage />} />
           <Route path="/gist/:id" element={<GistDetailPage />} />
-          <Route path="/gist/:id/comments" element={<GistCommentsPage />} />
           <Route path="/u/:username" element={<PublicProfilePageRoute />} />
         </Route>
 
@@ -168,6 +166,7 @@ export function AppRoutes() {
           <Route element={<SignedInShell />}>
             <Route element={<TabsShell />}>
               <Route path="/activity" element={<Navigate to="/profile?tab=requests" replace />} />
+              <Route path="/messages" element={<MessagesPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
             </Route>
             <Route
@@ -190,7 +189,6 @@ export function AppRoutes() {
             <Route path="/settings/blocked-users" element={<BlockedUsersPage />} />
             <Route path="/settings/privacy" element={<PrivacySettingsPage />} />
             <Route path="/settings/premium" element={<PremiumSettingsPage />} />
-            <Route path="/messages" element={<MessagesPage />} />
             <Route path="/messages/:id" element={<ConversationPage />} />
             <Route path="/request/new" element={<RequestNewPageRoute />} />
             <Route path="/project/new" element={<ProjectNewPage />} />

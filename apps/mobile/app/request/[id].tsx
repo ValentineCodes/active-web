@@ -171,7 +171,7 @@ export default function RequestDetailScreen() {
       openPreHandshakeChat.mutate(responseId, {
         onSuccess: (conversationId) => {
           dismissProfileSheet();
-          router.push(`/conversation/${conversationId}`);
+          router.push(`/messages/${conversationId}`);
         },
       });
     },

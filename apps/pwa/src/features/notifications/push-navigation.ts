@@ -70,12 +70,15 @@ export function resolveNotificationHref(item: NotificationNavigationInput): stri
   const withdrawalHref = withdrawalDetailHrefFromMetadata(item.metadata);
   if (withdrawalHref) return withdrawalHref;
 
-  if (item.type === 'new_message' && item.requestId) {
-    const conversationId = item.metadata?.conversation_id;
-    if (typeof conversationId === 'string' && conversationId.length > 0) {
-      return `/conversation/${conversationId}`;
+  const conversationId = item.metadata?.conversation_id;
+  if (typeof conversationId === 'string' && conversationId.length > 0) {
+    if (item.type === 'new_message' || item.url?.startsWith('/messages/')) {
+      return `/messages/${conversationId}`;
     }
-    return `/conversation/${item.requestId}`;
+  }
+
+  if (item.type === 'new_message') {
+    return null;
   }
 
   if (item.requestId) {

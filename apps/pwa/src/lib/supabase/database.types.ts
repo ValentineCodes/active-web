@@ -549,85 +549,272 @@ export type Database = {
           },
         ]
       }
-      gist_comment_reactions: {
+      gist_group_conversation_members: {
         Row: {
-          comment_id: string
+          conversation_id: string
+          is_owner_admin: boolean
+          joined_at: string
+          removed_at: string | null
+          removed_by: string | null
+          status: Database["public"]["Enums"]["gist_chat_member_status"]
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          is_owner_admin?: boolean
+          joined_at?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          status: Database["public"]["Enums"]["gist_chat_member_status"]
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          is_owner_admin?: boolean
+          joined_at?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          status?: Database["public"]["Enums"]["gist_chat_member_status"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gist_group_conversation_members_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "gist_group_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gist_group_conversation_members_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gist_group_conversation_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gist_group_conversations: {
+        Row: {
+          access_mode: Database["public"]["Enums"]["gist_chat_access_mode"]
           created_at: string
+          gist_id: string
+          id: string
+          pinned_message_id: string | null
+          previous_access_mode:
+            | Database["public"]["Enums"]["gist_chat_access_mode"]
+            | null
+          updated_at: string
+        }
+        Insert: {
+          access_mode?: Database["public"]["Enums"]["gist_chat_access_mode"]
+          created_at?: string
+          gist_id: string
+          id?: string
+          pinned_message_id?: string | null
+          previous_access_mode?:
+            | Database["public"]["Enums"]["gist_chat_access_mode"]
+            | null
+          updated_at?: string
+        }
+        Update: {
+          access_mode?: Database["public"]["Enums"]["gist_chat_access_mode"]
+          created_at?: string
+          gist_id?: string
+          id?: string
+          pinned_message_id?: string | null
+          previous_access_mode?:
+            | Database["public"]["Enums"]["gist_chat_access_mode"]
+            | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gist_group_conversations_gist_id_fkey"
+            columns: ["gist_id"]
+            isOneToOne: true
+            referencedRelation: "gists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gist_group_conversations_pinned_message_fkey"
+            columns: ["pinned_message_id"]
+            isOneToOne: false
+            referencedRelation: "gist_group_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gist_group_message_attachments: {
+        Row: {
+          attachment_type: Database["public"]["Enums"]["conversation_attachment_type"]
+          conversation_id: string
+          created_at: string
+          file_name: string | null
+          file_size: number | null
+          id: string
+          message_id: string
+          mime_type: string
+          sender_id: string
+          storage_path: string
+          uploaded_at: string | null
+        }
+        Insert: {
+          attachment_type: Database["public"]["Enums"]["conversation_attachment_type"]
+          conversation_id: string
+          created_at?: string
+          file_name?: string | null
+          file_size?: number | null
+          id?: string
+          message_id: string
+          mime_type: string
+          sender_id: string
+          storage_path: string
+          uploaded_at?: string | null
+        }
+        Update: {
+          attachment_type?: Database["public"]["Enums"]["conversation_attachment_type"]
+          conversation_id?: string
+          created_at?: string
+          file_name?: string | null
+          file_size?: number | null
+          id?: string
+          message_id?: string
+          mime_type?: string
+          sender_id?: string
+          storage_path?: string
+          uploaded_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gist_group_message_attachments_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "gist_group_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gist_group_message_attachments_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "gist_group_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gist_group_message_attachments_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gist_group_message_reactions: {
+        Row: {
+          created_at: string
+          message_id: string
           reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
           user_id: string
         }
         Insert: {
-          comment_id: string
           created_at?: string
+          message_id: string
           reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
           user_id: string
         }
         Update: {
-          comment_id?: string
           created_at?: string
+          message_id?: string
           reaction?: Database["public"]["Enums"]["gist_viewer_reaction"]
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "gist_comment_reactions_comment_id_fkey"
-            columns: ["comment_id"]
+            foreignKeyName: "gist_group_message_reactions_message_id_fkey"
+            columns: ["message_id"]
             isOneToOne: false
-            referencedRelation: "gist_comments"
+            referencedRelation: "gist_group_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gist_group_message_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
-      gist_comments: {
+      gist_group_messages: {
         Row: {
           body: string
+          conversation_id: string
           created_at: string
-          dislike_count: number
-          gist_id: string
+          deleted_at: string | null
           id: string
-          like_count: number
-          parent_comment_id: string | null
-          pinned_at: string | null
+          message_type: Database["public"]["Enums"]["conversation_message_type"]
+          metadata: Json | null
+          quote_snapshot: Json | null
+          read_at: string | null
+          reply_to_message_id: string | null
+          sender_id: string
           updated_at: string
-          user_id: string
         }
         Insert: {
           body: string
+          conversation_id: string
           created_at?: string
-          dislike_count?: number
-          gist_id: string
+          deleted_at?: string | null
           id?: string
-          like_count?: number
-          parent_comment_id?: string | null
-          pinned_at?: string | null
+          message_type?: Database["public"]["Enums"]["conversation_message_type"]
+          metadata?: Json | null
+          quote_snapshot?: Json | null
+          read_at?: string | null
+          reply_to_message_id?: string | null
+          sender_id: string
           updated_at?: string
-          user_id: string
         }
         Update: {
           body?: string
+          conversation_id?: string
           created_at?: string
-          dislike_count?: number
-          gist_id?: string
+          deleted_at?: string | null
           id?: string
-          like_count?: number
-          parent_comment_id?: string | null
-          pinned_at?: string | null
+          message_type?: Database["public"]["Enums"]["conversation_message_type"]
+          metadata?: Json | null
+          quote_snapshot?: Json | null
+          read_at?: string | null
+          reply_to_message_id?: string | null
+          sender_id?: string
           updated_at?: string
-          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "gist_comments_gist_id_fkey"
-            columns: ["gist_id"]
+            foreignKeyName: "gist_group_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
             isOneToOne: false
-            referencedRelation: "gists"
+            referencedRelation: "gist_group_conversations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "gist_comments_parent_comment_id_fkey"
-            columns: ["parent_comment_id"]
+            foreignKeyName: "gist_group_messages_reply_to_message_id_fkey"
+            columns: ["reply_to_message_id"]
             isOneToOne: false
-            referencedRelation: "gist_comments"
+            referencedRelation: "gist_group_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gist_group_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -5112,6 +5299,10 @@ export type Database = {
         Args: { p_milestone_id: string }
         Returns: undefined
       }
+      approve_gist_chat_member: {
+        Args: { p_gist_id: string; p_user_id: string }
+        Returns: undefined
+      }
       approve_project_assignment_milestone: {
         Args: { p_idempotency_key: string; p_milestone_id: string }
         Returns: string
@@ -5136,6 +5327,10 @@ export type Database = {
       }
       assert_dispute_evidence_paths: {
         Args: { p_paths: string[]; p_reporter_id: string }
+        Returns: undefined
+      }
+      assert_gist_group_owner_admin: {
+        Args: { p_gist_id: string; p_user_id: string }
         Returns: undefined
       }
       assert_gist_post_video_input: {
@@ -5281,7 +5476,10 @@ export type Database = {
           author_display_name: string
           author_id: string
           body: Json
-          comment_count: number
+          chat_access_mode: Database["public"]["Enums"]["gist_chat_access_mode"]
+          chat_conversation_id: string
+          chat_messaging_enabled: boolean
+          chat_participant_count: number
           dislike_count: number
           distance_m: number
           feel: Database["public"]["Enums"]["gist_post_feel"]
@@ -5296,26 +5494,7 @@ export type Database = {
           video_duration_ms: number
           video_path: string
           video_poster_path: string
-          viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
-        }[]
-      }
-      browse_gist_comments: {
-        Args: { p_cursor?: string; p_gist_id: string; p_limit?: number }
-        Returns: {
-          author_avatar_path: string
-          author_display_name: string
-          body: string
-          comment_id: string
-          created_at: string
-          dislike_count: number
-          gist_id: string
-          gist_owner_display_name: string
-          gist_owner_liked: boolean
-          like_count: number
-          parent_comment_id: string
-          pinned_at: string
-          replies: Json
-          user_id: string
+          viewer_chat_membership: Database["public"]["Enums"]["gist_chat_viewer_membership"]
           viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
         }[]
       }
@@ -5717,14 +5896,6 @@ export type Database = {
         }
         Returns: string
       }
-      create_gist_comment: {
-        Args: {
-          p_body: string
-          p_gist_id: string
-          p_parent_comment_id?: string
-        }
-        Returns: string
-      }
       create_notification: {
         Args: {
           p_body: string
@@ -5829,7 +6000,10 @@ export type Database = {
         Returns: undefined
       }
       delete_gist: { Args: { p_gist_id: string }; Returns: undefined }
-      delete_gist_comment: { Args: { p_comment_id: string }; Returns: number }
+      delete_gist_group_message: {
+        Args: { p_message_id: string }
+        Returns: undefined
+      }
       delete_my_web_push_subscriptions: { Args: never; Returns: undefined }
       delete_saved_location: {
         Args: { p_saved_location_id: string }
@@ -5841,6 +6015,17 @@ export type Database = {
       }
       delete_web_push_subscription: {
         Args: { p_endpoint: string }
+        Returns: undefined
+      }
+      deliver_chat_message_push: {
+        Args: {
+          p_body: string
+          p_event_key: string
+          p_metadata?: Json
+          p_recipient_user_id: string
+          p_title: string
+          p_url: string
+        }
         Returns: undefined
       }
       deliver_expo_push: {
@@ -5896,6 +6081,10 @@ export type Database = {
         Returns: undefined
       }
       display_first_name: { Args: { p_display_name: string }; Returns: string }
+      ensure_gist_group_conversation: {
+        Args: { p_gist_id: string }
+        Returns: string
+      }
       ensure_project_group_conversation: {
         Args: { p_project_id: string }
         Returns: string
@@ -6270,7 +6459,10 @@ export type Database = {
           message_id: string
           message_type: Database["public"]["Enums"]["conversation_message_type"]
           metadata: Json
+          quote_snapshot: Json
+          reactions: Json
           read_at: string
+          reply_to_message_id: string
           sender_display_name: string
           sender_id: string
         }[]
@@ -6324,6 +6516,42 @@ export type Database = {
         Args: { p_author_id: string; p_body: Json; p_path: string }
         Returns: boolean
       }
+      gist_chat_participant_count: {
+        Args: { p_gist_id: string }
+        Returns: number
+      }
+      gist_chat_sending_allowed: {
+        Args: { p_conversation_id: string }
+        Returns: boolean
+      }
+      gist_chat_viewer_membership_for_gist: {
+        Args: { p_gist_id: string; p_user_id: string }
+        Returns: Database["public"]["Enums"]["gist_chat_viewer_membership"]
+      }
+      gist_group_active_member: {
+        Args: { p_conversation_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      gist_group_conversation_for_gist: {
+        Args: { p_gist_id: string; p_user_id: string }
+        Returns: string
+      }
+      gist_group_conversation_is_accessible: {
+        Args: { p_conversation_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      gist_group_message_attachments_for_row: {
+        Args: { p_message_id: string }
+        Returns: Json
+      }
+      gist_group_message_reactions_for_row: {
+        Args: { p_message_id: string }
+        Returns: Json
+      }
+      gist_group_unread_count: {
+        Args: { p_conversation_id: string; p_user_id: string }
+        Returns: number
+      }
       gist_media_is_published: { Args: { p_name: string }; Returns: boolean }
       guest_can_read_marketplace_media: {
         Args: { p_name: string }
@@ -6348,7 +6576,32 @@ export type Database = {
         Args: { p_invitee_id: string; p_project_id: string }
         Returns: string
       }
+      join_gist_chat: { Args: { p_gist_id: string }; Returns: string }
       kobo_to_ngn_major: { Args: { p_kobo: number }; Returns: number }
+      leave_gist_chat: { Args: { p_gist_id: string }; Returns: undefined }
+      list_conversation_messages_around: {
+        Args: {
+          p_after?: number
+          p_before?: number
+          p_conversation_id: string
+          p_message_id: string
+        }
+        Returns: {
+          attachments: Json
+          body: string
+          created_at: string
+          message_id: string
+          message_type: Database["public"]["Enums"]["conversation_message_type"]
+          metadata: Json
+          quote_snapshot: Json
+          reactions: Json
+          read_at: string
+          reply_to_message_id: string
+          sender_avatar_path: string
+          sender_display_name: string
+          sender_id: string
+        }[]
+      }
       list_engagement_milestones: {
         Args: { p_request_id: string }
         Returns: {
@@ -6409,6 +6662,28 @@ export type Database = {
           title: string
         }[]
       }
+      list_my_message_conversations: {
+        Args: never
+        Returns: {
+          context_id: string
+          conversation_id: string
+          conversation_kind: Database["public"]["Enums"]["message_conversation_kind"]
+          counterparty_avatar_captured_in_app: boolean
+          counterparty_avatar_path: string
+          counterparty_display_name: string
+          counterparty_identity_verified: boolean
+          gist_feel: Database["public"]["Enums"]["gist_post_feel"]
+          latest_message_at: string
+          latest_message_body: string
+          latest_message_sender_display_name: string
+          latest_message_sender_id: string
+          messaging_enabled: boolean
+          thumbnail_path: string
+          title: string
+          unread_count: number
+          updated_at: string
+        }[]
+      }
       list_my_project_assignments: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: {
@@ -6435,26 +6710,6 @@ export type Database = {
           ledger_id: string
           reason: string
           source: string
-        }[]
-      }
-      list_my_request_conversations: {
-        Args: never
-        Returns: {
-          conversation_id: string
-          counterparty_avatar_captured_in_app: boolean
-          counterparty_avatar_path: string
-          counterparty_display_name: string
-          counterparty_id: string
-          counterparty_identity_verified: boolean
-          latest_message_at: string
-          latest_message_body: string
-          latest_message_sender_id: string
-          messaging_enabled: boolean
-          request_id: string
-          request_status: Database["public"]["Enums"]["request_status"]
-          request_title: string
-          unread_count: number
-          updated_at: string
         }[]
       }
       list_my_saved_locations: {
@@ -6660,7 +6915,11 @@ export type Database = {
           message_id: string
           message_type: Database["public"]["Enums"]["conversation_message_type"]
           metadata: Json
+          quote_snapshot: Json
+          reactions: Json
           read_at: string
+          reply_to_message_id: string
+          sender_avatar_path: string
           sender_display_name: string
           sender_id: string
         }[]
@@ -7148,6 +7407,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      reject_gist_chat_member: {
+        Args: { p_gist_id: string; p_user_id: string }
+        Returns: undefined
+      }
       reject_project_worker_response: {
         Args: { p_assignment_id: string; p_reason?: string }
         Returns: undefined
@@ -7169,6 +7432,10 @@ export type Database = {
         Returns: undefined
       }
       release_provider: { Args: { p_provider_id: string }; Returns: undefined }
+      remove_gist_chat_member: {
+        Args: { p_gist_id: string; p_user_id: string }
+        Returns: undefined
+      }
       replace_milestone_proposal_items: {
         Args: { p_items: Json; p_proposal_id: string }
         Returns: undefined
@@ -7349,14 +7616,20 @@ export type Database = {
       resolve_request_conversation_for_viewer: {
         Args: { p_lookup_id: string }
         Returns: {
+          chat_access_mode: Database["public"]["Enums"]["gist_chat_access_mode"]
           conversation_id: string
+          conversation_kind: Database["public"]["Enums"]["message_conversation_kind"]
           counterparty_avatar_path: string
           counterparty_display_name: string
           counterparty_id: string
           counterparty_identity_verified: boolean
           created_at: string
+          gist_attachment_path: string
+          gist_feel: Database["public"]["Enums"]["gist_post_feel"]
+          gist_id: string
           is_pre_handshake: boolean
           messaging_enabled: boolean
+          pinned_message_id: string
           request_description: string
           request_id: string
           request_status: Database["public"]["Enums"]["request_status"]
@@ -7482,7 +7755,11 @@ export type Database = {
         }[]
       }
       send_request_message: {
-        Args: { p_body: string; p_conversation_id: string }
+        Args: {
+          p_body: string
+          p_conversation_id: string
+          p_reply_to_message_id?: string
+        }
         Returns: string
       }
       send_request_message_attachment: {
@@ -7510,20 +7787,23 @@ export type Database = {
         Args: { p_bank_account_id: string }
         Returns: undefined
       }
-      set_gist_comment_pinned: {
-        Args: { p_comment_id: string; p_gist_id: string; p_pinned: boolean }
+      set_gist_chat_access_mode: {
+        Args: {
+          p_gist_id: string
+          p_mode: Database["public"]["Enums"]["gist_chat_access_mode"]
+        }
         Returns: undefined
       }
-      set_gist_comment_viewer_reaction: {
+      set_gist_chat_pinned_message: {
+        Args: { p_gist_id: string; p_message_id: string }
+        Returns: undefined
+      }
+      set_gist_group_message_reaction: {
         Args: {
-          p_comment_id: string
-          p_pressed: Database["public"]["Enums"]["gist_viewer_reaction"]
+          p_message_id: string
+          p_reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
         }
-        Returns: {
-          dislike_count: number
-          like_count: number
-          viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
-        }[]
+        Returns: undefined
       }
       set_gist_viewer_reaction: {
         Args: {
@@ -7648,10 +7928,6 @@ export type Database = {
         Returns: boolean
       }
       unblock_user: { Args: { p_blocked_id: string }; Returns: undefined }
-      update_gist_comment: {
-        Args: { p_body: string; p_comment_id: string }
-        Returns: undefined
-      }
       update_project: {
         Args: {
           p_attachment_path?: string
@@ -7934,6 +8210,9 @@ export type Database = {
         | "declined"
         | "expired"
         | "superseded"
+      gist_chat_access_mode: "open" | "approval_required" | "closed"
+      gist_chat_member_status: "active" | "left" | "pending" | "removed"
+      gist_chat_viewer_membership: "none" | "pending" | "active" | "removed"
       gist_post_feel: "info" | "angry" | "laugh" | "love" | "wow"
       gist_viewer_reaction: "like" | "dislike"
       marketplace_content_report_reason:
@@ -7944,7 +8223,16 @@ export type Database = {
         | "safety"
         | "other"
       marketplace_content_report_status: "open" | "resolved"
-      marketplace_content_subject_type: "request" | "project" | "gist"
+      marketplace_content_subject_type:
+        | "request"
+        | "project"
+        | "gist"
+        | "gist_chat_message"
+      message_conversation_kind:
+        | "request"
+        | "project_prehandshake"
+        | "project_group"
+        | "gist_group"
       milestone_proposal_status:
         | "draft"
         | "proposed"
@@ -8244,6 +8532,9 @@ export const Constants = {
         "expired",
         "superseded",
       ],
+      gist_chat_access_mode: ["open", "approval_required", "closed"],
+      gist_chat_member_status: ["active", "left", "pending", "removed"],
+      gist_chat_viewer_membership: ["none", "pending", "active", "removed"],
       gist_post_feel: ["info", "angry", "laugh", "love", "wow"],
       gist_viewer_reaction: ["like", "dislike"],
       marketplace_content_report_reason: [
@@ -8255,7 +8546,18 @@ export const Constants = {
         "other",
       ],
       marketplace_content_report_status: ["open", "resolved"],
-      marketplace_content_subject_type: ["request", "project", "gist"],
+      marketplace_content_subject_type: [
+        "request",
+        "project",
+        "gist",
+        "gist_chat_message",
+      ],
+      message_conversation_kind: [
+        "request",
+        "project_prehandshake",
+        "project_group",
+        "gist_group",
+      ],
       milestone_proposal_status: [
         "draft",
         "proposed",

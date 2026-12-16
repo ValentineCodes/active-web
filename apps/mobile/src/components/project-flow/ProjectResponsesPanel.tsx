@@ -55,7 +55,7 @@ export function ProjectResponsesPanel({
       void openProjectChat
         .mutateAsync(assignmentId)
         .then((conversationId) => {
-          router.push(`/conversation/${conversationId}` as Href);
+          router.push(`/messages/${conversationId}` as Href);
         })
         .catch((error) => {
           showAppToast(error instanceof Error ? error.message : 'Could not open chat', 'warning');

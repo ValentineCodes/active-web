@@ -9,6 +9,6 @@ describe('routeShowsHomeTabBar', () => {
     expect(routeShowsHomeTabBar('/notifications')).toBe(true);
     expect(routeShowsHomeTabBar('/profile')).toBe(false);
     expect(routeShowsHomeTabBar('/project/abc')).toBe(false);
-    expect(routeShowsHomeTabBar('/messages')).toBe(false);
+    expect(routeShowsHomeTabBar('/messages')).toBe(true);
   });
 });

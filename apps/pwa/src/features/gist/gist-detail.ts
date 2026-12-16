@@ -7,6 +7,10 @@ import {
   parseGistViewerReaction,
   type GistViewerReaction,
 } from '@/features/gist/gist-viewer-reaction';
+import type { Database } from '@/lib/supabase/database.types';
+
+export type GistChatViewerMembership = Database['public']['Enums']['gist_chat_viewer_membership'];
+export type GistChatAccessMode = Database['public']['Enums']['gist_chat_access_mode'];
 
 export type GistDetail = PublicGist & {
   body: JSONContent;
@@ -15,7 +19,11 @@ export type GistDetail = PublicGist & {
   /** False on feed-seeded cache until `browse_gist` returns global totals. */
   reactionCountsReady: boolean;
   viewer_reaction?: GistViewerReaction | null;
-  comment_count: number;
+  chat_conversation_id: string | null;
+  chat_participant_count: number;
+  viewer_chat_membership: GistChatViewerMembership;
+  chat_access_mode: GistChatAccessMode;
+  chat_messaging_enabled: boolean;
 };
 
 /** Cached on feed→detail navigation until `browse_gist` returns the real document. */
@@ -46,7 +54,11 @@ export function gistDetailPreviewFromFeed(gist: PublicGist): GistDetail {
     like_count: 0,
     dislike_count: 0,
     reactionCountsReady: false,
-    comment_count: 0,
+    chat_conversation_id: null,
+    chat_participant_count: 0,
+    viewer_chat_membership: 'none',
+    chat_access_mode: 'open',
+    chat_messaging_enabled: true,
   };
 }
 
@@ -70,8 +82,12 @@ export function gistDetailFromBrowseRow(row: {
   like_count?: number | null;
   dislike_count?: number | null;
   viewer_reaction?: unknown;
-  comment_count?: number | null;
   body: unknown;
+  chat_conversation_id?: string | null;
+  chat_participant_count?: number | null;
+  viewer_chat_membership?: GistChatViewerMembership | null;
+  chat_access_mode?: GistChatAccessMode | null;
+  chat_messaging_enabled?: boolean | null;
 }): GistDetail {
   const body = parseGistDetailBody(row.body);
 
@@ -96,7 +112,11 @@ export function gistDetailFromBrowseRow(row: {
     dislike_count: parseGistReactionCount(row.dislike_count),
     reactionCountsReady: row.like_count != null && row.dislike_count != null,
     viewer_reaction: parseGistViewerReaction(row.viewer_reaction),
-    comment_count: parseGistReactionCount(row.comment_count),
+    chat_conversation_id: row.chat_conversation_id ?? null,
+    chat_participant_count: parseGistReactionCount(row.chat_participant_count),
+    viewer_chat_membership: row.viewer_chat_membership ?? 'none',
+    chat_access_mode: row.chat_access_mode ?? 'open',
+    chat_messaging_enabled: row.chat_messaging_enabled ?? true,
     body,
   };
 }

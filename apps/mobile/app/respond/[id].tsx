@@ -522,7 +522,7 @@ export default function RespondScreen() {
       {workerDiscussConversationId ? (
         <ProjectGroupChatFab
           accessibilityLabel="Open chat with requester"
-          onPress={() => router.push(`/conversation/${workerDiscussConversationId}`)}
+          onPress={() => router.push(`/messages/${workerDiscussConversationId}`)}
         />
       ) : null}
 

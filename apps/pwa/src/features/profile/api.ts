@@ -25,7 +25,10 @@ export function profileQueryOptions(userId: string) {
 
       if (error) {
         if (error.code === 'PGRST116') {
-          await supabase.auth.signOut();
+          const { data: sessionData } = await supabase.auth.getSession();
+          if (sessionData.session?.user.id === userId) {
+            await supabase.auth.signOut();
+          }
         } else if (isSupabaseAuthError(error)) {
           await recoverSessionOnAuthError();
         }

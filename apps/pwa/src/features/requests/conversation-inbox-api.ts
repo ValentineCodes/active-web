@@ -4,19 +4,25 @@ import { useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHasSession } from '@/features/auth/use-user-id';
-import { persistConversationRead } from '@/features/requests/conversation-api';
+import {
+  clearConversationInboxUnreadLocally,
+  persistConversationRead,
+} from '@/features/requests/conversation-api';
 import { queryKeys } from '@/lib/query/keys';
 import { supabase } from '@/lib/supabase/client';
 
 import type { Database } from '@/lib/supabase/database.types';
 
+type GistPostFeel = Database['public']['Enums']['gist_post_feel'];
+
+export type MessageConversationKind = Database['public']['Enums']['message_conversation_kind'];
+
 export type ConversationInboxItem = {
   conversationId: string;
-  requestId: string;
-  requestTitle: string;
-  requestStatus: Database['public']['Enums']['request_status'];
-  messagingEnabled: boolean;
-  counterpartyId: string;
+  kind: MessageConversationKind;
+  contextId: string;
+  title: string;
+  thumbnailPath: string | null;
   counterpartyDisplayName: string | null;
   counterpartyAvatarPath: string | null;
   counterpartyAvatarCapturedInApp: boolean;
@@ -24,22 +30,24 @@ export type ConversationInboxItem = {
   latestMessageBody: string | null;
   latestMessageAt: string | null;
   latestMessageSenderId: string | null;
+  latestMessageSenderDisplayName: string | null;
   unreadCount: number;
+  messagingEnabled: boolean;
   updatedAt: string;
+  gistFeel: GistPostFeel | null;
 };
 
 async function fetchConversationInbox(): Promise<ConversationInboxItem[]> {
-  const { data, error } = await supabase.rpc('list_my_request_conversations');
+  const { data, error } = await supabase.rpc('list_my_message_conversations');
   if (error) throw error;
 
   type InboxRow = NonNullable<typeof data>[number];
   return (data ?? []).map((row: InboxRow) => ({
     conversationId: row.conversation_id,
-    requestId: row.request_id,
-    requestTitle: row.request_title,
-    requestStatus: row.request_status,
-    messagingEnabled: row.messaging_enabled,
-    counterpartyId: row.counterparty_id,
+    kind: row.conversation_kind,
+    contextId: row.context_id,
+    title: row.title,
+    thumbnailPath: row.thumbnail_path,
     counterpartyDisplayName: row.counterparty_display_name,
     counterpartyAvatarPath: row.counterparty_avatar_path,
     counterpartyAvatarCapturedInApp: row.counterparty_avatar_captured_in_app,
@@ -47,8 +55,11 @@ async function fetchConversationInbox(): Promise<ConversationInboxItem[]> {
     latestMessageBody: row.latest_message_body,
     latestMessageAt: row.latest_message_at,
     latestMessageSenderId: row.latest_message_sender_id,
+    latestMessageSenderDisplayName: row.latest_message_sender_display_name,
     unreadCount: row.unread_count,
+    messagingEnabled: row.messaging_enabled,
     updatedAt: row.updated_at,
+    gistFeel: row.gist_feel ?? null,
   }));
 }
 
@@ -80,26 +91,23 @@ export async function markRequestConversationRead(conversationId: string): Promi
   if (error) throw error;
 }
 
-/**
- * Marks incoming messages read only while the conversation thread is visible
- * (not when the Messages inbox list is shown).
- */
 export function useMarkConversationReadWhenVisible(
   conversationId: string | undefined,
-  viewerId: string,
+  userId: string | undefined,
   visible: boolean,
 ) {
   const queryClient = useQueryClient();
-  const inFlight = useRef(false);
+  const markedRef = useRef(false);
 
   useEffect(() => {
-    if (!conversationId || !visible) return;
+    markedRef.current = false;
+  }, [conversationId]);
 
-    if (inFlight.current) return;
-    inFlight.current = true;
+  useEffect(() => {
+    if (!visible || !conversationId || !userId || markedRef.current) return;
 
-    void persistConversationRead(queryClient, conversationId, viewerId).finally(() => {
-      inFlight.current = false;
-    });
-  }, [conversationId, queryClient, viewerId, visible]);
+    markedRef.current = true;
+    clearConversationInboxUnreadLocally(queryClient, conversationId);
+    void persistConversationRead(queryClient, conversationId, userId);
+  }, [visible, conversationId, userId, queryClient]);
 }

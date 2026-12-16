@@ -2,8 +2,10 @@
 
 import type { ReactNode } from 'react';
 
+import { GistGroupMessageAvatar } from '@/components/conversation/GistGroupMessageAvatar';
 import { AvatarWithViewer } from '@/components/profile/AvatarWithViewer';
 import { IconButton } from '@/components/ui/IconButton';
+import type { GistPostFeel } from '@/features/gist/gist-post-feel';
 import { isProjectGroupConversation } from '@/features/projects/project-group-chat-display';
 
 export function ConversationHeader({
@@ -11,6 +13,8 @@ export function ConversationHeader({
   counterpartyAvatarPath,
   requestTitle,
   groupMemberSubtitle,
+  isGistGroupChat = false,
+  gistFeel,
   statusLabel,
   onBack,
   actions,
@@ -18,15 +22,20 @@ export function ConversationHeader({
   counterpartyName: string | null;
   counterpartyAvatarPath: string | null;
   requestTitle: string;
-  /** Comma-separated member names for project group chats. */
+  /** Comma-separated member names for project / gist group chats. */
   groupMemberSubtitle?: string | null;
+  isGistGroupChat?: boolean;
+  gistFeel?: GistPostFeel | null;
   statusLabel?: string | null;
   onBack: () => void;
   actions?: ReactNode;
 }) {
   const isProjectGroup = isProjectGroupConversation(counterpartyName);
-  const headline = isProjectGroup ? requestTitle : (counterpartyName?.trim().split(/\s+/)[0] ?? 'Chat');
-  const subtitle = isProjectGroup
+  const isGroupStyleHeader = isProjectGroup || isGistGroupChat;
+  const headline = isGroupStyleHeader
+    ? requestTitle
+    : (counterpartyName?.trim().split(/\s+/)[0] ?? 'Chat');
+  const subtitle = isGroupStyleHeader
     ? groupMemberSubtitle?.trim() || undefined
     : requestTitle;
 
@@ -35,7 +44,9 @@ export function ConversationHeader({
       <div className="flex flex-row items-center gap-1">
         <IconButton icon="chevron-back" accessibilityLabel="Go back" onClick={onBack} />
         <div className="flex min-w-0 flex-1 flex-row items-center gap-3 py-1">
-          {!isProjectGroup ? (
+          {isGistGroupChat ? (
+            <GistGroupMessageAvatar feel={gistFeel} />
+          ) : !isProjectGroup ? (
             <AvatarWithViewer path={counterpartyAvatarPath} name={counterpartyName} size="sm" />
           ) : null}
           <div className="min-w-0 flex-1">

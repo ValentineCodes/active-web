@@ -15,6 +15,7 @@ type TabConfig = {
 const MAIN_TABS: TabConfig[] = [
   { routeName: 'index', label: 'Home', icon: 'home-outline' },
   { routeName: 'search', label: 'Search', icon: 'search-outline' },
+  { routeName: 'messages', label: 'Messages', icon: 'chatbubbles-outline' },
   { routeName: 'notifications', label: 'Notifications', icon: 'notifications-outline' },
 ];
 

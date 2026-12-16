@@ -20,7 +20,7 @@ Scope: marketplace flows in `apps/pwa` only, using existing Supabase contracts. 
 | 6 | Responses & counteroffers | **Complete** | `respond_to_request`, optional quote/message; withdraw. |
 | 7 | Requester accept / decline | **Partial** | `accept_response`, `decline_response`, pre-handshake chat. No extend-deadline UI; accept may fail without wallet top-up UI. |
 | 8 | Assignment / engagement | **Partial** | `/engagement/:id` via `get_engagement`; helper **Start** (`start_request`) wired. Exact location + phone post-accept. |
-| 9 | Conversations | **Partial** | Inbox, `/conversation/:id`, realtime hooks, text send. Attachments upload; limited inline preview. |
+| 9 | Conversations | **Partial** | Messages tab + `/messages` inbox; threads at `/messages/:id`. Push-only chat alerts (no bell `new_message`). Gist group chat (quote, pin, reactions). Attachments upload; limited inline preview. |
 | 10 | Media attachments | **Partial** | Request/project optional photo + **≤10s post video** (`REQUEST_POST_VIDEO`, `request-media`); TikTok-style muted loop on home feed for active card. Chat image/video/file. |
 | 11 | Notification inbox | **Complete** | Prior phase (`/notifications`). |
 | 12 | Completion & confirmation | **Partial** | `mark_service_complete`, `complete_request`. No completion-proof media UI. |

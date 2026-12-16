@@ -39,7 +39,8 @@ import {
 } from '@/features/social/use-post-overflow-actions';
 import { PostOverflowModals } from '@/components/social/PostOverflowModals';
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
-import { gistCommentsHref } from '@/views/GistCommentsPage';
+import { joinGistChat } from '@/features/gist/gist-group-chat-api';
+import { messageThreadHref } from '@/lib/conversation-navigation';
 import { MARKET } from '@/config';
 import { formatAgo } from '@/lib/format';
 import { parsePositionParam } from '@/lib/geolocation';
@@ -56,9 +57,9 @@ function GistDetailBody({
   reactionCountsReady,
   browsePosition,
   onAuthorPress,
-  commentCount,
+  chatParticipantCount,
   onShare,
-  onComment,
+  onChat,
 }: {
   gist: GistDetail;
   locationLabel: string;
@@ -66,10 +67,10 @@ function GistDetailBody({
   bodyLoading: boolean;
   reactionCountsReady: boolean;
   browsePosition: Position | null;
-  commentCount: number;
+  chatParticipantCount: number;
   onAuthorPress: () => void;
   onShare: () => void;
-  onComment: () => void;
+  onChat: () => void;
 }) {
   const colors = useColors();
   const viewerUserId = useOptionalUserId();
@@ -144,9 +145,9 @@ function GistDetailBody({
         reaction={reaction}
         likeCount={counts.like_count}
         dislikeCount={counts.dislike_count}
-        commentCount={commentCount}
+        chatParticipantCount={chatParticipantCount}
         onReaction={onReaction}
-        onComment={onComment}
+        onChat={onChat}
         onShare={onShare}
       />
     </>
@@ -174,6 +175,7 @@ function GistDetailLoaded({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const viewerUserId = useOptionalUserId();
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const removeGist = useMutation({
@@ -200,6 +202,35 @@ function GistDetailLoaded({
     includeShare: true,
     includeBlock: false,
   };
+  const openChat = useCallback(async () => {
+    if (!viewerUserId) {
+      toast.message('Sign in to join gist chat.');
+      return;
+    }
+
+    const returnTo = gistDetailHref(gist.gist_id, browsePosition);
+
+    try {
+      if (gist.viewer_chat_membership === 'active' && gist.chat_conversation_id) {
+        router.push(messageThreadHref(gist.chat_conversation_id, returnTo));
+        return;
+      }
+      if (gist.viewer_chat_membership === 'pending') {
+        toast.message('Your request to join this chat is pending.');
+        return;
+      }
+      if (gist.viewer_chat_membership === 'removed') {
+        toast.message('You cannot rejoin this chat without the owner’s approval.');
+        return;
+      }
+
+      const conversationId = await joinGistChat(gist.gist_id);
+      router.push(messageThreadHref(conversationId, returnTo));
+    } catch (error) {
+      toast.error(toUserMessage(error));
+    }
+  }, [browsePosition, gist, router, viewerUserId]);
+
   const postOverflow = usePostOverflowActions(overflowInput);
   const headerMenuActions = withGistOwnerDeleteMenuAction(postOverflow.menuActions, {
     isOwnGist,
@@ -240,10 +271,10 @@ function GistDetailLoaded({
         bodyLoading={bodyLoading}
         reactionCountsReady={reactionCountsReady}
         browsePosition={browsePosition}
-        commentCount={gist.comment_count}
+        chatParticipantCount={gist.chat_participant_count}
         onAuthorPress={onAuthorPress}
         onShare={() => postOverflow.share()}
-        onComment={() => router.push(gistCommentsHref(gist.gist_id))}
+        onChat={() => void openChat()}
       />
     </>
   );
