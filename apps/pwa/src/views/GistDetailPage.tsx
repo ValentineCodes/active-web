@@ -30,6 +30,7 @@ import { Screen } from '@/components/ui/Screen';
 import { InlineError } from '@/components/ui/StateView';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
+import { useOptionalContextualAuth } from '@/features/auth/ContextualAuthProvider';
 import { useOptionalUserId } from '@/features/auth/use-user-id';
 import { useGistViewerReaction } from '@/features/gist/use-gist-viewer-reaction';
 import type { GistViewerReaction } from '@/features/gist/gist-viewer-reaction';
@@ -57,7 +58,6 @@ function GistDetailBody({
   reactionCountsReady,
   browsePosition,
   onAuthorPress,
-  chatParticipantCount,
   onShare,
   onChat,
 }: {
@@ -67,13 +67,14 @@ function GistDetailBody({
   bodyLoading: boolean;
   reactionCountsReady: boolean;
   browsePosition: Position | null;
-  chatParticipantCount: number;
   onAuthorPress: () => void;
   onShare: () => void;
   onChat: () => void;
 }) {
   const colors = useColors();
   const viewerUserId = useOptionalUserId();
+  const contextualAuth = useOptionalContextualAuth();
+  const gistReturnPath = gistDetailHref(gist.gist_id, browsePosition);
   const { reaction, counts, toggleReaction } = useGistViewerReaction(
     gist.gist_id,
     {
@@ -93,12 +94,12 @@ function GistDetailBody({
   const onReaction = useCallback(
     (pressed: GistViewerReaction) => {
       if (!viewerUserId) {
-        toast.message('Sign in to react to gists.');
+        contextualAuth?.requestAuth({ type: 'navigate', path: gistReturnPath });
         return;
       }
       toggleReaction(pressed);
     },
-    [toggleReaction, viewerUserId],
+    [contextualAuth, gistReturnPath, toggleReaction, viewerUserId],
   );
 
   return (
@@ -145,7 +146,7 @@ function GistDetailBody({
         reaction={reaction}
         likeCount={counts.like_count}
         dislikeCount={counts.dislike_count}
-        chatParticipantCount={chatParticipantCount}
+        chatMessageCount={gist.chat_message_count}
         onReaction={onReaction}
         onChat={onChat}
         onShare={onShare}
@@ -176,6 +177,7 @@ function GistDetailLoaded({
   const router = useRouter();
   const queryClient = useQueryClient();
   const viewerUserId = useOptionalUserId();
+  const contextualAuth = useOptionalContextualAuth();
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const removeGist = useMutation({
@@ -203,12 +205,11 @@ function GistDetailLoaded({
     includeBlock: false,
   };
   const openChat = useCallback(async () => {
+    const returnTo = gistDetailHref(gist.gist_id, browsePosition);
     if (!viewerUserId) {
-      toast.message('Sign in to join gist chat.');
+      contextualAuth?.requestAuth({ type: 'navigate', path: returnTo });
       return;
     }
-
-    const returnTo = gistDetailHref(gist.gist_id, browsePosition);
 
     try {
       if (gist.viewer_chat_membership === 'active' && gist.chat_conversation_id) {
@@ -229,7 +230,7 @@ function GistDetailLoaded({
     } catch (error) {
       toast.error(toUserMessage(error));
     }
-  }, [browsePosition, gist, router, viewerUserId]);
+  }, [browsePosition, contextualAuth, gist, router, viewerUserId]);
 
   const postOverflow = usePostOverflowActions(overflowInput);
   const headerMenuActions = withGistOwnerDeleteMenuAction(postOverflow.menuActions, {
@@ -271,7 +272,6 @@ function GistDetailLoaded({
         bodyLoading={bodyLoading}
         reactionCountsReady={reactionCountsReady}
         browsePosition={browsePosition}
-        chatParticipantCount={gist.chat_participant_count}
         onAuthorPress={onAuthorPress}
         onShare={() => postOverflow.share()}
         onChat={() => void openChat()}

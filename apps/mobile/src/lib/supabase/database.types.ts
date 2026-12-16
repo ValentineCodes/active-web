@@ -5488,8 +5488,8 @@ export type Database = {
           body: Json
           chat_access_mode: Database["public"]["Enums"]["gist_chat_access_mode"]
           chat_conversation_id: string
+          chat_message_count: number
           chat_messaging_enabled: boolean
-          chat_participant_count: number
           dislike_count: number
           distance_m: number
           feel: Database["public"]["Enums"]["gist_post_feel"]
@@ -6526,6 +6526,7 @@ export type Database = {
         Args: { p_author_id: string; p_body: Json; p_path: string }
         Returns: boolean
       }
+      gist_chat_message_count: { Args: { p_gist_id: string }; Returns: number }
       gist_chat_participant_count: {
         Args: { p_gist_id: string }
         Returns: number

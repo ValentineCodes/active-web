@@ -20,7 +20,7 @@ export type GistDetail = PublicGist & {
   reactionCountsReady: boolean;
   viewer_reaction?: GistViewerReaction | null;
   chat_conversation_id: string | null;
-  chat_participant_count: number;
+  chat_message_count: number;
   viewer_chat_membership: GistChatViewerMembership;
   chat_access_mode: GistChatAccessMode;
   chat_messaging_enabled: boolean;
@@ -55,7 +55,7 @@ export function gistDetailPreviewFromFeed(gist: PublicGist): GistDetail {
     dislike_count: 0,
     reactionCountsReady: false,
     chat_conversation_id: null,
-    chat_participant_count: 0,
+    chat_message_count: 0,
     viewer_chat_membership: 'none',
     chat_access_mode: 'open',
     chat_messaging_enabled: true,
@@ -84,7 +84,7 @@ export function gistDetailFromBrowseRow(row: {
   viewer_reaction?: unknown;
   body: unknown;
   chat_conversation_id?: string | null;
-  chat_participant_count?: number | null;
+  chat_message_count?: number | null;
   viewer_chat_membership?: GistChatViewerMembership | null;
   chat_access_mode?: GistChatAccessMode | null;
   chat_messaging_enabled?: boolean | null;
@@ -113,7 +113,7 @@ export function gistDetailFromBrowseRow(row: {
     reactionCountsReady: row.like_count != null && row.dislike_count != null,
     viewer_reaction: parseGistViewerReaction(row.viewer_reaction),
     chat_conversation_id: row.chat_conversation_id ?? null,
-    chat_participant_count: parseGistReactionCount(row.chat_participant_count),
+    chat_message_count: parseGistReactionCount(row.chat_message_count),
     viewer_chat_membership: row.viewer_chat_membership ?? 'none',
     chat_access_mode: row.chat_access_mode ?? 'open',
     chat_messaging_enabled: row.chat_messaging_enabled ?? true,

@@ -27,7 +27,7 @@ type Props = {
   reaction: GistViewerReaction | null;
   likeCount: number;
   dislikeCount: number;
-  chatParticipantCount: number;
+  chatMessageCount: number;
   onReaction: (reaction: GistViewerReaction) => void;
   onChat: () => void;
   onShare: () => void;
@@ -37,7 +37,7 @@ export function GistDetailSocialBar({
   reaction,
   likeCount,
   dislikeCount,
-  chatParticipantCount,
+  chatMessageCount,
   onReaction,
   onChat,
   onShare,
@@ -88,7 +88,7 @@ export function GistDetailSocialBar({
             accessibilityLabel="Open gist chat"
             onClick={onChat}
           />
-          <ReactionCount value={chatParticipantCount} color={colors.muted} />
+          <ReactionCount value={chatMessageCount} color={colors.muted} />
         </div>
         <IconButton
           icon="share-outline"
