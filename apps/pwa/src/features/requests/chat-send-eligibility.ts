@@ -1,3 +1,7 @@
+import type { Database } from '@/lib/supabase/database.types';
+
+type MessageConversationKind = Database['public']['Enums']['message_conversation_kind'];
+
 /**
  * Chat send eligibility (in-app profile photo).
  *
@@ -48,6 +52,12 @@ export function isServerChatProfilePhotoRequiredError(error: unknown): boolean {
   return (
     code === '55000' &&
     typeof message === 'string' &&
-    message === SERVER_CHAT_PROFILE_PHOTO_REQUIRED_MESSAGE
+    message.toLowerCase() === SERVER_CHAT_PROFILE_PHOTO_REQUIRED_MESSAGE
   );
+}
+
+export function isChatProfilePhotoRequiredForConversation(
+  conversationKind: MessageConversationKind | null | undefined,
+): boolean {
+  return conversationKind !== 'gist_group';
 }

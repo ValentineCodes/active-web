@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { useGroupChatMessageLongPress } from '@/components/conversation/use-group-chat-message-long-press';
 import { Avatar } from '@/components/ui/Avatar';
 
-const INCOMING_AVATAR_COLUMN_CLASS = 'w-10 shrink-0';
+/** Incoming group cluster avatar column (matches Avatar `xxs` = 30px). */
+const INCOMING_CLUSTER_AVATAR_PX = 30;
 
 function MessageBubbleActionsTarget({
   onOpenActions,
@@ -64,7 +65,8 @@ export function GroupChatMessageRow({
   return (
     <div className="flex w-full max-w-full items-stretch gap-2">
       <div
-        className={`${INCOMING_AVATAR_COLUMN_CLASS} flex flex-col justify-end`}
+        className="flex shrink-0 flex-col justify-end"
+        style={{ width: INCOMING_CLUSTER_AVATAR_PX }}
         aria-hidden={!showSenderAvatar}
       >
         {showSenderAvatar ? (
@@ -74,11 +76,11 @@ export function GroupChatMessageRow({
             className="block leading-none active:opacity-80"
             aria-label={`View ${label}'s profile`}
           >
-            <Avatar path={senderAvatarPath} name={senderDisplayName ?? label} size="sm" />
+            <Avatar path={senderAvatarPath} name={senderDisplayName ?? label} size="xxs" />
           </button>
         ) : null}
       </div>
-      <div className="flex min-w-0 max-w-[calc(100%-3rem)] flex-col items-start gap-0.5">
+      <div className="flex min-w-0 max-w-[calc(100%-30px-0.5rem)] flex-col items-start gap-0.5">
         {showSenderName ? (
           <button
             type="button"

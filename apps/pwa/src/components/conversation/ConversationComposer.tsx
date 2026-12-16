@@ -53,6 +53,7 @@ export function ConversationComposer({
   onClearUploadState,
   replyTarget,
   onClearReply,
+  profilePhotoRequired = true,
 }: {
   onSend: (body: string, pendingAttachments: ComposerPendingAttachment[]) => void | Promise<void>;
   onShareCurrentLocation?: () => void | Promise<void>;
@@ -66,6 +67,7 @@ export function ConversationComposer({
   onClearUploadState?: (attachmentId: string) => void;
   replyTarget?: ComposerReplyTarget | null;
   onClearReply?: () => void;
+  profilePhotoRequired?: boolean;
 }) {
   const [text, setText] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState<ComposerPendingAttachment[]>([]);
@@ -99,7 +101,7 @@ export function ConversationComposer({
       await onSend(snapshot.text, snapshot.pending);
     } catch (error) {
       setText(snapshot.text);
-      if (isChatSendBlockedByProfilePhoto(error)) {
+      if (profilePhotoRequired && isChatSendBlockedByProfilePhoto(error)) {
         setPendingAttachments(snapshot.pending);
         return;
       }
@@ -109,7 +111,7 @@ export function ConversationComposer({
     } finally {
       submitLockRef.current = false;
     }
-  }, [canSend, onSend, pendingAttachments, trimmed]);
+  }, [canSend, onSend, pendingAttachments, profilePhotoRequired, trimmed]);
 
   const runAttachmentPick = useCallback(
     async (option: ConversationAttachmentSheetOption) => {

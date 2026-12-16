@@ -30,6 +30,7 @@ import {
 import type { Database, Json } from '@/lib/supabase/database.types';
 import { queryKeys } from '@/lib/query/keys';
 import { supabase } from '@/lib/supabase/client';
+import { isChatSendBlockedByProfilePhoto } from '@/features/requests/chat-send-eligibility';
 import { incomingMessageToastLine } from '@/features/requests/conversation-message-notify';
 import { buildOptimisticOutgoingAttachmentMessage } from '@/features/requests/conversation-message-send';
 import { toast } from 'sonner';
@@ -614,7 +615,11 @@ export function useRequestMessages(conversationId: string | undefined) {
 }
 
 /** Call only through `useChatSendGate().gateChatSend` on the conversation screen. */
-export function useSendRequestMessage(conversationId: string, requestId: string) {
+export function useSendRequestMessage(
+  conversationId: string,
+  requestId: string,
+  profilePhotoRequired = true,
+) {
   const queryClient = useQueryClient();
   const userId = useUserId();
 
@@ -675,6 +680,10 @@ export function useSendRequestMessage(conversationId: string, requestId: string)
     },
     onError: (error, { pendingId }) => {
       removeMessageFromCache(queryClient, conversationId, pendingId);
+      if (!profilePhotoRequired && isChatSendBlockedByProfilePhoto(error)) {
+        toast.error('Could not send your message. Try again.');
+        return;
+      }
       const message =
         error instanceof Error ? error.message : 'Could not send your message. Try again.';
       toast.error(message);
@@ -683,7 +692,11 @@ export function useSendRequestMessage(conversationId: string, requestId: string)
 }
 
 /** Call only through `useChatSendGate().gateChatSend` on the conversation screen. */
-export function useSendRequestMessageAttachment(conversationId: string, requestId: string) {
+export function useSendRequestMessageAttachment(
+  conversationId: string,
+  requestId: string,
+  profilePhotoRequired = true,
+) {
   const queryClient = useQueryClient();
   const userId = useUserId();
 
@@ -783,6 +796,10 @@ export function useSendRequestMessageAttachment(conversationId: string, requestI
     onError: (error, { pendingId }) => {
       if (isConversationUploadCancelledError(error)) {
         removeMessageFromCache(queryClient, conversationId, pendingId);
+        return;
+      }
+      if (!profilePhotoRequired && isChatSendBlockedByProfilePhoto(error)) {
+        toast.error('Could not send your message. Try again.');
         return;
       }
       toast.error(mapConversationAttachmentError(error));

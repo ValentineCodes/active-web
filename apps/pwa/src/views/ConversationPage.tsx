@@ -63,6 +63,7 @@ import {
   personProfilePreviewFromMessageSender,
   personProfilePreviewFromProfileRow,
 } from '@/features/profile/person-profile-preview';
+import { isChatProfilePhotoRequiredForConversation } from '@/features/requests/chat-send-eligibility';
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard';
 import type { RequestMessage } from '@/features/requests/conversation-message-model';
 import { useQueryClient } from '@tanstack/react-query';
@@ -100,8 +101,18 @@ export function ConversationPage() {
   const conversationId = conversation.data?.conversationId;
   const requestId = conversation.data?.requestId ?? '';
   const messages = useRequestMessages(conversationId);
-  const sendText = useSendRequestMessage(conversationId ?? '', requestId);
-  const sendAttachment = useSendRequestMessageAttachment(conversationId ?? '', requestId);
+  const conversationKind = conversation.data?.conversationKind;
+  const requiresProfilePhotoToSend = isChatProfilePhotoRequiredForConversation(conversationKind);
+  const sendText = useSendRequestMessage(
+    conversationId ?? '',
+    requestId,
+    requiresProfilePhotoToSend,
+  );
+  const sendAttachment = useSendRequestMessageAttachment(
+    conversationId ?? '',
+    requestId,
+    requiresProfilePhotoToSend,
+  );
   const {
     profile,
     gateChatSend,
@@ -119,9 +130,19 @@ export function ConversationPage() {
   const [profilePreview, setProfilePreview] = useState<PersonProfilePreview | null>(null);
   const [openGroupMenuMessageId, setOpenGroupMenuMessageId] = useState<string | null>(null);
 
-  const isGistGroupChat = conversation.data?.conversationKind === 'gist_group';
-  const isProjectGroupChat = conversation.data?.conversationKind === 'project_group';
+  const isGistGroupChat = conversationKind === 'gist_group';
+  const isProjectGroupChat = conversationKind === 'project_group';
   const isGroupThread = isGistGroupChat || isProjectGroupChat;
+  const withChatSendGate = useCallback(
+    async (send: () => void | Promise<void>) => {
+      if (!requiresProfilePhotoToSend) {
+        await send();
+        return;
+      }
+      await gateChatSend(send);
+    },
+    [gateChatSend, requiresProfilePhotoToSend],
+  );
   const gistId = conversation.data?.gistId;
   const gistOwnerUserId = conversation.data?.requesterId ?? '';
   const groupMembers = useProjectGroupConversationMembers(conversationId, isProjectGroupChat);
@@ -527,12 +548,16 @@ export function ConversationPage() {
 
   const onComposerSend = async (body: string, pending: ComposerPendingAttachment[]) => {
     try {
-      await gateChatSend(() => executeComposerSend(body, pending));
+      await withChatSendGate(() => executeComposerSend(body, pending));
     } catch (error) {
-      if (isChatSendBlockedByProfilePhoto(error)) openCapture();
-      else if (!(error instanceof Error && error.message === 'Upload cancelled.')) {
-        toast.error(error instanceof Error ? error.message : 'Could not send.');
+      if (requiresProfilePhotoToSend && isChatSendBlockedByProfilePhoto(error)) {
+        openCapture();
+        return;
       }
+      if (error instanceof Error && error.message === 'Upload cancelled.') {
+        return;
+      }
+      throw error;
     }
   };
 
@@ -552,7 +577,7 @@ export function ConversationPage() {
       const body = formatSharedLocationMessageBody(positionResult.position);
       const pendingId = createPendingMessageId();
 
-      await gateChatSend(async () => {
+      await withChatSendGate(async () => {
         if (sendLockRef.current) return;
         sendLockRef.current = true;
         try {
@@ -562,14 +587,23 @@ export function ConversationPage() {
         }
       });
     } catch (error) {
-      if (isChatSendBlockedByProfilePhoto(error)) openCapture();
-      else {
+      if (requiresProfilePhotoToSend && isChatSendBlockedByProfilePhoto(error)) {
+        openCapture();
+      } else {
         toast.error(error instanceof Error ? error.message : 'Could not share location.');
       }
     } finally {
       setSharingLocation(false);
     }
-  }, [conversationId, gateChatSend, sendText, sharingLocation, userId, isChatSendBlockedByProfilePhoto]);
+  }, [
+    conversationId,
+    sendText,
+    sharingLocation,
+    userId,
+    isChatSendBlockedByProfilePhoto,
+    requiresProfilePhotoToSend,
+    withChatSendGate,
+  ]);
 
   const composerSending = sendText.isPending || sendAttachment.isPending;
 
@@ -671,7 +705,7 @@ export function ConversationPage() {
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col pb-[max(0px,env(safe-area-inset-bottom))]">
         <div className="pointer-events-auto flex w-full flex-col bg-gradient-to-t from-canvas from-70% to-transparent pt-4">
-          {messagingEnabled && !photoReady ? (
+          {messagingEnabled && requiresProfilePhotoToSend && !photoReady ? (
             <div className="flex flex-col gap-3 px-4 pb-2">
               <ProfilePhotoCaptureContent
                 variant="chat"
@@ -691,13 +725,16 @@ export function ConversationPage() {
           ) : null}
           <ConversationComposer
             onSend={onComposerSend}
-            onShareCurrentLocation={messagingEnabled && photoReady ? onShareCurrentLocation : undefined}
+            onShareCurrentLocation={
+              messagingEnabled && (photoReady || isGistGroupChat) ? onShareCurrentLocation : undefined
+            }
             sending={composerSending}
             sharingLocation={sharingLocation}
             disabled={!messagingEnabled}
             disabledHint="Messaging is read-only for this conversation."
             replyTarget={isGistGroupChat ? replyTarget : null}
             onClearReply={isGistGroupChat ? () => setReplyTarget(null) : undefined}
+            profilePhotoRequired={requiresProfilePhotoToSend}
           />
         </div>
       </div>
