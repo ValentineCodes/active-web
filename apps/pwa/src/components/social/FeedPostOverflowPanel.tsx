@@ -76,6 +76,7 @@ export function FeedPostOverflowPanel(
       <PostOverflowMenuButton
         menuActions={overflow.menuActions}
         lightIcon={lightIcon}
+        expandedHitTarget
         className={
           postcardRowOverflow
             ? `absolute ${postcardRowOverflow.transitionClass}`

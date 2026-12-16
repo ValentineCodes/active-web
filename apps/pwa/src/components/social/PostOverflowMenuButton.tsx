@@ -20,6 +20,8 @@ type Props = {
   className?: string;
   style?: CSSProperties;
   lightIcon?: boolean;
+  /** Larger touch target (home feed cards) without shifting postcard row layout. */
+  expandedHitTarget?: boolean;
 };
 
 export function PostOverflowMenuButton({
@@ -28,6 +30,7 @@ export function PostOverflowMenuButton({
   className,
   style,
   lightIcon,
+  expandedHitTarget = false,
 }: Props) {
   const colors = useColors();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -98,7 +101,10 @@ export function PostOverflowMenuButton({
         aria-label={accessibilityLabel}
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((open) => !open)}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full active:opacity-70"
+        className={cn(
+          'inline-flex items-center justify-center rounded-full active:opacity-70',
+          expandedHitTarget ? 'h-12 w-12 -m-1' : 'h-10 w-10',
+        )}
       >
         <IonIcon
           icon={ionIcons['ellipsis-horizontal']}

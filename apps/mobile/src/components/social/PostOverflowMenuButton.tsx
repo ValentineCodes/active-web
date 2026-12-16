@@ -11,16 +11,20 @@ import { useColors } from '@/theme';
 
 type MenuAction = { label: string; onPress: () => void; destructive?: boolean };
 
+const FEED_OVERFLOW_HIT_SLOP = { top: 10, right: 10, bottom: 10, left: 10 } as const;
+
 type Props = {
   menuActions: MenuAction[];
   accessibilityLabel?: string;
   lightIcon?: boolean;
+  expandedHitTarget?: boolean;
 };
 
 export function PostOverflowMenuButton({
   menuActions,
   accessibilityLabel = 'Post options',
   lightIcon,
+  expandedHitTarget = false,
 }: Props) {
   const colors = useColors();
   const buttonRef = useRef<View>(null);
@@ -65,6 +69,7 @@ export function PostOverflowMenuButton({
             event.stopPropagation?.();
             openMenu();
           }}
+          hitSlop={expandedHitTarget ? FEED_OVERFLOW_HIT_SLOP : undefined}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
           className="h-10 w-10 items-center justify-center rounded-full active:opacity-70"
