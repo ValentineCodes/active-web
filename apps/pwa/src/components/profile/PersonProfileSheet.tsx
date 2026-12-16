@@ -8,6 +8,7 @@ import { ProfileCompletionBadge } from '@/components/profile/ProfileCompletionBa
 import { VaulSheet } from '@/components/ui/VaulSheet';
 import { AvatarWithViewer } from '@/components/profile/AvatarWithViewer';
 import { StarRating } from '@/components/ui/Stars';
+import { SkeletonBlock, SkeletonCircle, SkeletonLine } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/cn';
 import { useProfileSheetReviewsScrollLoad } from '@/features/profile/profile-sheet-reviews-scroll';
 import { useUserReceivedRatingsInfinite } from '@/features/profile/reviews-api';
@@ -51,20 +52,40 @@ export function personProfileFromRespondableRequest(request: RespondableRequest)
   };
 }
 
+function PersonProfileSheetBodySkeleton() {
+  return (
+    <div className="flex flex-col gap-5" aria-hidden>
+      <SkeletonLine className="h-5 w-full max-w-sm" />
+      <SkeletonLine className="h-5 w-4/5 max-w-xs" />
+      <div className="flex gap-2 overflow-hidden">
+        <SkeletonBlock className="size-24 shrink-0 rounded-2xl" />
+        <SkeletonBlock className="size-24 shrink-0 rounded-2xl" />
+        <SkeletonBlock className="size-24 shrink-0 rounded-2xl" />
+      </div>
+      <SkeletonBlock className="h-28 w-full rounded-2xl" />
+    </div>
+  );
+}
+
 export function PersonProfileSheet({
   open,
   onClose,
   profile,
+  loading = false,
 }: {
   open: boolean;
   onClose: () => void;
   profile: PersonProfilePreview | null;
+  loading?: boolean;
 }) {
   const title = profile?.displayName?.trim() || 'Profile';
   const hasRatings = (profile?.ratingCount ?? 0) > 0 && profile?.ratingAverage != null;
   const hasReviews = (profile?.ratingCount ?? 0) > 0;
   const sheetActive = open && profile != null;
-  const reviewsQuery = useUserReceivedRatingsInfinite(profile?.userId, sheetActive && hasReviews);
+  const reviewsQuery = useUserReceivedRatingsInfinite(
+    profile?.userId,
+    sheetActive && !loading && hasReviews,
+  );
   const onReviewsScroll = useProfileSheetReviewsScrollLoad(reviewsQuery);
   const completionPercent =
     profile?.completionPercent != null && Number.isFinite(profile.completionPercent)
@@ -95,16 +116,28 @@ export function PersonProfileSheet({
                     </span>
                   ) : null}
                 </div>
-                {hasRatings ? (
+                {loading ? (
+                  <SkeletonLine className="h-5 w-28" />
+                ) : hasRatings ? (
                   <StarRating average={profile.ratingAverage} count={profile.ratingCount ?? 0} size="md" />
                 ) : null}
               </div>
             </div>
-            {completionPercent != null ? <ProfileCompletionBadge percent={completionPercent} /> : null}
+            {loading ? (
+              <SkeletonCircle className="h-12 w-12 shrink-0" />
+            ) : completionPercent != null ? (
+              <ProfileCompletionBadge percent={completionPercent} />
+            ) : null}
           </div>
-          {profile.bio ? <p className="text-base leading-6 text-muted">{profile.bio}</p> : null}
-          <ProfileCataloguePreview userId={profile.userId} />
-          <ProfileSheetReviewsSection query={reviewsQuery} enabled={hasReviews} />
+          {loading ? (
+            <PersonProfileSheetBodySkeleton />
+          ) : (
+            <>
+              {profile.bio ? <p className="text-base leading-6 text-muted">{profile.bio}</p> : null}
+              <ProfileCataloguePreview userId={profile.userId} />
+              <ProfileSheetReviewsSection query={reviewsQuery} enabled={hasReviews} />
+            </>
+          )}
         </div>
     </VaulSheet>
   );

@@ -128,6 +128,7 @@ export function ConversationPage() {
   const [replyTarget, setReplyTarget] = useState<ComposerReplyTarget | null>(null);
   const [scrollTargetMessageId, setScrollTargetMessageId] = useState<string | null>(null);
   const [profilePreview, setProfilePreview] = useState<PersonProfilePreview | null>(null);
+  const [profileSheetLoading, setProfileSheetLoading] = useState(false);
   const [openGroupMenuMessageId, setOpenGroupMenuMessageId] = useState<string | null>(null);
 
   const isGistGroupChat = conversationKind === 'gist_group';
@@ -312,20 +313,26 @@ export function ConversationPage() {
   }, []);
 
   const openSenderProfile = useCallback(
-    async (senderId: string, hint?: RequestMessage) => {
-      try {
-        const row = await queryClient.fetchQuery(profileQueryOptions(senderId));
-        setProfilePreview(personProfilePreviewFromProfileRow(row));
-      } catch {
-        setProfilePreview(
-          personProfilePreviewFromMessageSender({
-            senderId,
-            senderDisplayName:
-              hint?.senderDisplayName ?? senderDisplayNameByUserId.get(senderId),
-            senderAvatarPath: hint?.senderAvatarPath,
-          }),
-        );
-      }
+    (senderId: string, hint?: RequestMessage) => {
+      setProfilePreview(
+        personProfilePreviewFromMessageSender({
+          senderId,
+          senderDisplayName:
+            hint?.senderDisplayName ?? senderDisplayNameByUserId.get(senderId),
+          senderAvatarPath: hint?.senderAvatarPath,
+        }),
+      );
+      setProfileSheetLoading(true);
+      void (async () => {
+        try {
+          const row = await queryClient.fetchQuery(profileQueryOptions(senderId));
+          setProfilePreview(personProfilePreviewFromProfileRow(row));
+        } catch {
+          // Keep message hint preview; PGRST116 sign-out runs inside profileQueryOptions.
+        } finally {
+          setProfileSheetLoading(false);
+        }
+      })();
     },
     [queryClient, senderDisplayNameByUserId],
   );
@@ -748,7 +755,11 @@ export function ConversationPage() {
       <PersonProfileSheet
         open={profilePreview !== null}
         profile={profilePreview}
-        onClose={() => setProfilePreview(null)}
+        loading={profileSheetLoading}
+        onClose={() => {
+          setProfilePreview(null);
+          setProfileSheetLoading(false);
+        }}
       />
 
       {captureOpen && userId ? (
