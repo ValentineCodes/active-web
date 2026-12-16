@@ -17,11 +17,17 @@ export function messageInboxKindLabel(kind: MessageConversationKind): string {
   }
 }
 
+const INBOX_ATTACHMENT_ONLY_PREVIEW = 'Sent an attachment';
+
+function inboxHasLatestMessage(row: ConversationInboxItem): boolean {
+  return row.latestMessageAt != null || row.latestMessageSenderId != null;
+}
+
 function messageInboxSenderLabel(
   row: ConversationInboxItem,
   viewerUserId: string | null | undefined,
 ): string | null {
-  if (!row.latestMessageSenderId || !row.latestMessageBody?.trim()) return null;
+  if (!row.latestMessageSenderId) return null;
   if (viewerUserId && row.latestMessageSenderId === viewerUserId) return 'You';
   const name = row.latestMessageSenderDisplayName?.trim();
   if (name) return name;
@@ -37,7 +43,12 @@ export function messageInboxPreviewLine(
   viewerUserId: string | null | undefined,
 ): string {
   const readOnlyPrefix = !row.messagingEnabled ? 'Read-only · ' : '';
-  const body = row.latestMessageBody?.trim();
+  const trimmedBody = row.latestMessageBody?.trim();
+  const body = trimmedBody
+    ? trimmedBody
+    : inboxHasLatestMessage(row)
+      ? INBOX_ATTACHMENT_ONLY_PREVIEW
+      : null;
   if (!body) {
     return readOnlyPrefix ? `${readOnlyPrefix}No messages yet` : 'No messages yet';
   }
