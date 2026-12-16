@@ -312,6 +312,22 @@ select throws_ok(
   'closed chat cannot send'
 );
 
+select pg_temp.act_as('f1111111-1111-1111-1111-111111111111') as _ \gset
+select lives_ok(
+  format('select public.reopen_gist_chat(%L::uuid)', :'gist_id'),
+  'owner reopens chat'
+);
+
+select pg_temp.act_as('f2222222-2222-2222-2222-222222222222') as _ \gset
+select lives_ok(
+  format(
+    'select public.send_request_message(%L::uuid, %L)',
+    public.gist_group_conversation_for_gist(:'gist_id'::uuid, 'f2222222-2222-2222-2222-222222222222'::uuid),
+    'after reopen'
+  ),
+  'members can send after owner reopens chat'
+);
+
 select * from finish();
 
 rollback;

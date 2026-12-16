@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  GIST_GROUP_CHAT_CLOSED_MESSAGE,
   GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE,
   leaveMessageThread,
   parseConversationReturnTo,
@@ -26,6 +27,7 @@ import { GroupChatBlockMemberSheet } from '@/components/conversation/GroupChatBl
 import { GroupChatMessageActionsSheet } from '@/components/conversation/GroupChatMessageActionsSheet';
 import { ReportIssueModal } from '@/components/support/ReportIssueModal';
 import { ConversationHeader } from '@/components/conversation/ConversationHeader';
+import { GistChatOwnerHeaderMenu } from '@/components/conversation/GistChatOwnerHeaderMenu';
 import { ConversationMessageItem } from '@/components/conversation/ConversationMessageItem';
 import { groupChatIncomingClusterIdentities } from '@/components/conversation/group-chat-incoming-cluster';
 import {
@@ -77,6 +79,8 @@ import {
   removeGistChatMember,
   restoreGistChatMember,
   reportGistGroupChatMessage,
+  reopenGistChat,
+  setGistChatAccessMode,
   setGistChatPinnedMessage,
   setGistGroupMessageEmojiReaction,
 } from '@/features/gist/gist-group-chat-api';
@@ -551,6 +555,37 @@ export function ConversationPage() {
     }
   }, [gistId, refreshGistPinnedState]);
 
+  const refreshGistConversationState = useCallback(() => {
+    if (!conversationId) return;
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.resolvedRequestConversation(conversationId),
+    });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.conversationInbox });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.requestConversation(requestId) });
+  }, [conversationId, queryClient, requestId]);
+
+  const closeGistChat = useCallback(async () => {
+    if (!gistId) return;
+    try {
+      await setGistChatAccessMode(gistId, 'closed');
+      refreshGistConversationState();
+      toast.success('Chat closed. Members can read messages but cannot send new ones.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not close chat.');
+    }
+  }, [gistId, refreshGistConversationState]);
+
+  const reopenGistChatForOwner = useCallback(async () => {
+    if (!gistId) return;
+    try {
+      await reopenGistChat(gistId);
+      refreshGistConversationState();
+      toast.success('Chat reopened.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not reopen chat.');
+    }
+  }, [gistId, refreshGistConversationState]);
+
   const [dismissedPinnedMessageId, setDismissedPinnedMessageId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -887,6 +922,8 @@ export function ConversationPage() {
   }
 
   const messagingEnabled = conversation.data.messagingEnabled;
+  const gistChatClosed =
+    isGistGroupChat && conversation.data.chatAccessMode === 'closed';
 
   return (
     <Screen className="relative h-full min-h-0 overflow-hidden">
@@ -898,6 +935,15 @@ export function ConversationPage() {
         isGistGroupChat={isGistGroupChat}
         gistFeel={conversation.data.gistFeel}
         onBack={goBack}
+        actions={
+          viewerIsGistOwner && gistId ? (
+            <GistChatOwnerHeaderMenu
+              chatAccessMode={conversation.data.chatAccessMode}
+              onCloseChat={() => void closeGistChat()}
+              onReopenChat={() => void reopenGistChatForOwner()}
+            />
+          ) : undefined
+        }
       />
 
       {pinnedBarVisible ? (
@@ -988,6 +1034,10 @@ export function ConversationPage() {
           {viewerGistChatBlocked ? (
             <div className="border-t border-border/60 px-4 py-3 text-center text-sm leading-5 text-muted">
               {GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE}
+            </div>
+          ) : gistChatClosed ? (
+            <div className="border-t border-border/60 px-4 py-3 text-center text-sm leading-5 text-muted">
+              {GIST_GROUP_CHAT_CLOSED_MESSAGE}
             </div>
           ) : (
             <>

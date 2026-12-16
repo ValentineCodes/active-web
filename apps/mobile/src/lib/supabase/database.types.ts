@@ -7824,6 +7824,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      reopen_gist_chat: {
+        Args: { p_gist_id: string }
+        Returns: undefined
+      }
       set_gist_chat_pinned_message: {
         Args: { p_gist_id: string; p_message_id: string }
         Returns: undefined

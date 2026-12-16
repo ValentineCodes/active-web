@@ -11,6 +11,8 @@ export function parseGistMemberBlockedNavigation(value: string | null): boolean 
 export const GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE =
   'You have been blocked from this group';
 
+export const GIST_GROUP_CHAT_CLOSED_MESSAGE = 'This chat has been closed';
+
 export function messageThreadHref(conversationId: string, returnTo: string): string {
   const params = new URLSearchParams({ returnTo });
   return `/messages/${conversationId}?${params.toString()}`;

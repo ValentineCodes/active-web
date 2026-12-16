@@ -42,7 +42,6 @@ export function messageInboxPreviewLine(
   row: ConversationInboxItem,
   viewerUserId: string | null | undefined,
 ): string {
-  const readOnlyPrefix = !row.messagingEnabled ? 'Read-only · ' : '';
   const trimmedBody = row.latestMessageBody?.trim();
   const body = trimmedBody
     ? trimmedBody
@@ -50,9 +49,8 @@ export function messageInboxPreviewLine(
       ? INBOX_ATTACHMENT_ONLY_PREVIEW
       : null;
   if (!body) {
-    return readOnlyPrefix ? `${readOnlyPrefix}No messages yet` : 'No messages yet';
+    return 'No messages yet';
   }
   const sender = messageInboxSenderLabel(row, viewerUserId);
-  const text = sender ? `${sender}: ${body}` : body;
-  return readOnlyPrefix ? `${readOnlyPrefix}${text}` : text;
+  return sender ? `${sender}: ${body}` : body;
 }

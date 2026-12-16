@@ -40,7 +40,7 @@ describe('messageInboxPreviewLine', () => {
     expect(messageInboxPreviewLine(row, 'viewer-id')).toBe('You: Sent an attachment');
   });
 
-  it('prefixes read-only when messaging is disabled', () => {
+  it('does not prefix read-only when messaging is disabled', () => {
     const row: ConversationInboxItem = {
       ...baseRow,
       messagingEnabled: false,
@@ -49,6 +49,6 @@ describe('messageInboxPreviewLine', () => {
       latestMessageSenderId: 'other-id',
       latestMessageSenderDisplayName: 'Ada',
     };
-    expect(messageInboxPreviewLine(row, 'viewer-id')).toBe('Read-only · Ada: Hello');
+    expect(messageInboxPreviewLine(row, 'viewer-id')).toBe('Ada: Hello');
   });
 });

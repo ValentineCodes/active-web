@@ -62,6 +62,22 @@ export async function deleteGistGroupMessage(messageId: string): Promise<void> {
   if (error) throw error;
 }
 
+export async function setGistChatAccessMode(
+  gistId: string,
+  mode: Database['public']['Enums']['gist_chat_access_mode'],
+): Promise<void> {
+  const { error } = await supabase.rpc('set_gist_chat_access_mode', {
+    p_gist_id: gistId,
+    p_mode: mode,
+  });
+  if (error) throw error;
+}
+
+export async function reopenGistChat(gistId: string): Promise<void> {
+  const { error } = await supabase.rpc('reopen_gist_chat', { p_gist_id: gistId });
+  if (error) throw error;
+}
+
 export async function setGistChatPinnedMessage(
   gistId: string,
   messageId: string | null,
