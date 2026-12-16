@@ -10,21 +10,21 @@ import {
 
 export function GistChatOwnerHeaderMenu({
   chatAccessMode,
-  onCloseChat,
+  onRequestCloseChat,
   onReopenChat,
 }: {
   chatAccessMode: GistChatAccessMode | null | undefined;
-  onCloseChat: () => void;
+  onRequestCloseChat: () => void;
   onReopenChat: () => void;
 }) {
   const menuActions = useMemo(
     () =>
       gistChatOwnerHeaderMenuActions({
         chatAccessMode,
-        onCloseChat,
+        onRequestCloseChat,
         onReopenChat,
       }),
-    [chatAccessMode, onCloseChat, onReopenChat],
+    [chatAccessMode, onRequestCloseChat, onReopenChat],
   );
 
   return (

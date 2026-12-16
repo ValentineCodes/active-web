@@ -4,25 +4,25 @@ import { gistChatOwnerHeaderMenuActions } from '@/features/gist/gist-chat-owner-
 
 describe('gistChatOwnerHeaderMenuActions', () => {
   it('offers close when chat is open', () => {
-    const onCloseChat = vi.fn();
+    const onRequestCloseChat = vi.fn();
     const onReopenChat = vi.fn();
     const actions = gistChatOwnerHeaderMenuActions({
       chatAccessMode: 'open',
-      onCloseChat,
+      onRequestCloseChat,
       onReopenChat,
     });
     expect(actions).toHaveLength(1);
     expect(actions[0]?.label).toBe('Close chat');
     actions[0]?.onPress();
-    expect(onCloseChat).toHaveBeenCalledOnce();
+    expect(onRequestCloseChat).toHaveBeenCalledOnce();
   });
 
   it('offers reopen when chat is closed', () => {
-    const onCloseChat = vi.fn();
+    const onRequestCloseChat = vi.fn();
     const onReopenChat = vi.fn();
     const actions = gistChatOwnerHeaderMenuActions({
       chatAccessMode: 'closed',
-      onCloseChat,
+      onRequestCloseChat,
       onReopenChat,
     });
     expect(actions).toHaveLength(1);

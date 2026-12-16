@@ -27,6 +27,9 @@ import { GroupChatBlockMemberSheet } from '@/components/conversation/GroupChatBl
 import { GroupChatMessageActionsSheet } from '@/components/conversation/GroupChatMessageActionsSheet';
 import { ReportIssueModal } from '@/components/support/ReportIssueModal';
 import { ConversationHeader } from '@/components/conversation/ConversationHeader';
+import { GistChatCloseConfirmModal } from '@/components/conversation/GistChatCloseConfirmModal';
+import { GistChatLeaveConfirmModal } from '@/components/conversation/GistChatLeaveConfirmModal';
+import { GistChatMemberHeaderMenu } from '@/components/conversation/GistChatMemberHeaderMenu';
 import { GistChatOwnerHeaderMenu } from '@/components/conversation/GistChatOwnerHeaderMenu';
 import { ConversationMessageItem } from '@/components/conversation/ConversationMessageItem';
 import { groupChatIncomingClusterIdentities } from '@/components/conversation/group-chat-incoming-cluster';
@@ -79,6 +82,7 @@ import {
   removeGistChatMember,
   restoreGistChatMember,
   reportGistGroupChatMessage,
+  leaveGistChat,
   reopenGistChat,
   setGistChatAccessMode,
   setGistChatPinnedMessage,
@@ -564,14 +568,23 @@ export function ConversationPage() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.requestConversation(requestId) });
   }, [conversationId, queryClient, requestId]);
 
-  const closeGistChat = useCallback(async () => {
+  const [gistChatCloseConfirmOpen, setGistChatCloseConfirmOpen] = useState(false);
+  const [gistChatCloseLoading, setGistChatCloseLoading] = useState(false);
+  const [gistChatCloseError, setGistChatCloseError] = useState<string | null>(null);
+
+  const confirmCloseGistChat = useCallback(async () => {
     if (!gistId) return;
+    setGistChatCloseLoading(true);
+    setGistChatCloseError(null);
     try {
       await setGistChatAccessMode(gistId, 'closed');
       refreshGistConversationState();
+      setGistChatCloseConfirmOpen(false);
       toast.success('Chat closed. Members can read messages but cannot send new ones.');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not close chat.');
+      setGistChatCloseError(error instanceof Error ? error.message : 'Could not close chat.');
+    } finally {
+      setGistChatCloseLoading(false);
     }
   }, [gistId, refreshGistConversationState]);
 
@@ -585,6 +598,27 @@ export function ConversationPage() {
       toast.error(error instanceof Error ? error.message : 'Could not reopen chat.');
     }
   }, [gistId, refreshGistConversationState]);
+
+  const [gistChatLeaveConfirmOpen, setGistChatLeaveConfirmOpen] = useState(false);
+  const [gistChatLeaveLoading, setGistChatLeaveLoading] = useState(false);
+  const [gistChatLeaveError, setGistChatLeaveError] = useState<string | null>(null);
+
+  const confirmLeaveGistChat = useCallback(async () => {
+    if (!gistId) return;
+    setGistChatLeaveLoading(true);
+    setGistChatLeaveError(null);
+    try {
+      await leaveGistChat(gistId);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.conversationInbox });
+      setGistChatLeaveConfirmOpen(false);
+      goBack();
+      toast.success('Chat removed from your inbox.');
+    } catch (error) {
+      setGistChatLeaveError(error instanceof Error ? error.message : 'Could not delete chat.');
+    } finally {
+      setGistChatLeaveLoading(false);
+    }
+  }, [gistId, goBack, queryClient]);
 
   const [dismissedPinnedMessageId, setDismissedPinnedMessageId] = useState<string | null>(null);
 
@@ -936,12 +970,16 @@ export function ConversationPage() {
         gistFeel={conversation.data.gistFeel}
         onBack={goBack}
         actions={
-          viewerIsGistOwner && gistId ? (
-            <GistChatOwnerHeaderMenu
-              chatAccessMode={conversation.data.chatAccessMode}
-              onCloseChat={() => void closeGistChat()}
-              onReopenChat={() => void reopenGistChatForOwner()}
-            />
+          isGistGroupChat && gistId ? (
+            viewerIsGistOwner ? (
+              <GistChatOwnerHeaderMenu
+                chatAccessMode={conversation.data.chatAccessMode}
+                onRequestCloseChat={() => setGistChatCloseConfirmOpen(true)}
+                onReopenChat={() => void reopenGistChatForOwner()}
+              />
+            ) : (
+              <GistChatMemberHeaderMenu onRequestDelete={() => setGistChatLeaveConfirmOpen(true)} />
+            )
           ) : undefined
         }
       />
@@ -1102,6 +1140,32 @@ export function ConversationPage() {
         loading={blockingMember}
         onClose={() => setBlockGistMemberMessage(null)}
         onConfirm={() => void confirmBlockGistMember()}
+      />
+
+      <GistChatCloseConfirmModal
+        open={gistChatCloseConfirmOpen}
+        loading={gistChatCloseLoading}
+        errorMessage={gistChatCloseError}
+        onClose={() => {
+          if (!gistChatCloseLoading) {
+            setGistChatCloseConfirmOpen(false);
+            setGistChatCloseError(null);
+          }
+        }}
+        onConfirm={() => void confirmCloseGistChat()}
+      />
+
+      <GistChatLeaveConfirmModal
+        open={gistChatLeaveConfirmOpen}
+        loading={gistChatLeaveLoading}
+        errorMessage={gistChatLeaveError}
+        onClose={() => {
+          if (!gistChatLeaveLoading) {
+            setGistChatLeaveConfirmOpen(false);
+            setGistChatLeaveError(null);
+          }
+        }}
+        onConfirm={() => void confirmLeaveGistChat()}
       />
 
       <PersonProfileSheet

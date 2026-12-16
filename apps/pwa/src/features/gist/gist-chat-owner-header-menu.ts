@@ -8,7 +8,7 @@ export type GistChatAccessMode = Database['public']['Enums']['gist_chat_access_m
 
 export function gistChatOwnerHeaderMenuActions(input: {
   chatAccessMode: GistChatAccessMode | null | undefined;
-  onCloseChat: () => void;
+  onRequestCloseChat: () => void;
   onReopenChat: () => void;
 }): OverflowMenuAction[] {
   if (input.chatAccessMode === 'closed') {
@@ -25,7 +25,7 @@ export function gistChatOwnerHeaderMenuActions(input: {
     {
       label: 'Close chat',
       icon: 'lock-closed-outline',
-      onPress: input.onCloseChat,
+      onPress: input.onRequestCloseChat,
       destructive: true,
     },
   ];
