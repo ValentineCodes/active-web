@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useRef, type MouseEvent, type PointerEvent } from 'react';
+import { useCallback, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 
-const LONG_PRESS_MS = 500;
+const LONG_PRESS_MS = 320;
 const MOVE_CANCEL_PX = 10;
 
 function scrollableAncestor(node: EventTarget | null): HTMLElement | null {
@@ -21,6 +21,7 @@ export function useGroupChatMessageLongPress(onLongPress: () => void, enabled: b
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const originRef = useRef<{ x: number; y: number } | null>(null);
   const removeScrollRef = useRef<(() => void) | null>(null);
+  const [pressing, setPressing] = useState(false);
 
   const cancel = useCallback(() => {
     if (timerRef.current) {
@@ -30,6 +31,7 @@ export function useGroupChatMessageLongPress(onLongPress: () => void, enabled: b
     originRef.current = null;
     removeScrollRef.current?.();
     removeScrollRef.current = null;
+    setPressing(false);
   }, []);
 
   const startPressWatch = useCallback(
@@ -56,6 +58,11 @@ export function useGroupChatMessageLongPress(onLongPress: () => void, enabled: b
   const onPointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       if (!enabled || event.button !== 0) return;
+      // iOS Safari: suppress gray press flash / callout when using custom long-press.
+      if (event.pointerType === 'touch') {
+        event.preventDefault();
+      }
+      setPressing(true);
       startPressWatch(event.currentTarget, event.clientX, event.clientY);
     },
     [enabled, startPressWatch],
@@ -90,5 +97,6 @@ export function useGroupChatMessageLongPress(onLongPress: () => void, enabled: b
     onPointerUp,
     onPointerCancel,
     onContextMenu,
+    pressing,
   };
 }

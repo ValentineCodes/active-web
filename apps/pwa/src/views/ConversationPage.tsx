@@ -294,12 +294,36 @@ export function ConversationPage() {
     }
   }, [rows, scrollTargetMessageId, scrollToMessage]);
 
-  const startReply = useCallback((message: RequestMessage) => {
-    setReplyTarget({
-      messageId: message.id,
-      label: gistQuoteExcerpt(message).slice(0, 120),
-    });
-  }, []);
+  const replyAuthorLabel = useCallback(
+    (message: RequestMessage) => {
+      if (userId && message.senderId === userId) return 'You';
+      const name =
+        message.senderDisplayName?.trim() ||
+        senderDisplayNameByUserId.get(message.senderId)?.trim() ||
+        null;
+      return name ?? 'Member';
+    },
+    [senderDisplayNameByUserId, userId],
+  );
+
+  const resolveReplyAuthorName = useCallback(
+    (replyToMessageId: string) => {
+      const target = rows.find((row) => row.id === replyToMessageId);
+      return target ? replyAuthorLabel(target) : null;
+    },
+    [replyAuthorLabel, rows],
+  );
+
+  const startReply = useCallback(
+    (message: RequestMessage) => {
+      setReplyTarget({
+        messageId: message.id,
+        authorLabel: replyAuthorLabel(message),
+        excerpt: gistQuoteExcerpt(message).slice(0, 120),
+      });
+    },
+    [replyAuthorLabel],
+  );
 
   const copyMessage = useCallback(async (message: RequestMessage) => {
     const text = message.body.trim() || gistQuoteExcerpt(message);
@@ -702,6 +726,7 @@ export function ConversationPage() {
                 incomingClusterIdentity={
                   isGroupThread ? incomingClusterIdentities[index] : undefined
                 }
+                resolveReplyAuthorName={isGroupThread ? resolveReplyAuthorName : undefined}
               />
             </div>
             );

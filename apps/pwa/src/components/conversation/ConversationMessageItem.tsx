@@ -60,6 +60,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   groupChat,
   incomingClusterIdentity,
   onJumpToMessage,
+  resolveReplyAuthorName,
 }: {
   message: RequestMessage;
   isOutgoing: boolean;
@@ -70,6 +71,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   groupChat?: GroupChatThreadActions | null;
   incomingClusterIdentity?: GroupChatIncomingClusterIdentity;
   onJumpToMessage?: (messageId: string) => void;
+  resolveReplyAuthorName?: (replyToMessageId: string) => string | null;
 }) {
   const senderDisplayName =
     message.senderDisplayName ?? senderDisplayNameByUserId?.get(message.senderId) ?? null;
@@ -89,7 +91,9 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
       ? quotedSenderId === viewerUserId
         ? 'You'
         : (senderDisplayNameByUserId?.get(quotedSenderId)?.trim() ?? 'Member')
-      : null;
+      : message.replyToMessageId && resolveReplyAuthorName
+        ? resolveReplyAuthorName(message.replyToMessageId)
+        : null;
 
   const quoteBlock =
     quoteExcerpt != null ? (

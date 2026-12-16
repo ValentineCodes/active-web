@@ -37,7 +37,8 @@ export type ComposerPendingAttachment = {
 
 export type ComposerReplyTarget = {
   messageId: string;
-  label: string;
+  authorLabel: string;
+  excerpt: string;
 };
 
 export function ConversationComposer({
@@ -187,8 +188,8 @@ export function ConversationComposer({
       {replyTarget ? (
         <div className="mx-4 mb-2 flex items-center gap-2 rounded-xl border border-hairline bg-elevated px-3 py-2">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase text-subtle">Reply</p>
-            <p className="truncate text-sm text-ink">{replyTarget.label}</p>
+            <p className="truncate text-xs font-semibold text-ink">{replyTarget.authorLabel}</p>
+            <p className="truncate text-sm text-muted">{replyTarget.excerpt}</p>
           </div>
           <IconButton
             icon="close"
