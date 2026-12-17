@@ -1,6 +1,10 @@
 'use client';
 
-import { GroupChatBubbleBottomReactionRow } from '@/components/conversation/GroupChatMessageReactionChips';
+import {
+  GroupChatBubbleBottomReactionRow,
+  GroupChatBubbleReactionOverlay,
+  groupChatReactionBubbleDataAttribute,
+} from '@/components/conversation/GroupChatMessageReactionChips';
 import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleTimestamp';
 import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
 import { IonIcon } from '@/components/ui/IonIcon';
@@ -26,7 +30,7 @@ export function SharedLocationMessageBubble({
   isGroupChat = false,
   isLastInSenderCluster = true,
   gistReactionChips,
-  onGistReactionChipPress,
+  onGistReactionOpen,
 }: {
   position: Position;
   isOutgoing: boolean;
@@ -34,10 +38,11 @@ export function SharedLocationMessageBubble({
   isGroupChat?: boolean;
   isLastInSenderCluster?: boolean;
   gistReactionChips?: GroupChatReactionChip[];
-  onGistReactionChipPress?: (emoji: string) => void;
+  onGistReactionOpen?: () => void;
 }) {
   const colors = useColors();
   const mapsUrl = sharedLocationMapsUrl(position);
+  const showGistChips = isGroupChat && (gistReactionChips?.length ?? 0) > 0;
 
   return (
     <div className={cn(CONVERSATION_BUBBLE_WRAP, 'relative')}>
@@ -46,11 +51,12 @@ export function SharedLocationMessageBubble({
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          'flex flex-col active:opacity-90',
+          'relative flex flex-col active:opacity-90',
           messageBubbleShellClassName({ isOutgoing, isGroupChat, isLastInSenderCluster }),
           isOutgoing ? 'text-on-brand' : undefined,
           CONVERSATION_BUBBLE_X,
           createdAt ? cn(CONVERSATION_BUBBLE_Y, 'pb-1') : CONVERSATION_BUBBLE_Y,
+          groupChatReactionBubbleDataAttribute(),
         )}
       >
         <span className="flex flex-row items-center gap-3">
@@ -80,16 +86,22 @@ export function SharedLocationMessageBubble({
             color={isOutgoing ? colors.onBrand : colors.active}
           />
         </span>
-        {createdAt || (isGroupChat && (gistReactionChips?.length ?? 0) > 0) ? (
+        {createdAt || showGistChips ? (
           <GroupChatBubbleBottomReactionRow
             chips={gistReactionChips}
             isGroupChat={isGroupChat}
-            onToggleEmoji={onGistReactionChipPress}
             timestamp={
               createdAt ? (
                 <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} />
               ) : null
             }
+          />
+        ) : null}
+        {showGistChips ? (
+          <GroupChatBubbleReactionOverlay
+            chips={gistReactionChips}
+            isGroupChat={isGroupChat}
+            onOpenReactions={onGistReactionOpen}
           />
         ) : null}
       </a>

@@ -20,7 +20,11 @@ import {
   CONVERSATION_BUBBLE_Y,
   messageBubbleShellClassName,
 } from '@/components/conversation/conversation-bubble-layout';
-import { GroupChatBubbleBottomReactionRow } from '@/components/conversation/GroupChatMessageReactionChips';
+import {
+  GroupChatBubbleBottomReactionRow,
+  GroupChatBubbleReactionOverlay,
+  groupChatReactionBubbleDataAttribute,
+} from '@/components/conversation/GroupChatMessageReactionChips';
 import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleTimestamp';
 import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
 import { cn } from '@/lib/cn';
@@ -434,7 +438,7 @@ export function AttachmentMessageBubble({
   isGroupChat = false,
   isLastInSenderCluster = true,
   gistReactionChips,
-  onGistReactionChipPress,
+  onGistReactionOpen,
   onRetry,
   onCancel,
 }: {
@@ -445,7 +449,7 @@ export function AttachmentMessageBubble({
   isGroupChat?: boolean;
   isLastInSenderCluster?: boolean;
   gistReactionChips?: GroupChatReactionChip[];
-  onGistReactionChipPress?: (emoji: string) => void;
+  onGistReactionOpen?: () => void;
   onRetry?: () => void;
   onCancel?: () => void;
 }) {
@@ -459,14 +463,20 @@ export function AttachmentMessageBubble({
     return null;
   }
 
+  const showGistChips = isGroupChat && (gistReactionChips?.length ?? 0) > 0;
+
   return (
     <div
-      className={cn(
-        'relative overflow-hidden',
-        messageBubbleShellClassName({ isOutgoing, isGroupChat, isLastInSenderCluster }),
-        CONVERSATION_BUBBLE_WRAP,
-      )}
+      className={cn(CONVERSATION_BUBBLE_WRAP, 'relative')}
+      {...groupChatReactionBubbleDataAttribute()}
     >
+      <div
+        className={cn(
+          'relative overflow-hidden',
+          messageBubbleShellClassName({ isOutgoing, isGroupChat, isLastInSenderCluster }),
+          CONVERSATION_BUBBLE_WRAP,
+        )}
+      >
         {attachments.length > 0 ? (
           <div className="flex flex-col gap-0.5">
             {useImageGallery ? (
@@ -512,7 +522,7 @@ export function AttachmentMessageBubble({
             {body}
           </p>
         ) : null}
-        {createdAt || (isGroupChat && (gistReactionChips?.length ?? 0) > 0) ? (
+        {createdAt || showGistChips ? (
           <div
             className={cn(
               CONVERSATION_BUBBLE_X,
@@ -522,7 +532,6 @@ export function AttachmentMessageBubble({
             <GroupChatBubbleBottomReactionRow
               chips={gistReactionChips}
               isGroupChat={isGroupChat}
-              onToggleEmoji={onGistReactionChipPress}
               timestamp={
                 createdAt ? (
                   <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} />
@@ -531,6 +540,14 @@ export function AttachmentMessageBubble({
             />
           </div>
         ) : null}
+      </div>
+      {showGistChips ? (
+        <GroupChatBubbleReactionOverlay
+          chips={gistReactionChips}
+          isGroupChat={isGroupChat}
+          onOpenReactions={onGistReactionOpen}
+        />
+      ) : null}
     </div>
   );
 }

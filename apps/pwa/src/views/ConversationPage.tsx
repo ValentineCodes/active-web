@@ -21,6 +21,7 @@ import {
 import { ConversationDateSeparator } from '@/components/conversation/ConversationDateSeparator';
 import { GroupChatBlockMemberSheet } from '@/components/conversation/GroupChatBlockMemberSheet';
 import { GroupChatMessageActionsSheet } from '@/components/conversation/GroupChatMessageActionsSheet';
+import { GroupChatMessageReactionsSheet } from '@/components/conversation/GroupChatMessageReactionsSheet';
 import { ReportIssueModal } from '@/components/support/ReportIssueModal';
 import { ConversationHeader } from '@/components/conversation/ConversationHeader';
 import { GistChatCloseConfirmModal } from '@/components/conversation/GistChatCloseConfirmModal';
@@ -53,6 +54,7 @@ import { isProjectGroupAnnouncementMessage } from '@/features/projects/project-g
 import {
   createPendingMessageId,
   invalidateConversationInboxQueries,
+  patchRequestMessageEmojiReactionInCache,
   removeMessageFromCache,
   upsertMessageInCache,
   useLiveConversationMessages,
@@ -103,7 +105,7 @@ import { isChatProfilePhotoRequiredForConversation } from '@/features/requests/c
 import { conversationMessageCopyText } from '@/features/requests/conversation-message-copy-text';
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard';
 import type { RequestMessage } from '@/features/requests/conversation-message-model';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query/keys';
 import { isSystemMessage } from '@/features/requests/conversation-message-model';
 import {
@@ -189,6 +191,9 @@ export function ConversationPage() {
   const [profilePreview, setProfilePreview] = useState<PersonProfilePreview | null>(null);
   const [profileSheetLoading, setProfileSheetLoading] = useState(false);
   const [openGroupMenuMessageId, setOpenGroupMenuMessageId] = useState<string | null>(null);
+  const [openGistReactionsMessageId, setOpenGistReactionsMessageId] = useState<string | null>(
+    null,
+  );
   const [locallyHiddenMessageIds, setLocallyHiddenMessageIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -330,6 +335,18 @@ export function ConversationPage() {
     }
     return map;
   }, [groupMembers.data, rows]);
+
+  const senderAvatarPathByUserId = useMemo(() => {
+    const map = new Map<string, string | null>();
+    for (const row of groupMembers.data ?? []) {
+      if (row.avatar_path) map.set(row.user_id, row.avatar_path);
+    }
+    for (const row of rows) {
+      if (row.senderAvatarPath) map.set(row.senderId, row.senderAvatarPath);
+    }
+    return map;
+  }, [groupMembers.data, rows]);
+
   const gistSenderSubtitle = useMemo(() => {
     if (!isGistGroupChat) return null;
 
@@ -755,6 +772,11 @@ export function ConversationPage() {
     return rows.find((row) => row.id === openGroupMenuMessageId) ?? null;
   }, [openGroupMenuMessageId, rows]);
 
+  const gistReactionsSheetMessage = useMemo(() => {
+    if (!openGistReactionsMessageId) return null;
+    return rows.find((row) => row.id === openGistReactionsMessageId) ?? null;
+  }, [openGistReactionsMessageId, rows]);
+
   const groupMenuSheetActions = useMemo(() => {
     if (!groupMenuMessage || !groupChatThreadActions) return null;
     return groupChatMessageMenuActions(groupMenuMessage, userId, groupChatThreadActions);
@@ -762,18 +784,30 @@ export function ConversationPage() {
 
   const toggleGistMessageEmojiReaction = useCallback(
     async (messageId: string, emoji: string) => {
-      if (!conversationId) return;
+      if (!conversationId || !userId) return;
+
+      const cacheKey = queryKeys.requestMessages(conversationId);
+      const previous = queryClient.getQueryData(cacheKey);
+      queryClient.setQueryData(
+        cacheKey,
+        patchRequestMessageEmojiReactionInCache(
+          previous as InfiniteData<RequestMessage[]> | undefined,
+          messageId,
+          userId,
+          emoji,
+        ),
+      );
 
       try {
         await setGistGroupMessageEmojiReaction(messageId, emoji);
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.requestMessages(conversationId),
-        });
       } catch (error) {
+        if (previous !== undefined) {
+          queryClient.setQueryData(cacheKey, previous);
+        }
         toast.error(error instanceof Error ? error.message : 'Could not update reaction.');
       }
     },
-    [conversationId, queryClient],
+    [conversationId, queryClient, userId],
   );
 
   const reactToGistMenuMessage = useCallback(
@@ -1128,9 +1162,9 @@ export function ConversationPage() {
                     ? groupChatMessageReactionChips(message, userId)
                     : undefined
                 }
-                onGistReactionChipPress={
+                onGistReactionOpen={
                   isGistGroupChat && !blockedSenderMessage
-                    ? (emoji) => void toggleGistMessageEmojiReaction(message.id, emoji)
+                    ? () => setOpenGistReactionsMessageId(message.id)
                     : undefined
                 }
                 blockedSenderMessage={blockedSenderMessage}
@@ -1218,6 +1252,25 @@ export function ConversationPage() {
         showQuickReactions={isGistGroupChat}
         onQuickReact={isGistGroupChat ? (emoji) => void reactToGistMenuMessage(emoji) : undefined}
         onClose={() => setOpenGroupMenuMessageId(null)}
+      />
+
+      <GroupChatMessageReactionsSheet
+        open={gistReactionsSheetMessage !== null}
+        message={gistReactionsSheetMessage}
+        viewerUserId={userId}
+        displayNameByUserId={senderDisplayNameByUserId}
+        avatarPathByUserId={senderAvatarPathByUserId}
+        onClose={() => setOpenGistReactionsMessageId(null)}
+        onRemoveViewerReaction={(emoji) => {
+          const target = gistReactionsSheetMessage;
+          if (!target) return;
+          void toggleGistMessageEmojiReaction(target.id, emoji);
+        }}
+        onToggleEmojiReaction={(emoji) => {
+          const target = gistReactionsSheetMessage;
+          if (!target) return;
+          void toggleGistMessageEmojiReaction(target.id, emoji);
+        }}
       />
 
       <ReportIssueModal

@@ -6,7 +6,12 @@ import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleT
 import { SharedLocationMessageBubble } from '@/components/conversation/SharedLocationMessageBubble';
 import type { RequestMessage } from '@/features/requests/conversation-message-model';
 import { parseSharedLocationMessageBody } from '@/features/requests/conversation-shared-location';
-import { GroupChatBubbleBottomReactionRow } from '@/components/conversation/GroupChatMessageReactionChips';
+import {
+  GroupChatBubbleBottomReactionRow,
+  GroupChatBubbleReactionOverlay,
+  groupChatReactionBubbleDataAttribute,
+  groupChatShortTextMaxVisibleReactionChips,
+} from '@/components/conversation/GroupChatMessageReactionChips';
 import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
 import {
   CONVERSATION_BUBBLE_WRAP,
@@ -28,7 +33,7 @@ function MessageBubbleBodyWithTime({
   isOutgoing,
   isGroupChat,
   gistReactionChips,
-  onGistReactionChipPress,
+  onGistReactionOpen,
   italicBody,
 }: {
   body: string;
@@ -36,10 +41,9 @@ function MessageBubbleBodyWithTime({
   isOutgoing: boolean;
   isGroupChat: boolean;
   gistReactionChips?: GroupChatReactionChip[];
-  onGistReactionChipPress?: (emoji: string) => void;
+  onGistReactionOpen?: () => void;
   italicBody?: boolean;
 }) {
-  const showGistChips = isGroupChat && (gistReactionChips?.length ?? 0) > 0;
   const shellRef = useRef<HTMLDivElement>(null);
   const [timeInCorner, setTimeInCorner] = useState(false);
   const tone = messageTextTone(isOutgoing);
@@ -74,12 +78,11 @@ function MessageBubbleBodyWithTime({
           <GroupChatBubbleBottomReactionRow
             chips={gistReactionChips}
             isGroupChat={isGroupChat}
-            onToggleEmoji={onGistReactionChipPress}
             timestamp={
               <MessageBubbleTimestamp
                 createdAt={createdAt}
                 isOutgoing={isOutgoing}
-                layout={showGistChips ? 'embedded' : 'below'}
+                layout="below"
               />
             }
           />
@@ -88,31 +91,13 @@ function MessageBubbleBodyWithTime({
         <>
           <span className={cn('inline-block', CONVERSATION_BUBBLE_WRAP, bodyTypography)}>
             <span className="whitespace-pre-wrap break-words">{body}</span>
-            {!showGistChips ? (
-              <>
-                {'\u00a0'}
-                <MessageBubbleTimestamp
-                  createdAt={createdAt}
-                  isOutgoing={isOutgoing}
-                  layout="embedded"
-                />
-              </>
-            ) : null}
-          </span>
-          {showGistChips ? (
-            <GroupChatBubbleBottomReactionRow
-              chips={gistReactionChips}
-              isGroupChat={isGroupChat}
-              onToggleEmoji={onGistReactionChipPress}
-              timestamp={
-                <MessageBubbleTimestamp
-                  createdAt={createdAt}
-                  isOutgoing={isOutgoing}
-                  layout="embedded"
-                />
-              }
+            {'\u00a0'}
+            <MessageBubbleTimestamp
+              createdAt={createdAt}
+              isOutgoing={isOutgoing}
+              layout="embedded"
             />
-          ) : null}
+          </span>
         </>
       )}
     </div>
@@ -126,7 +111,7 @@ export function MessageBubble({
   isGroupChat = false,
   isLastInSenderCluster = true,
   gistReactionChips,
-  onGistReactionChipPress,
+  onGistReactionOpen,
   blockedSenderPlaceholder = false,
 }: {
   message: Pick<RequestMessage, 'body'>;
@@ -135,9 +120,11 @@ export function MessageBubble({
   isGroupChat?: boolean;
   isLastInSenderCluster?: boolean;
   gistReactionChips?: GroupChatReactionChip[];
-  onGistReactionChipPress?: (emoji: string) => void;
+  onGistReactionOpen?: () => void;
   blockedSenderPlaceholder?: boolean;
 }) {
+  const showGistChips = isGroupChat && (gistReactionChips?.length ?? 0) > 0;
+  const maxVisibleReactionChips = groupChatShortTextMaxVisibleReactionChips(message.body);
   const sharedLocation = blockedSenderPlaceholder
     ? null
     : parseSharedLocationMessageBody(message.body);
@@ -150,7 +137,7 @@ export function MessageBubble({
         isGroupChat={isGroupChat}
         isLastInSenderCluster={isLastInSenderCluster}
         gistReactionChips={gistReactionChips}
-        onGistReactionChipPress={onGistReactionChipPress}
+        onGistReactionOpen={onGistReactionOpen}
       />
     );
   }
@@ -163,6 +150,7 @@ export function MessageBubble({
         CONVERSATION_BUBBLE_Y,
         CONVERSATION_BUBBLE_X,
         'relative',
+        groupChatReactionBubbleDataAttribute(),
       )}
     >
       {message.body ? (
@@ -173,7 +161,7 @@ export function MessageBubble({
             isOutgoing={isOutgoing}
             isGroupChat={isGroupChat}
             gistReactionChips={gistReactionChips}
-            onGistReactionChipPress={onGistReactionChipPress}
+            onGistReactionOpen={onGistReactionOpen}
             italicBody={blockedSenderPlaceholder}
           />
         ) : (
@@ -187,6 +175,14 @@ export function MessageBubble({
             {message.body}
           </span>
         )
+      ) : null}
+      {showGistChips ? (
+        <GroupChatBubbleReactionOverlay
+          chips={gistReactionChips}
+          isGroupChat={isGroupChat}
+          onOpenReactions={onGistReactionOpen}
+          maxVisibleChips={maxVisibleReactionChips}
+        />
       ) : null}
     </div>
   );

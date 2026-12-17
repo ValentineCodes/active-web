@@ -5,6 +5,7 @@ import { memo, type ReactNode } from 'react';
 import { AttachmentMessageBubble } from '@/components/conversation/AttachmentMessageBubble';
 import { ConversationQuoteBlock } from '@/components/conversation/ConversationQuoteBlock';
 import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
+import { GROUP_CHAT_REACTION_BUBBLE_PROTRUSION_MARGIN_CLASS } from '@/components/conversation/GroupChatMessageReactionChips';
 import { GroupChatMessageRow } from '@/components/conversation/GroupChatMessageRow';
 import type { GroupChatIncomingClusterIdentity } from '@/components/conversation/group-chat-incoming-cluster';
 import type { GroupChatThreadActions } from '@/components/conversation/group-chat-thread-actions';
@@ -64,7 +65,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   incomingClusterIdentity,
   onJumpToMessage,
   gistReactionChips,
-  onGistReactionChipPress,
+  onGistReactionOpen,
   blockedSenderMessage = false,
   onRetryOutgoing,
   onCancelOutgoing,
@@ -81,7 +82,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   incomingClusterIdentity?: GroupChatIncomingClusterIdentity;
   onJumpToMessage?: (messageId: string) => void;
   gistReactionChips?: GroupChatReactionChip[];
-  onGistReactionChipPress?: (emoji: string) => void;
+  onGistReactionOpen?: () => void;
   /** Gist group: replaced body when sender was removed by the owner. */
   blockedSenderMessage?: boolean;
   onRetryOutgoing?: () => void;
@@ -91,9 +92,16 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
     message.senderDisplayName ?? senderDisplayNameByUserId?.get(message.senderId) ?? null;
   const senderAvatarPath = message.senderAvatarPath ?? null;
   const bubbleCreatedAt = groupChat ? message.createdAt : null;
+  const hasGistReactionChips = (gistReactionChips?.length ?? 0) > 0;
   const isLastInSenderCluster = groupChat
     ? (incomingClusterIdentity?.isLastInSenderCluster ?? true)
     : true;
+  const reserveIncomingAvatarGutter =
+    Boolean(groupChat) &&
+    !directPrivateChat &&
+    !isOutgoing &&
+    !(incomingClusterIdentity?.showSenderAvatar ?? true) &&
+    !isLastInSenderCluster;
 
   const quoteExcerpt =
     message.quoteSnapshot?.body_excerpt?.trim() ||
@@ -138,37 +146,43 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
     if (!groupChat) return wrapDirect(node);
 
     return (
-      <GroupChatMessageRow
-        senderId={message.senderId}
-        senderDisplayName={senderDisplayName}
-        senderAvatarPath={senderAvatarPath}
-        isOutgoing={isOutgoing}
-        showSenderName={
-          directPrivateChat
-            ? false
-            : isOutgoing
-              ? true
-              : (incomingClusterIdentity?.showSenderName ?? true)
-        }
-        showSenderAvatar={
-          directPrivateChat
-            ? false
-            : isOutgoing
-              ? true
-              : (incomingClusterIdentity?.showSenderAvatar ?? true)
-        }
-        onOpenSenderProfile={(senderId) => groupChat.onOpenSenderProfile(senderId, message)}
-        onOpenMessageActions={() => groupChat.onOpenMenuMessageId(message.id)}
-      >
-        {includeQuote ? quoteBlock : null}
-        <ChatMessageColumn
+      <div className="flex w-full flex-col">
+        <GroupChatMessageRow
+          senderId={message.senderId}
+          senderDisplayName={senderDisplayName}
+          senderAvatarPath={senderAvatarPath}
           isOutgoing={isOutgoing}
-          isProjectGroupChat={isProjectGroupChat}
-          isGroupChat
+          showSenderName={
+            directPrivateChat
+              ? false
+              : isOutgoing
+                ? true
+                : (incomingClusterIdentity?.showSenderName ?? true)
+          }
+          showSenderAvatar={
+            directPrivateChat
+              ? false
+              : isOutgoing
+                ? true
+                : (incomingClusterIdentity?.showSenderAvatar ?? true)
+          }
+          reserveIncomingAvatarGutter={reserveIncomingAvatarGutter}
+          onOpenSenderProfile={(senderId) => groupChat.onOpenSenderProfile(senderId, message)}
+          onOpenMessageActions={() => groupChat.onOpenMenuMessageId(message.id)}
         >
-          {node}
-        </ChatMessageColumn>
-      </GroupChatMessageRow>
+          {includeQuote ? quoteBlock : null}
+          <ChatMessageColumn
+            isOutgoing={isOutgoing}
+            isProjectGroupChat={isProjectGroupChat}
+            isGroupChat
+          >
+            {node}
+          </ChatMessageColumn>
+        </GroupChatMessageRow>
+        {hasGistReactionChips ? (
+          <div className={GROUP_CHAT_REACTION_BUBBLE_PROTRUSION_MARGIN_CLASS} aria-hidden />
+        ) : null}
+      </div>
     );
   };
 
@@ -222,7 +236,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
           isGroupChat={Boolean(groupChat)}
           isLastInSenderCluster={isLastInSenderCluster}
           gistReactionChips={gistReactionChips}
-          onGistReactionChipPress={onGistReactionChipPress}
+          onGistReactionOpen={onGistReactionOpen}
           onRetry={isOutgoing ? onRetryOutgoing : undefined}
           onCancel={isOutgoing ? onCancelOutgoing : undefined}
         />,
@@ -238,7 +252,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
           isGroupChat={Boolean(groupChat)}
           isLastInSenderCluster={isLastInSenderCluster}
           gistReactionChips={gistReactionChips}
-          onGistReactionChipPress={onGistReactionChipPress}
+          onGistReactionOpen={onGistReactionOpen}
         />,
       );
     }

@@ -160,6 +160,47 @@ select ok(
   'emoji reaction toggled off'
 );
 
+select lives_ok(
+  format(
+    'select public.set_gist_group_message_emoji_reaction(%L::uuid, %L)',
+    :'welcome_msg_id',
+    '❤️'
+  ),
+  'member can re-add emoji reaction'
+);
+
+select lives_ok(
+  format(
+    'select public.set_gist_group_message_emoji_reaction(%L::uuid, %L)',
+    :'welcome_msg_id',
+    '👍'
+  ),
+  'member can switch emoji reaction'
+);
+
+select ok(
+  (
+    select count(*)::int
+    from jsonb_array_elements(
+      public.gist_group_message_reactions_for_row(:'welcome_msg_id'::uuid)
+    ) elem
+    where elem->>'user_id' = 'f1111111-1111-1111-1111-111111111111'
+  ) = 1,
+  'one reaction row per user per message'
+);
+
+select ok(
+  exists (
+    select 1
+    from jsonb_array_elements(
+      public.gist_group_message_reactions_for_row(:'welcome_msg_id'::uuid)
+    ) elem
+    where elem->>'user_id' = 'f1111111-1111-1111-1111-111111111111'
+      and elem->>'emoji' = '👍'
+  ),
+  'switching emoji replaces prior reaction'
+);
+
 select pg_temp.act_as('f1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok(
   format(

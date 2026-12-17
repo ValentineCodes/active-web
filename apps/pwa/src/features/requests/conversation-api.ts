@@ -18,6 +18,7 @@ import {
   type RequestMessage,
   type RequestMessageAttachment,
 } from '@/features/requests/conversation-message-model';
+import { groupChatMessageReactionsAfterEmojiToggle } from '@/features/gist/group-chat-emoji-reactions';
 import { quoteSnapshotForReplyParent } from '@/features/requests/conversation-reply-quote';
 import { mapConversationAttachmentError } from '@/features/requests/conversation-attachment-policy';
 import {
@@ -220,6 +221,25 @@ async function fetchRequestMessageForViewer(messageId: string): Promise<RequestM
   return mapMessage(row as MessageRow);
 }
 
+const pendingGistReactionHydrates = new Map<string, ReturnType<typeof setTimeout>>();
+
+function scheduleGistReactionMessageHydrate(
+  queryClient: QueryClient,
+  conversationId: string,
+  messageId: string,
+) {
+  const key = `${conversationId}:${messageId}`;
+  const pending = pendingGistReactionHydrates.get(key);
+  if (pending) clearTimeout(pending);
+  pendingGistReactionHydrates.set(
+    key,
+    setTimeout(() => {
+      pendingGistReactionHydrates.delete(key);
+      void hydrateRequestMessageInCache(queryClient, conversationId, messageId);
+    }, 64),
+  );
+}
+
 async function hydrateRequestMessageInCache(
   queryClient: QueryClient,
   conversationId: string,
@@ -321,6 +341,33 @@ function writeMessagesCache(
   data: InfiniteData<RequestMessage[]>,
 ) {
   queryClient.setQueryData(queryKeys.requestMessages(conversationId), data);
+}
+
+export function patchRequestMessageEmojiReactionInCache(
+  data: InfiniteData<RequestMessage[]> | undefined,
+  messageId: string,
+  viewerUserId: string,
+  emoji: string,
+): InfiniteData<RequestMessage[]> | undefined {
+  if (!data) return data;
+
+  return {
+    ...data,
+    pages: data.pages.map((page) =>
+      page.map((message) =>
+        message.id !== messageId
+          ? message
+          : {
+              ...message,
+              reactions: groupChatMessageReactionsAfterEmojiToggle(
+                message.reactions,
+                viewerUserId,
+                emoji,
+              ),
+            },
+      ),
+    ),
+  };
 }
 
 export function invalidateConversationInboxQueries(queryClient: QueryClient) {
@@ -1100,13 +1147,20 @@ function createLiveConversationChannel(
       async (payload) => {
         const row = payload.new as { message_id?: string };
         if (!row?.message_id) return;
-        try {
-          await hydrateRequestMessageInCache(queryClient, conversationId, row.message_id);
-        } catch {
-          void queryClient.invalidateQueries({
-            queryKey: queryKeys.requestMessages(conversationId),
-          });
-        }
+        scheduleGistReactionMessageHydrate(queryClient, conversationId, row.message_id);
+      },
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'gist_group_message_emoji_reactions',
+      },
+      async (payload) => {
+        const row = payload.new as { message_id?: string };
+        if (!row?.message_id) return;
+        scheduleGistReactionMessageHydrate(queryClient, conversationId, row.message_id);
       },
     )
     .on(
@@ -1119,13 +1173,7 @@ function createLiveConversationChannel(
       async (payload) => {
         const row = payload.old as { message_id?: string };
         if (!row?.message_id) return;
-        try {
-          await hydrateRequestMessageInCache(queryClient, conversationId, row.message_id);
-        } catch {
-          void queryClient.invalidateQueries({
-            queryKey: queryKeys.requestMessages(conversationId),
-          });
-        }
+        scheduleGistReactionMessageHydrate(queryClient, conversationId, row.message_id);
       },
     )
     .subscribe((status) => {

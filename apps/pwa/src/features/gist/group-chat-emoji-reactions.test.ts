@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  groupChatMessageReactionChips,
+  groupChatMessageReactionsAfterEmojiToggle,
+  groupChatViewerReactionEmoji,
+} from '@/features/gist/group-chat-emoji-reactions';
+import type { RequestMessage } from '@/features/requests/conversation-message-model';
+
+const viewerId = 'viewer-1';
+
+function message(reactions: RequestMessage['reactions']): RequestMessage {
+  return {
+    id: 'm1',
+    senderId: 'other',
+    messageType: 'text',
+    body: 'hello',
+    metadata: null,
+    attachments: [],
+    createdAt: '2026-01-01T00:00:00.000Z',
+    readAt: null,
+    reactions,
+  };
+}
+
+describe('group chat message emoji reactions', () => {
+  it('overwrites a legacy like reaction with a different emoji', () => {
+    const next = groupChatMessageReactionsAfterEmojiToggle(
+      [{ user_id: viewerId, reaction: 'like' }],
+      viewerId,
+      '❤️',
+    );
+    expect(next).toEqual([{ user_id: viewerId, reaction: '❤️' }]);
+    expect(groupChatViewerReactionEmoji(message(next), viewerId)).toBe('❤️');
+  });
+
+  it('removes a legacy like reaction when toggling thumbs up', () => {
+    const next = groupChatMessageReactionsAfterEmojiToggle(
+      [{ user_id: viewerId, reaction: 'like' }],
+      viewerId,
+      '👍',
+    );
+    expect(next).toEqual([]);
+  });
+
+  it('replaces the viewer reaction when toggling a different emoji', () => {
+    const next = groupChatMessageReactionsAfterEmojiToggle(
+      [
+        { user_id: viewerId, reaction: '👍' },
+        { user_id: 'other', reaction: '❤️' },
+      ],
+      viewerId,
+      '😂',
+    );
+    expect(next).toEqual([
+      { user_id: 'other', reaction: '❤️' },
+      { user_id: viewerId, reaction: '😂' },
+    ]);
+  });
+
+  it('removes the viewer reaction when toggling the same emoji', () => {
+    const next = groupChatMessageReactionsAfterEmojiToggle(
+      [{ user_id: viewerId, reaction: '👍' }],
+      viewerId,
+      '👍',
+    );
+    expect(next).toEqual([]);
+  });
+
+  it('counts at most one reaction row per user in chips', () => {
+    const chips = groupChatMessageReactionChips(
+      message([
+        { user_id: viewerId, reaction: '👍' },
+        { user_id: viewerId, reaction: '❤️' },
+        { user_id: 'other', reaction: '❤️' },
+      ]),
+      viewerId,
+    );
+    expect(chips).toEqual([
+      { emoji: '❤️', count: 2, viewerReacted: true },
+    ]);
+    expect(groupChatViewerReactionEmoji(message([]), viewerId)).toBeNull();
+    expect(
+      groupChatViewerReactionEmoji(
+        message([
+          { user_id: viewerId, reaction: '👍' },
+          { user_id: viewerId, reaction: '❤️' },
+        ]),
+        viewerId,
+      ),
+    ).toBe('❤️');
+  });
+});

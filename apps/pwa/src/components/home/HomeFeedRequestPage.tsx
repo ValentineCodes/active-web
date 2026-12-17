@@ -145,7 +145,7 @@ export function HomeFeedRequestPage({
         paddingRight: postcardRow.profile.paddingRight,
       }}
     >
-      <Avatar size="sm" path={request.requester_avatar_path} name={request.requester_display_name} />
+      <Avatar size="xs" path={request.requester_avatar_path} name={request.requester_display_name} />
       <RequesterBlock
         requesterNameClass={requesterNameClass}
         name={request.requester_display_name ?? 'Someone nearby'}

@@ -36,6 +36,7 @@ export function GroupChatMessageRow({
   isOutgoing,
   showSenderName = true,
   showSenderAvatar = true,
+  reserveIncomingAvatarGutter = false,
   onOpenSenderProfile,
   onOpenMessageActions,
   children,
@@ -46,6 +47,8 @@ export function GroupChatMessageRow({
   isOutgoing: boolean;
   showSenderName?: boolean;
   showSenderAvatar?: boolean;
+  /** Keeps bubble horizontal alignment in multi-message clusters when the avatar is only on the last row. */
+  reserveIncomingAvatarGutter?: boolean;
   onOpenSenderProfile: (senderId: string) => void | Promise<void>;
   onOpenMessageActions: () => void;
   children: ReactNode;
@@ -65,8 +68,10 @@ export function GroupChatMessageRow({
     return <div className="flex w-full justify-end">{bubble}</div>;
   }
 
+  const incomingAvatarColumn = showSenderAvatar || reserveIncomingAvatarGutter;
+
   return (
-    <div className={cn('flex w-full max-w-full items-stretch', showSenderAvatar && 'gap-2')}>
+    <div className={cn('flex w-full max-w-full items-stretch', incomingAvatarColumn && 'gap-2')}>
       {showSenderAvatar ? (
         <div
           className="flex shrink-0 flex-col justify-end"
@@ -81,11 +86,13 @@ export function GroupChatMessageRow({
             <Avatar path={senderAvatarPath} name={senderDisplayName ?? label} size="xxs" />
           </button>
         </div>
+      ) : reserveIncomingAvatarGutter ? (
+        <div aria-hidden className="shrink-0" style={{ width: INCOMING_CLUSTER_AVATAR_PX }} />
       ) : null}
       <div
         className={cn(
           'flex min-w-0 flex-col items-start gap-0.5',
-          showSenderAvatar ? 'max-w-[calc(100%-30px-0.5rem)]' : 'max-w-full',
+          incomingAvatarColumn ? 'max-w-[calc(100%-30px-0.5rem)]' : 'max-w-full',
         )}
       >
         {showSenderName ? (

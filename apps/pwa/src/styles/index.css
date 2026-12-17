@@ -273,6 +273,27 @@
   min-height: 0;
 }
 
+@utility group-chat-reaction-chip-anchor {
+  position: absolute;
+  bottom: 0;
+  left: 10%;
+  z-index: 2;
+  display: flex;
+  overflow: visible;
+  width: max-content;
+  max-width: 90%;
+  min-width: 0;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  pointer-events: none;
+  transform: translateY(90%);
+}
+
+@utility group-chat-bubble-reaction-protrusion-margin {
+  margin-bottom: 1.75rem;
+}
+
 .gist-editor-content {
   flex: 1 1 auto;
   min-height: 100%;

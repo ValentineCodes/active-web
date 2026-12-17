@@ -123,7 +123,7 @@ export function HomeFeedGistPage({
         paddingRight: postcardRow.profile.paddingRight,
       }}
     >
-      <Avatar size="sm" path={gist.author_avatar_path} name={gist.author_display_name} />
+      <Avatar size="xs" path={gist.author_avatar_path} name={gist.author_display_name} />
       <div className="min-w-0 flex-1">
         <p className={`truncate ${authorNameClass}`}>{gist.author_display_name ?? 'Someone nearby'}</p>
         {postedLabel ? <p className={metaSubClass}>{postedLabel}</p> : null}

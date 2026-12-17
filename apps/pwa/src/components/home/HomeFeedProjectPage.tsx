@@ -137,7 +137,7 @@ export function HomeFeedProjectPage({
         paddingRight: postcardRow.profile.paddingRight,
       }}
     >
-      <Avatar size="sm" path={project.creator_avatar_path} name={project.creator_display_name} />
+      <Avatar size="xs" path={project.creator_avatar_path} name={project.creator_display_name} />
       <CreatorBlock
         requesterNameClass={requesterNameClass}
         name={project.creator_display_name ?? 'Collaborator'}
