@@ -85,6 +85,27 @@
   animation: checkbox-check-draw 0.26s ease-out forwards;
 }
 
+@utility gist-me-shimmer-text {
+  --gist-me-shimmer-base: var(--resolved-active);
+  --gist-me-shimmer-highlight: var(--resolved-active-soft);
+  display: inline-block;
+  line-height: 1;
+  margin-bottom: -0.125rem;
+  font-variant-ligatures: none;
+  color: transparent;
+  background-image: linear-gradient(
+    90deg,
+    var(--gist-me-shimmer-base) 40%,
+    var(--gist-me-shimmer-highlight) 50%,
+    var(--gist-me-shimmer-base) 60%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: skeleton-shimmer 1.6s linear infinite;
+}
+
 @keyframes skeleton-shimmer {
   to {
     background-position: 0 0;
@@ -127,6 +148,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .gist-me-shimmer-text {
+    animation: none;
+    background-image: none;
+    color: var(--resolved-active);
+    background-clip: border-box;
+    -webkit-background-clip: border-box;
+  }
+
   .skeleton-bone,
   .skeleton-bone-inset {
     animation: none;

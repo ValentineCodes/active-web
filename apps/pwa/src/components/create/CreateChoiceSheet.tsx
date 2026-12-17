@@ -11,6 +11,20 @@ import { useColors } from '@/theme/ThemeProvider';
 
 export type CreateChoice = 'request' | 'project' | 'gist';
 
+const GIST_ME_CHOICE_LABEL = 'Gist me';
+
+function GistMeChoiceButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center justify-center pt-3.5 pb-2 active:opacity-90"
+    >
+      <span className="gist-me-shimmer-text text-lg font-semibold">{GIST_ME_CHOICE_LABEL}</span>
+    </button>
+  );
+}
+
 function CreateOptionCard({
   title,
   caption,
@@ -52,7 +66,7 @@ export function CreateChoiceSheet({
         <Drawer.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Drawer.Content
           aria-describedby={undefined}
-          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl bg-elevated px-5 pb-8 pt-4 outline-none"
+          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl bg-elevated px-5 pb-4 pt-4 outline-none"
         >
           <div className="mx-auto mb-4 h-1 w-12 rounded-full bg-hairline" aria-hidden />
           <div className="flex flex-col gap-4">
@@ -74,12 +88,7 @@ export function CreateChoiceSheet({
                   onClick={() => onChoose('project')}
                 />
               </div>
-              <CreateOptionCard
-                title="Write a gist"
-                caption="A note with photos and video woven in"
-                icon={<IonIcon icon={ionIcons['document-outline']} size={24} color={colors.active} />}
-                onClick={() => onChoose('gist')}
-              />
+              <GistMeChoiceButton onClick={() => onChoose('gist')} />
             </div>
           </div>
         </Drawer.Content>
