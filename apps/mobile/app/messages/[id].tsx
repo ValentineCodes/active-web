@@ -66,7 +66,7 @@ import { conversationQuoteExcerpt } from '@/features/requests/conversation-quote
 import { profileQueryOptions } from '@/features/profile/api';
 import { marketplaceReportReasonFromIssueId } from '@/features/social/map-marketplace-report-reason';
 import { GROUP_CHAT_MESSAGE_REPORT_ISSUES } from '@/features/support/report-issue-options';
-import { REQUEST_CHAT_CLOSED_MESSAGE } from '@/lib/conversation-messages';
+import { ConversationChatStatusBanner } from '@/components/conversation/ConversationChatStatusBanner';
 import { useChatSendGate } from '@/features/profile/use-chat-send-gate';
 import { queryKeys } from '@/lib/query/keys';
 import { useColors } from '@/theme';
@@ -743,9 +743,7 @@ export default function ConversationScreen() {
                   />
                 </View>
               ) : (
-                <View className="border-t border-hairline px-4 py-3">
-                  <Text className="text-center text-sm text-muted">{REQUEST_CHAT_CLOSED_MESSAGE}</Text>
-                </View>
+                <ConversationChatStatusBanner variant="closed" />
               )
             ) : thread.messagingEnabled && !photoReady ? (
               <View className="gap-3 border-t border-hairline px-4 pb-2 pt-4">

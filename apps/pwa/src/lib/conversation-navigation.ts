@@ -8,10 +8,9 @@ export function parseGistMemberBlockedNavigation(value: string | null): boolean 
   return value === '1' || value === 'true';
 }
 
-export const GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE =
-  'You have been blocked from this group';
+export const GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE = "you've been blocked";
 
-export const GIST_GROUP_CHAT_CLOSED_MESSAGE = 'This chat has been closed';
+export const GIST_GROUP_CHAT_CLOSED_MESSAGE = 'this chat is closed';
 
 /** Same closed copy as gist group chats (request pre-handshake close). */
 export const REQUEST_CHAT_CLOSED_MESSAGE = GIST_GROUP_CHAT_CLOSED_MESSAGE;

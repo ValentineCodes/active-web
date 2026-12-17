@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  GIST_GROUP_CHAT_CLOSED_MESSAGE,
-  GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE,
-  REQUEST_CHAT_CLOSED_MESSAGE,
-  leaveMessageThread,
-  parseConversationReturnTo,
-} from '@/lib/conversation-navigation';
+import { leaveMessageThread, parseConversationReturnTo } from '@/lib/conversation-navigation';
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -18,6 +12,7 @@ import {
   type ComposerPendingAttachment,
   type ComposerReplyTarget,
 } from '@/components/conversation/ConversationComposer';
+import { ConversationChatStatusBanner } from '@/components/conversation/ConversationChatStatusBanner';
 import { ConversationPinnedBar } from '@/components/conversation/ConversationPinnedBar';
 import {
   PersonProfileSheet,
@@ -1030,6 +1025,13 @@ export function ConversationPage() {
   const viewerIsRequestOwner = userId === conversation.data.requesterId;
   const requestChatClosed =
     isRequestChat && conversation.data.chatAccessMode === 'closed';
+  const chatStatusBannerVariant = viewerGistChatBlocked
+    ? ('blocked' as const)
+    : requestChatClosed && !viewerIsRequestOwner
+      ? ('closed' as const)
+      : gistChatClosed
+        ? ('closed' as const)
+        : null;
 
   return (
     <Screen className="relative h-full min-h-0 overflow-hidden">
@@ -1151,13 +1153,14 @@ export function ConversationPage() {
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col pb-[max(0px,env(safe-area-inset-bottom))]">
-        <div className="pointer-events-auto flex w-full flex-col bg-gradient-to-t from-canvas from-70% to-transparent pt-4">
-          {viewerGistChatBlocked ? (
-            <div className="border-t border-border/60 px-4 py-3 text-center text-sm leading-5 text-muted">
-              {GIST_GROUP_CHAT_VIEWER_REMOVED_MESSAGE}
-            </div>
-          ) : requestChatClosed ? (
-            viewerIsRequestOwner ? (
+        {chatStatusBannerVariant ? (
+          <ConversationChatStatusBanner
+            variant={chatStatusBannerVariant}
+            className="pointer-events-auto mx-auto mb-2"
+          />
+        ) : (
+          <div className="pointer-events-auto flex w-full flex-col bg-gradient-to-t from-canvas from-70% to-transparent pt-4">
+            {requestChatClosed && viewerIsRequestOwner ? (
               <div className="border-t border-border/60 px-4 py-3">
                 <Button
                   label="Reopen chat"
@@ -1169,52 +1172,44 @@ export function ConversationPage() {
                 />
               </div>
             ) : (
-              <div className="border-t border-border/60 px-4 py-3 text-center text-sm leading-5 text-muted">
-                {REQUEST_CHAT_CLOSED_MESSAGE}
-              </div>
-            )
-          ) : gistChatClosed ? (
-            <div className="border-t border-border/60 px-4 py-3 text-center text-sm leading-5 text-muted">
-              {GIST_GROUP_CHAT_CLOSED_MESSAGE}
-            </div>
-          ) : (
-            <>
-              {messagingEnabled && requiresProfilePhotoToSend && !photoReady ? (
-                <div className="flex flex-col gap-3 px-4 pb-2">
-                  <ProfilePhotoCaptureContent
-                    variant="chat"
-                    compact
-                    avatarPath={profile.data?.avatar_path}
-                    displayName={profile.data?.display_name}
-                    error={capturePhoto.error}
-                  />
-                  <Button
-                    label={captureButtonLabel}
-                    size="lg"
-                    variant="secondary"
-                    loading={capturePhoto.isPending}
-                    onClick={openCapture}
-                  />
-                </div>
-              ) : null}
-              <ConversationComposer
-                onSend={onComposerSend}
-                onShareCurrentLocation={
-                  messagingEnabled && (photoReady || isGistGroupChat)
-                    ? onShareCurrentLocation
-                    : undefined
-                }
-                sending={composerSending}
-                sharingLocation={sharingLocation}
-                disabled={!messagingEnabled}
-                disabledHint="Messaging is read-only for this conversation."
-                replyTarget={groupChatThreadActions ? replyTarget : null}
-                onClearReply={groupChatThreadActions ? () => setReplyTarget(null) : undefined}
-                profilePhotoRequired={requiresProfilePhotoToSend}
-              />
-            </>
-          )}
-        </div>
+              <>
+                {messagingEnabled && requiresProfilePhotoToSend && !photoReady ? (
+                  <div className="flex flex-col gap-3 px-4 pb-2">
+                    <ProfilePhotoCaptureContent
+                      variant="chat"
+                      compact
+                      avatarPath={profile.data?.avatar_path}
+                      displayName={profile.data?.display_name}
+                      error={capturePhoto.error}
+                    />
+                    <Button
+                      label={captureButtonLabel}
+                      size="lg"
+                      variant="secondary"
+                      loading={capturePhoto.isPending}
+                      onClick={openCapture}
+                    />
+                  </div>
+                ) : null}
+                <ConversationComposer
+                  onSend={onComposerSend}
+                  onShareCurrentLocation={
+                    messagingEnabled && (photoReady || isGistGroupChat)
+                      ? onShareCurrentLocation
+                      : undefined
+                  }
+                  sending={composerSending}
+                  sharingLocation={sharingLocation}
+                  disabled={!messagingEnabled}
+                  disabledHint="Messaging is read-only for this conversation."
+                  replyTarget={groupChatThreadActions ? replyTarget : null}
+                  onClearReply={groupChatThreadActions ? () => setReplyTarget(null) : undefined}
+                  profilePhotoRequired={requiresProfilePhotoToSend}
+                />
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <GroupChatMessageActionsSheet
