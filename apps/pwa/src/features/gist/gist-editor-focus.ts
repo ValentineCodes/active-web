@@ -108,6 +108,9 @@ export function useGistComposerTitleFocusAfterEditor(
     if (!editor || !isBlankDraft) return;
     if (editor.isFocused) return;
 
+    const titleEl = titleInputRef.current;
+    if (titleEl && document.activeElement === titleEl) return;
+
     editor.commands.blur();
 
     let cancelled = false;
@@ -124,6 +127,8 @@ export function useGistComposerTitleFocusAfterEditor(
         } catch {
           el.focus();
         }
+        const end = el.value.length;
+        el.setSelectionRange(end, end);
         return;
       }
       attempts += 1;

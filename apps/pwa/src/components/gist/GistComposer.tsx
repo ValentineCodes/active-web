@@ -102,7 +102,11 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
       handleClick(view, _pos, event) {
         const target = event.target as HTMLElement;
         if (target.closest('[data-gist-media]')) return false;
-        if (isComposerEmptyRef.current) return false;
+        if (isComposerEmptyRef.current) {
+          event.preventDefault();
+          focusGistTitleAtEnd(titleInputRef.current);
+          return true;
+        }
         const href = gistEditorLinkHrefFromTarget(view.dom, event.target);
         if (href) {
           event.preventDefault();
@@ -174,8 +178,10 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
   const syncTitleFieldHeight = useCallback(() => {
     const el = titleInputRef.current;
     if (!el) return;
+    const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
+    const minHeight = Number.isFinite(lineHeight) ? lineHeight : 0;
     el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+    el.style.height = `${Math.max(el.scrollHeight, minHeight)}px`;
   }, []);
 
   const onTitleChange = (value: string) => {
@@ -212,11 +218,11 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
       if (target.closest('[data-gist-skip-focus]')) return;
       if (target.closest('[data-gist-media]')) return;
       if (target.closest('.gist-floating-toolbar-inner')) return;
-      if (target.closest('.gist-editor-shell')) return;
       if (gistComposerIsEmpty(title, editor)) {
         focusGistTitleAtEnd(titleInputRef.current);
         return;
       }
+      if (target.closest('.gist-editor-shell')) return;
       focusEditorEnd();
     },
     [editor, focusEditorEnd, title],
