@@ -4,14 +4,16 @@ import type { RequestMessageAttachment } from '@/features/requests/conversation-
 
 export function ConversationImageGalleryViewer({
   attachments,
+  resolvedItems,
   initialIndex,
   onClose,
 }: {
   attachments: RequestMessageAttachment[];
+  resolvedItems?: MediaViewerItem[];
   initialIndex: number;
   onClose: () => void;
 }) {
-  const items = attachments.map(attachmentToMediaItem);
+  const items = resolvedItems ?? attachments.map(attachmentToMediaItem);
   return <MediaViewer items={items} initialIndex={initialIndex} onClose={onClose} />;
 }
 

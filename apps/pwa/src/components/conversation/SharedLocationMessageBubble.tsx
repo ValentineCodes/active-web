@@ -5,7 +5,7 @@ import {
   GroupChatBubbleReactionOverlay,
   groupChatReactionBubbleDataAttribute,
 } from '@/components/conversation/GroupChatMessageReactionChips';
-import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleTimestamp';
+import { MessageBubbleDeliveryStatus } from '@/components/conversation/MessageBubbleDeliveryStatus';
 import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
@@ -13,6 +13,7 @@ import {
   sharedLocationMapsUrl,
   SHARED_LOCATION_MESSAGE_LABEL,
 } from '@/features/requests/conversation-shared-location';
+import type { OutboundMessageDeliveryState } from '@/features/requests/conversation-message-model';
 import type { Position } from '@/lib/geolocation';
 import {
   CONVERSATION_BUBBLE_WRAP,
@@ -31,6 +32,7 @@ export function SharedLocationMessageBubble({
   isLastInSenderCluster = true,
   gistReactionChips,
   onGistReactionOpen,
+  outboundDeliveryState,
 }: {
   position: Position;
   isOutgoing: boolean;
@@ -39,6 +41,7 @@ export function SharedLocationMessageBubble({
   isLastInSenderCluster?: boolean;
   gistReactionChips?: GroupChatReactionChip[];
   onGistReactionOpen?: () => void;
+  outboundDeliveryState?: OutboundMessageDeliveryState;
 }) {
   const colors = useColors();
   const mapsUrl = sharedLocationMapsUrl(position);
@@ -92,7 +95,11 @@ export function SharedLocationMessageBubble({
             isGroupChat={isGroupChat}
             timestamp={
               createdAt ? (
-                <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} />
+                <MessageBubbleDeliveryStatus
+                  createdAt={createdAt}
+                  isOutgoing={isOutgoing}
+                  outboundDeliveryState={outboundDeliveryState}
+                />
               ) : null
             }
           />

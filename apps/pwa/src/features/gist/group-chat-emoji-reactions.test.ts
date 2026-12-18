@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  gistEmojiReactionQueueIntentSatisfied,
   groupChatMessageReactionChips,
   groupChatMessageReactionsAfterEmojiToggle,
   groupChatViewerReactionEmoji,
@@ -89,5 +90,16 @@ describe('group chat message emoji reactions', () => {
         viewerId,
       ),
     ).toBe('❤️');
+  });
+
+  it('detects when server reactions already match the queued target emoji', () => {
+    const reactions = [{ user_id: viewerId, reaction: '❤️' }];
+    expect(gistEmojiReactionQueueIntentSatisfied(message(reactions), viewerId, '❤️')).toBe(
+      true,
+    );
+    expect(gistEmojiReactionQueueIntentSatisfied(message(reactions), viewerId, null)).toBe(
+      false,
+    );
+    expect(gistEmojiReactionQueueIntentSatisfied(message([]), viewerId, null)).toBe(true);
   });
 });

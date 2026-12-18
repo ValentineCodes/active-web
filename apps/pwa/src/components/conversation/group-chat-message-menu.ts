@@ -3,6 +3,9 @@ import type { OcticonName } from '@/components/ui/OcticonIcon';
 import { overflowMenuIcons } from '@/features/social/overflow-menu-actions';
 
 export type GroupChatMessageMenuActions = {
+  failedOutboundOnly?: boolean;
+  onResendFailed?: () => void;
+  onDeleteFailedOutbound?: () => void;
   canPin: boolean;
   isPinned: boolean;
   canLocalDelete: boolean;
@@ -64,9 +67,30 @@ const BLOCK_ICON: GroupChatMessageSheetActionIcon = {
   src: ionIcons[overflowMenuIcons.block],
 };
 
+const RESEND_ICON: GroupChatMessageSheetActionIcon = {
+  type: 'ion',
+  src: ionIcons['arrow-redo-outline'],
+};
+
 export function groupChatMessageSheetActions(
   actions: GroupChatMessageMenuActions,
 ): GroupChatMessageSheetAction[] {
+  if (
+    actions.failedOutboundOnly &&
+    actions.onResendFailed &&
+    actions.onDeleteFailedOutbound
+  ) {
+    return [
+      { label: 'Resend', icon: RESEND_ICON, onPress: actions.onResendFailed },
+      {
+        label: 'Delete',
+        icon: DELETE_ICON,
+        destructive: true,
+        onPress: actions.onDeleteFailedOutbound,
+      },
+    ];
+  }
+
   const items: GroupChatMessageSheetAction[] = [
     { label: 'Reply', icon: REPLY_ICON, onPress: actions.onReply },
     { label: 'Copy', icon: COPY_ICON, onPress: actions.onCopy },

@@ -13,7 +13,10 @@ import { prepareConversationAttachment } from '@/features/requests/conversation-
 import type { PreparedConversationAttachment } from '@/features/requests/conversation-attachment-upload';
 import type { ConversationAttachmentUploadState } from '@/features/requests/conversation-attachment-upload-state';
 import { mapConversationAttachmentError } from '@/features/requests/conversation-attachment-policy';
-import { isChatSendBlockedByProfilePhoto } from '@/features/requests/chat-send-eligibility';
+import {
+  CHAT_PROFILE_PHOTO_REQUIRED_USER_MESSAGE,
+  isChatSendBlockedByProfilePhoto,
+} from '@/features/requests/chat-send-eligibility';
 import {
   chooseConversationFile,
   pickConversationPhotosFromLibrary,
@@ -87,6 +90,7 @@ export function ConversationComposer({
   replyTarget,
   onClearReply,
   profilePhotoRequired = true,
+  onProfilePhotoRequired,
 }: {
   onSend: (body: string, pendingAttachments: ComposerPendingAttachment[]) => void | Promise<void>;
   onShareCurrentLocation?: () => void | Promise<void>;
@@ -101,11 +105,16 @@ export function ConversationComposer({
   replyTarget?: ComposerReplyTarget | null;
   onClearReply?: () => void;
   profilePhotoRequired?: boolean;
+  onProfilePhotoRequired?: () => void;
 }) {
   const [text, setText] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState<ComposerPendingAttachment[]>([]);
   const [attachOpen, setAttachOpen] = useState(false);
   const submitLockRef = useRef(false);
+
+  const notifyMessagingDisabled = useCallback(() => {
+    toast.info(disabledHint ?? 'Messaging is read-only for this conversation.');
+  }, [disabledHint]);
 
   const trimmed = text.trim();
   const hasAttachments = pendingAttachments.length > 0;
@@ -123,7 +132,16 @@ export function ConversationComposer({
   );
 
   const submit = useCallback(async () => {
-    if (!canSend || submitLockRef.current) return;
+    if (submitLockRef.current) return;
+
+    if (disabled) {
+      if (trimmed.length > 0 || pendingAttachments.length > 0) {
+        notifyMessagingDisabled();
+      }
+      return;
+    }
+
+    if (!canSend) return;
 
     submitLockRef.current = true;
     const snapshot = { text: trimmed, pending: pendingAttachments };
@@ -136,18 +154,42 @@ export function ConversationComposer({
       setText(snapshot.text);
       if (profilePhotoRequired && isChatSendBlockedByProfilePhoto(error)) {
         setPendingAttachments(snapshot.pending);
+        toast.error(CHAT_PROFILE_PHOTO_REQUIRED_USER_MESSAGE, {
+          action: onProfilePhotoRequired
+            ? {
+                label: 'Add photo',
+                onClick: () => onProfilePhotoRequired(),
+              }
+            : undefined,
+        });
         return;
       }
-      if (snapshot.pending.length === 0) {
+      if (snapshot.pending.length > 0) {
         setPendingAttachments(snapshot.pending);
       }
+      toast.error(
+        error instanceof Error ? error.message : 'Could not send your message. Try again.',
+      );
     } finally {
       submitLockRef.current = false;
     }
-  }, [canSend, onSend, pendingAttachments, profilePhotoRequired, trimmed]);
+  }, [
+    canSend,
+    disabled,
+    notifyMessagingDisabled,
+    onProfilePhotoRequired,
+    onSend,
+    pendingAttachments,
+    profilePhotoRequired,
+    trimmed,
+  ]);
 
   const runAttachmentPick = useCallback(
     async (option: ConversationAttachmentSheetOption) => {
+      if (disabled) {
+        notifyMessagingDisabled();
+        return;
+      }
       if (uploadActive) return;
 
       const slotsLeft = CONVERSATION_ATTACHMENTS.maxPerMessage - pendingAttachments.length;
@@ -212,7 +254,7 @@ export function ConversationComposer({
         toast.error(mapConversationAttachmentError(error));
       }
     },
-    [pendingAttachments.length, uploadActive],
+    [disabled, notifyMessagingDisabled, pendingAttachments.length, uploadActive],
   );
 
   return (
@@ -241,6 +283,11 @@ export function ConversationComposer({
         onCancelUpload={onCancelUpload}
       />
       <div className="px-4 py-3">
+        {disabled && disabledHint ? (
+          <p className="mb-2 px-1 text-center text-sm text-muted" role="status">
+            {disabledHint}
+          </p>
+        ) : null}
         <div
           className={cn(
             'flex w-full flex-row items-end gap-0.5 rounded-[1.75rem] border border-hairline bg-elevated py-1.5 pl-0.5 pr-1.5',
@@ -255,6 +302,10 @@ export function ConversationComposer({
               size={44}
               iconSize={30}
               onClick={() => {
+                if (disabled) {
+                  notifyMessagingDisabled();
+                  return;
+                }
                 if (!canAttach) return;
                 setAttachOpen(true);
               }}
@@ -281,6 +332,10 @@ export function ConversationComposer({
                 size={40}
                 iconSize={24}
                 onClick={() => {
+                  if (disabled) {
+                    notifyMessagingDisabled();
+                    return;
+                  }
                   if (!canShareLocation) return;
                   void onShareCurrentLocation?.();
                 }}

@@ -40,6 +40,9 @@ export type GistMessageReactionRow = {
   reaction: string;
 };
 
+/** Outgoing optimistic rows: clock while queued/in flight, alert icon when send failed. */
+export type OutboundMessageDeliveryState = 'sending' | 'failed';
+
 export type RequestMessage = {
   id: string;
   senderId: string;
@@ -54,6 +57,7 @@ export type RequestMessage = {
   replyToMessageId?: string | null;
   quoteSnapshot?: GistMessageQuoteSnapshot | null;
   reactions?: GistMessageReactionRow[];
+  outboundDeliveryState?: OutboundMessageDeliveryState;
 };
 
 export function parseRequestMessageAttachments(

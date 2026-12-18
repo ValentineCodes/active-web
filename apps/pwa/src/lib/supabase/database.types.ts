@@ -5603,6 +5603,29 @@ export type Database = {
           video_poster_path: string
         }[]
       }
+      browse_home_feed: {
+        Args: {
+          p_cursor_distance_m?: number
+          p_cursor_id?: string
+          p_cursor_kind?: string
+          p_cursor_posted_at?: string
+          p_include_gists?: boolean
+          p_include_projects?: boolean
+          p_include_requests?: boolean
+          p_latitude?: number
+          p_limit?: number
+          p_longitude?: number
+          p_service_labels?: string[]
+          p_sort?: string
+        }
+        Returns: {
+          distance_m: number
+          entity_id: string
+          feed_kind: string
+          payload: Json
+          posted_at: string
+        }[]
+      }
       browse_open_projects: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: {
@@ -6481,6 +6504,23 @@ export type Database = {
       }
       get_request_message_for_viewer: {
         Args: { p_message_id: string }
+        Returns: {
+          attachments: Json
+          body: string
+          created_at: string
+          message_id: string
+          message_type: Database["public"]["Enums"]["conversation_message_type"]
+          metadata: Json
+          quote_snapshot: Json
+          reactions: Json
+          read_at: string
+          reply_to_message_id: string
+          sender_display_name: string
+          sender_id: string
+        }[]
+      }
+      get_request_messages_for_viewer: {
+        Args: { p_message_ids: string[] }
         Returns: {
           attachments: Json
           body: string

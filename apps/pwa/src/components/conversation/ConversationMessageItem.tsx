@@ -91,7 +91,9 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
   const senderDisplayName =
     message.senderDisplayName ?? senderDisplayNameByUserId?.get(message.senderId) ?? null;
   const senderAvatarPath = message.senderAvatarPath ?? null;
-  const bubbleCreatedAt = groupChat ? message.createdAt : null;
+  const bubbleCreatedAt =
+    groupChat || (isOutgoing && message.outboundDeliveryState) ? message.createdAt : null;
+  const outboundDeliveryState = isOutgoing ? message.outboundDeliveryState : undefined;
   const hasGistReactionChips = (gistReactionChips?.length ?? 0) > 0;
   const isLastInSenderCluster = groupChat
     ? (incomingClusterIdentity?.isLastInSenderCluster ?? true)
@@ -209,6 +211,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
         isGroupChat
         isLastInSenderCluster={isLastInSenderCluster}
         blockedSenderPlaceholder
+        outboundDeliveryState={outboundDeliveryState}
       />,
       { includeQuote: false },
     );
@@ -239,6 +242,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
           onGistReactionOpen={onGistReactionOpen}
           onRetry={isOutgoing ? onRetryOutgoing : undefined}
           onCancel={isOutgoing ? onCancelOutgoing : undefined}
+          outboundDeliveryState={outboundDeliveryState}
         />,
       );
     }
@@ -253,6 +257,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
           isLastInSenderCluster={isLastInSenderCluster}
           gistReactionChips={gistReactionChips}
           onGistReactionOpen={onGistReactionOpen}
+          outboundDeliveryState={outboundDeliveryState}
         />,
       );
     }

@@ -18,7 +18,26 @@ import {
   type RequestMessage,
   type RequestMessageAttachment,
 } from '@/features/requests/conversation-message-model';
-import { groupChatMessageReactionsAfterEmojiToggle } from '@/features/gist/group-chat-emoji-reactions';
+import {
+  groupChatMessageReactionsAfterEmojiToggle,
+  groupChatMessageReactionsAfterServerEmojiRow,
+  groupChatViewerReactionEmoji,
+} from '@/features/gist/group-chat-emoji-reactions';
+import { setGistGroupMessageEmojiReaction } from '@/features/gist/gist-group-chat-api';
+import {
+  deleteConversationMutationRecord,
+  enqueueEmojiReactionConversationMutation,
+  enqueueSendTextConversationMutation,
+  findSendTextConversationMutationByPendingId,
+  getConversationMutationRecord,
+  listPendingConversationMutationsForUser,
+  notifyConversationMutationQueueChanged,
+  putConversationMutationRecord,
+  subscribeConversationMutationQueue,
+  type ConversationMutationQueueRecord,
+} from '@/features/requests/conversation-mutation-queue';
+
+export { enqueueSendTextConversationMutation } from '@/features/requests/conversation-mutation-queue';
 import { quoteSnapshotForReplyParent } from '@/features/requests/conversation-reply-quote';
 import { mapConversationAttachmentError } from '@/features/requests/conversation-attachment-policy';
 import {
@@ -35,6 +54,11 @@ import { supabase } from '@/lib/supabase/client';
 import { isChatSendBlockedByProfilePhoto } from '@/features/requests/chat-send-eligibility';
 import { incomingMessageToastLine } from '@/features/requests/conversation-message-notify';
 import { buildOptimisticOutgoingAttachmentMessage } from '@/features/requests/conversation-message-send';
+import {
+  enrichOutgoingAttachmentLocalPreview,
+  rememberOutgoingAttachmentLocalPreview,
+  resolveAttachmentLocalPreviewUri,
+} from '@/features/requests/conversation-outgoing-attachment-local-preview';
 import { toast } from 'sonner';
 
 export type { RequestMessage } from '@/features/requests/conversation-message-model';
@@ -178,14 +202,31 @@ function mergeMessageAttachments(
     return incoming;
   }
 
-  return incoming.map((attachment, index) => ({
-    ...attachment,
-    localPreviewUri: attachment.localPreviewUri ?? existing[index]?.localPreviewUri,
-  }));
+  const existingById = new Map(existing.map((attachment) => [attachment.id, attachment]));
+  const existingByStoragePath = new Map(
+    existing
+      .filter((attachment) => attachment.storagePath.length > 0)
+      .map((attachment) => [attachment.storagePath, attachment]),
+  );
+
+  return incoming.map((attachment, index) => {
+    const prior =
+      existingById.get(attachment.id) ??
+      (attachment.storagePath ? existingByStoragePath.get(attachment.storagePath) : undefined) ??
+      existing[index];
+    const localPreviewUri =
+      attachment.localPreviewUri ??
+      prior?.localPreviewUri ??
+      resolveAttachmentLocalPreviewUri(attachment);
+    return localPreviewUri ? { ...attachment, localPreviewUri } : attachment;
+  });
 }
 
 function mergeCachedMessages(existing: RequestMessage, incoming: RequestMessage): RequestMessage {
   const attachments = mergeMessageAttachments(existing.attachments, incoming.attachments);
+  const outboundDeliveryState = isPendingMessageId(incoming.id)
+    ? (incoming.outboundDeliveryState ?? existing.outboundDeliveryState)
+    : incoming.outboundDeliveryState;
 
   return {
     ...incoming,
@@ -193,6 +234,7 @@ function mergeCachedMessages(existing: RequestMessage, incoming: RequestMessage)
     body: incoming.body || existing.body,
     readAt: incoming.readAt ?? existing.readAt,
     metadata: incoming.metadata ?? existing.metadata,
+    outboundDeliveryState,
   };
 }
 
@@ -221,22 +263,106 @@ async function fetchRequestMessageForViewer(messageId: string): Promise<RequestM
   return mapMessage(row as MessageRow);
 }
 
-const pendingGistReactionHydrates = new Map<string, ReturnType<typeof setTimeout>>();
+const pendingBatchMessageHydrates = new Map<string, Set<string>>();
+const pendingBatchHydrateTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-function scheduleGistReactionMessageHydrate(
+function scheduleRequestMessageHydrate(
   queryClient: QueryClient,
   conversationId: string,
   messageId: string,
 ) {
-  const key = `${conversationId}:${messageId}`;
-  const pending = pendingGistReactionHydrates.get(key);
+  let ids = pendingBatchMessageHydrates.get(conversationId);
+  if (!ids) {
+    ids = new Set();
+    pendingBatchMessageHydrates.set(conversationId, ids);
+  }
+  ids.add(messageId);
+
+  const pending = pendingBatchHydrateTimers.get(conversationId);
   if (pending) clearTimeout(pending);
-  pendingGistReactionHydrates.set(
-    key,
+  pendingBatchHydrateTimers.set(
+    conversationId,
     setTimeout(() => {
-      pendingGistReactionHydrates.delete(key);
-      void hydrateRequestMessageInCache(queryClient, conversationId, messageId);
+      pendingBatchHydrateTimers.delete(conversationId);
+      const batch = pendingBatchMessageHydrates.get(conversationId);
+      pendingBatchMessageHydrates.delete(conversationId);
+      if (!batch || batch.size === 0) return;
+      void batchHydrateRequestMessagesInCache(queryClient, conversationId, [...batch]);
     }, 64),
+  );
+}
+
+async function batchHydrateRequestMessagesInCache(
+  queryClient: QueryClient,
+  conversationId: string,
+  messageIds: string[],
+) {
+  if (messageIds.length === 0) return;
+
+  const { data, error } = await supabase.rpc('get_request_messages_for_viewer', {
+    p_message_ids: messageIds,
+  });
+  if (error) throw error;
+
+  for (const row of data ?? []) {
+    const mapped = mapMessage(row as MessageRow);
+    const existing = readCachedMessage(queryClient, conversationId, mapped.id);
+    const merged: RequestMessage = {
+      ...mapped,
+      attachments: mergeMessageAttachments(existing?.attachments ?? [], mapped.attachments),
+    };
+    upsertMessageInCache(queryClient, conversationId, merged);
+  }
+}
+
+function patchGistReactionRealtimeInCache(
+  queryClient: QueryClient,
+  conversationId: string,
+  messageId: string,
+  userId: string,
+  emoji: string | null,
+) {
+  const data = readMessagesCache(queryClient, conversationId);
+  if (!data) return;
+
+  writeMessagesCache(queryClient, conversationId, {
+    ...data,
+    pages: data.pages.map((page) =>
+      page.map((message) =>
+        message.id !== messageId
+          ? message
+          : {
+              ...message,
+              reactions: groupChatMessageReactionsAfterServerEmojiRow(
+                message.reactions,
+                userId,
+                emoji,
+              ),
+            },
+      ),
+    ),
+  });
+}
+
+function applyGistReactionRealtimePayload(
+  queryClient: QueryClient,
+  conversationId: string,
+  eventType: 'INSERT' | 'UPDATE' | 'DELETE',
+  payload: { new?: Record<string, unknown>; old?: Record<string, unknown> },
+) {
+  const source =
+    eventType === 'DELETE'
+      ? (payload.old as { message_id?: string; user_id?: string; emoji?: string })
+      : (payload.new as { message_id?: string; user_id?: string; emoji?: string });
+  if (!source?.message_id || !source.user_id) return;
+
+  const emoji = eventType === 'DELETE' ? null : (source.emoji ?? null);
+  patchGistReactionRealtimeInCache(
+    queryClient,
+    conversationId,
+    source.message_id,
+    source.user_id,
+    emoji,
   );
 }
 
@@ -328,6 +454,14 @@ function dedupeMessagesChronologically(messages: RequestMessage[]): RequestMessa
   return sortMessagesChronologically([...byId.values()]);
 }
 
+function buildViewerMessageList(pages: RequestMessage[][] | undefined): RequestMessage[] {
+  const rows = dedupeMessagesChronologically(pages?.flat() ?? []);
+  return rows.map((message) => ({
+    ...message,
+    attachments: message.attachments.map(enrichOutgoingAttachmentLocalPreview),
+  }));
+}
+
 function readMessagesCache(
   queryClient: QueryClient,
   conversationId: string,
@@ -368,6 +502,367 @@ export function patchRequestMessageEmojiReactionInCache(
       ),
     ),
   };
+}
+
+let conversationMutationFlushInFlight: Promise<void> | null = null;
+const sendTextQueueItemsInUserMutation = new Set<string>();
+const emojiReactionQueueItemsInUserMutation = new Set<string>();
+
+function patchMessageOutboundDeliveryInCache(
+  queryClient: QueryClient,
+  conversationId: string,
+  messageId: string,
+  outboundDeliveryState: RequestMessage['outboundDeliveryState'],
+) {
+  const current = readMessagesCache(queryClient, conversationId);
+  if (!current) return;
+
+  writeMessagesCache(queryClient, conversationId, {
+    ...current,
+    pages: current.pages.map((page) =>
+      page.map((row) =>
+        row.id === messageId ? { ...row, outboundDeliveryState } : row,
+      ),
+    ),
+  });
+}
+
+function ensureQueuedSendTextOptimisticRow(
+  queryClient: QueryClient,
+  record: Extract<ConversationMutationQueueRecord, { kind: 'send_text' }>,
+  outboundDeliveryState: RequestMessage['outboundDeliveryState'],
+) {
+  const existing = readCachedMessage(queryClient, record.conversationId, record.pendingId);
+  if (existing) {
+    if (existing.outboundDeliveryState !== outboundDeliveryState) {
+      patchMessageOutboundDeliveryInCache(
+        queryClient,
+        record.conversationId,
+        record.pendingId,
+        outboundDeliveryState,
+      );
+    }
+    return existing;
+  }
+
+  upsertMessageInCache(queryClient, record.conversationId, {
+    id: record.pendingId,
+    senderId: record.userId,
+    messageType: 'text',
+    body: record.body,
+    metadata: null,
+    attachments: [],
+    createdAt: new Date(record.createdAtMs).toISOString(),
+    readAt: null,
+    replyToMessageId: record.replyToMessageId,
+    quoteSnapshot: null,
+    outboundDeliveryState,
+  });
+  return readCachedMessage(queryClient, record.conversationId, record.pendingId);
+}
+
+function isRetryableMutationError(error: unknown): boolean {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  return (
+    message.includes('network') ||
+    message.includes('fetch') ||
+    message.includes('failed to fetch') ||
+    message.includes('timeout')
+  );
+}
+
+async function executeQueuedSendTextMutation(
+  queryClient: QueryClient,
+  record: Extract<ConversationMutationQueueRecord, { kind: 'send_text' }>,
+): Promise<{ messageId: string }> {
+  const pending = ensureQueuedSendTextOptimisticRow(queryClient, record, 'sending');
+  if (!pending) {
+    throw new Error('Could not prepare outgoing message.');
+  }
+  if (!isPendingMessageId(pending.id)) {
+    return { messageId: pending.id };
+  }
+
+  const { data, error } = await supabase.rpc('send_request_message', {
+    p_conversation_id: record.conversationId,
+    p_body: record.body,
+    p_reply_to_message_id: record.replyToMessageId ?? undefined,
+  });
+  if (error) throw error;
+
+  const messageId = data as string;
+  replacePendingInCache(queryClient, record.conversationId, record.pendingId, {
+    id: messageId,
+    senderId: record.userId,
+    messageType: 'text',
+    body: record.body,
+    metadata: null,
+    attachments: [],
+    createdAt: new Date().toISOString(),
+    readAt: null,
+    replyToMessageId: record.replyToMessageId,
+    quoteSnapshot: pending.quoteSnapshot ?? null,
+    outboundDeliveryState: undefined,
+  });
+  await hydrateRequestMessageInCache(queryClient, record.conversationId, messageId);
+  return { messageId };
+}
+
+async function executeQueuedEmojiReactionMutation(
+  _queryClient: QueryClient,
+  record: Extract<ConversationMutationQueueRecord, { kind: 'emoji_reaction' }>,
+): Promise<void> {
+  await setGistGroupMessageEmojiReaction(record.messageId, record.emoji);
+}
+
+async function processConversationMutationRecord(
+  queryClient: QueryClient,
+  record: ConversationMutationQueueRecord,
+): Promise<void> {
+  if (record.status === 'processing') return;
+
+  await putConversationMutationRecord({ ...record, status: 'processing' });
+  try {
+    if (record.kind === 'send_text') {
+      await executeQueuedSendTextMutation(queryClient, record);
+    } else {
+      await executeQueuedEmojiReactionMutation(queryClient, record);
+    }
+    await deleteConversationMutationRecord(record.id);
+    notifyConversationMutationQueueChanged();
+  } catch (error) {
+    await putConversationMutationRecord({
+      ...record,
+      status: 'failed',
+      attempts: record.attempts + 1,
+      lastError: error instanceof Error ? error.message : 'Mutation failed.',
+    });
+    if (record.kind === 'send_text') {
+      patchMessageOutboundDeliveryInCache(
+        queryClient,
+        record.conversationId,
+        record.pendingId,
+        'failed',
+      );
+    }
+    notifyConversationMutationQueueChanged();
+    if (!isRetryableMutationError(error)) {
+      throw error;
+    }
+    throw error;
+  }
+}
+
+export async function processConversationMutationQueue(
+  queryClient: QueryClient,
+  userId: string,
+): Promise<void> {
+  if (conversationMutationFlushInFlight) {
+    await conversationMutationFlushInFlight;
+    return processConversationMutationQueue(queryClient, userId);
+  }
+
+  conversationMutationFlushInFlight = (async () => {
+    const rows = await listPendingConversationMutationsForUser(userId);
+    for (const record of rows) {
+      if (record.kind === 'send_text' && sendTextQueueItemsInUserMutation.has(record.id)) {
+        continue;
+      }
+      if (record.kind === 'emoji_reaction' && emojiReactionQueueItemsInUserMutation.has(record.id)) {
+        continue;
+      }
+      try {
+        await processConversationMutationRecord(queryClient, record);
+      } catch {
+        // Leave failed rows for automatic or manual retry.
+      }
+    }
+  })().finally(() => {
+    conversationMutationFlushInFlight = null;
+  });
+
+  await conversationMutationFlushInFlight;
+}
+
+export async function processConversationMutationQueueItem(
+  queryClient: QueryClient,
+  userId: string,
+  queueItemId: string,
+  reconcile?: { conversationId: string; pendingId: string },
+): Promise<{ messageId?: string } | void> {
+  sendTextQueueItemsInUserMutation.add(queueItemId);
+
+  const record = await getConversationMutationRecord(userId, queueItemId);
+  if (!record) {
+    sendTextQueueItemsInUserMutation.delete(queueItemId);
+    if (reconcile) {
+      const cached = readCachedMessage(
+        queryClient,
+        reconcile.conversationId,
+        reconcile.pendingId,
+      );
+      if (cached && !isPendingMessageId(cached.id)) {
+        return { messageId: cached.id };
+      }
+    }
+    return;
+  }
+  if (record.kind === 'send_text') {
+    await putConversationMutationRecord({ ...record, status: 'processing' });
+    try {
+      const { messageId } = await executeQueuedSendTextMutation(queryClient, record);
+      await deleteConversationMutationRecord(record.id);
+      notifyConversationMutationQueueChanged();
+      return { messageId };
+    } catch (error) {
+      await putConversationMutationRecord({
+        ...record,
+        status: 'failed',
+        attempts: record.attempts + 1,
+        lastError: error instanceof Error ? error.message : 'Mutation failed.',
+      });
+      patchMessageOutboundDeliveryInCache(
+        queryClient,
+        record.conversationId,
+        record.pendingId,
+        'failed',
+      );
+      notifyConversationMutationQueueChanged();
+      throw error;
+    } finally {
+      sendTextQueueItemsInUserMutation.delete(record.id);
+    }
+  }
+
+  emojiReactionQueueItemsInUserMutation.add(queueItemId);
+  try {
+    await processConversationMutationRecord(queryClient, record);
+  } finally {
+    emojiReactionQueueItemsInUserMutation.delete(queueItemId);
+  }
+}
+
+export async function resendOutboundTextMessage(
+  queryClient: QueryClient,
+  userId: string,
+  conversationId: string,
+  pendingId: string,
+): Promise<void> {
+  const record = await findSendTextConversationMutationByPendingId(conversationId, pendingId);
+  if (!record || record.userId !== userId) return;
+
+  await putConversationMutationRecord({ ...record, status: 'pending', lastError: undefined });
+  patchMessageOutboundDeliveryInCache(queryClient, conversationId, pendingId, 'sending');
+  notifyConversationMutationQueueChanged();
+  await processConversationMutationQueueItem(queryClient, userId, record.id);
+}
+
+export async function deleteOutboundTextMessage(
+  queryClient: QueryClient,
+  userId: string,
+  conversationId: string,
+  pendingId: string,
+): Promise<void> {
+  const record = await findSendTextConversationMutationByPendingId(conversationId, pendingId);
+  if (record && record.userId === userId) {
+    await deleteConversationMutationRecord(record.id);
+    notifyConversationMutationQueueChanged();
+  }
+  removeMessageFromCache(queryClient, conversationId, pendingId);
+}
+
+export async function queueGistEmojiReactionToggle(
+  queryClient: QueryClient,
+  input: {
+    userId: string;
+    conversationId: string;
+    messageId: string;
+    emoji: string;
+  },
+): Promise<void> {
+  const cacheKey = queryKeys.requestMessages(input.conversationId);
+  const previous = queryClient.getQueryData(cacheKey);
+  const nextCache = patchRequestMessageEmojiReactionInCache(
+    previous as InfiniteData<RequestMessage[]> | undefined,
+    input.messageId,
+    input.userId,
+    input.emoji,
+  );
+  queryClient.setQueryData(cacheKey, nextCache);
+
+  const nextMessage = readCachedMessage(queryClient, input.conversationId, input.messageId);
+  const targetViewerEmoji = groupChatViewerReactionEmoji(
+    { reactions: nextMessage?.reactions },
+    input.userId,
+  );
+
+  const queueItemId = await enqueueEmojiReactionConversationMutation({
+    ...input,
+    targetViewerEmoji,
+  });
+  try {
+    await processConversationMutationQueueItem(queryClient, input.userId, queueItemId);
+  } catch (error) {
+    if (!isRetryableMutationError(error) && previous !== undefined) {
+      queryClient.setQueryData(cacheKey, previous);
+    }
+    toast.error(
+      isRetryableMutationError(error)
+        ? 'Reaction saved offline. We will retry when you are back online.'
+        : error instanceof Error
+          ? error.message
+          : 'Could not update reaction.',
+      isRetryableMutationError(error)
+        ? {
+            action: {
+              label: 'Retry now',
+              onClick: () => {
+                void processConversationMutationQueue(queryClient, input.userId);
+              },
+            },
+          }
+        : undefined,
+    );
+    if (!isRetryableMutationError(error)) {
+      throw error;
+    }
+  }
+}
+
+async function restoreQueuedOptimisticMessages(queryClient: QueryClient, userId: string) {
+  const rows = await listPendingConversationMutationsForUser(userId);
+  for (const row of rows) {
+    if (row.kind !== 'send_text') continue;
+    const deliveryState: RequestMessage['outboundDeliveryState'] =
+      row.status === 'failed' ? 'failed' : 'sending';
+    ensureQueuedSendTextOptimisticRow(queryClient, row, deliveryState);
+  }
+}
+
+export function useConversationMutationQueueSync(userId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!userId) return;
+
+    const flush = () => {
+      void restoreQueuedOptimisticMessages(queryClient, userId).then(() =>
+        processConversationMutationQueue(queryClient, userId),
+      );
+    };
+
+    flush();
+    const unsubscribeOnline = onlineManager.subscribe((online) => {
+      if (online) flush();
+    });
+    const unsubscribeQueue = subscribeConversationMutationQueue(flush);
+
+    return () => {
+      unsubscribeOnline();
+      unsubscribeQueue();
+    };
+  }, [queryClient, userId]);
 }
 
 export function invalidateConversationInboxQueries(queryClient: QueryClient) {
@@ -520,7 +1015,7 @@ export function upsertMessageInCache(
           isPendingMessageId(row.id) &&
           row.senderId === message.senderId &&
           row.body === message.body &&
-          message.attachments.length > 0
+          !isPendingMessageId(message.id)
         ),
     ),
   );
@@ -653,10 +1148,10 @@ export function useRequestMessages(conversationId: string | undefined) {
     placeholderData: (previousData) => previousData,
   });
 
-  const messagesChronological = useMemo(() => {
-    const rows = query.data?.pages.flat() ?? [];
-    return dedupeMessagesChronologically(rows);
-  }, [query.data?.pages]);
+  const messagesChronological = useMemo(
+    () => buildViewerMessageList(query.data?.pages),
+    [query.data?.pages],
+  );
 
   /** Newest-first for inverted `FlatList` (latest sits above the composer). */
   const messages = useMemo(() => [...messagesChronological].reverse(), [messagesChronological]);
@@ -676,6 +1171,7 @@ export function useSendRequestMessage(
   return useMutation({
     mutationFn: async ({
       body,
+      pendingId,
       replyToMessageId,
     }: {
       body: string;
@@ -686,15 +1182,29 @@ export function useSendRequestMessage(
       if (!trimmed) {
         throw new Error('Message cannot be empty');
       }
+      if (!conversationId) {
+        throw new Error('Conversation is not ready yet. Try again.');
+      }
 
-      const { data, error } = await supabase.rpc('send_request_message', {
-        p_conversation_id: conversationId,
-        p_body: trimmed,
-        p_reply_to_message_id: replyToMessageId ?? undefined,
+      const queueItemId = await enqueueSendTextConversationMutation({
+        userId,
+        conversationId,
+        pendingId,
+        body: trimmed,
+        replyToMessageId: replyToMessageId ?? null,
       });
-      if (error) throw error;
 
-      return { messageId: data as string, body: trimmed };
+      const result = await processConversationMutationQueueItem(
+        queryClient,
+        userId,
+        queueItemId,
+        { conversationId, pendingId },
+      );
+      const messageId = result?.messageId;
+      if (!messageId || isPendingMessageId(messageId)) {
+        throw new Error('Could not send your message. Try again.');
+      }
+      return { messageId, body: trimmed };
     },
     onMutate: async ({ body, pendingId, replyToMessageId }) => {
       const trimmed = body.trim();
@@ -712,35 +1222,35 @@ export function useSendRequestMessage(
         readAt: null,
         replyToMessageId: replyToMessageId ?? null,
         quoteSnapshot: quoteSnapshotForReplyParent(replyParent),
+        outboundDeliveryState: 'sending',
       };
       upsertMessageInCache(queryClient, conversationId, optimistic);
       return { pendingId, replyToMessageId };
     },
-    onSuccess: ({ messageId, body }, { pendingId, replyToMessageId }) => {
-      const replyParent = replyToMessageId
-        ? readCachedMessage(queryClient, conversationId, replyToMessageId)
-        : undefined;
-      replacePendingInCache(queryClient, conversationId, pendingId, {
-        id: messageId,
-        senderId: userId,
-        messageType: 'text',
-        body,
-        metadata: null,
-        attachments: [],
-        createdAt: new Date().toISOString(),
-        readAt: null,
-        replyToMessageId: replyToMessageId ?? null,
-        quoteSnapshot: quoteSnapshotForReplyParent(replyParent),
-      });
-      void hydrateRequestMessageInCache(queryClient, conversationId, messageId);
+    onSuccess: (_result, { pendingId }) => {
+      const cached = readCachedMessage(queryClient, conversationId, pendingId);
+      const messageId = cached?.id;
+      if (messageId && !isPendingMessageId(messageId)) {
+        void hydrateRequestMessageInCache(queryClient, conversationId, messageId);
+      }
       void queryClient.invalidateQueries({ queryKey: queryKeys.requestConversation(requestId) });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.workerProjectPreHandshakeConversation(requestId),
       });
       invalidateConversationInboxQueries(queryClient);
     },
-    onError: (error, { pendingId }) => {
-      removeMessageFromCache(queryClient, conversationId, pendingId);
+    onError: async (error, { pendingId }) => {
+      const failedRecord = await findSendTextConversationMutationByPendingId(
+        conversationId,
+        pendingId,
+      );
+
+      if (failedRecord?.status === 'failed' || isRetryableMutationError(error)) {
+        patchMessageOutboundDeliveryInCache(queryClient, conversationId, pendingId, 'failed');
+        return;
+      }
+
+      void deleteOutboundTextMessage(queryClient, userId, conversationId, pendingId);
       if (!profilePhotoRequired && isChatSendBlockedByProfilePhoto(error)) {
         toast.error('Could not send your message. Try again.');
         return;
@@ -813,16 +1323,18 @@ export function useSendRequestMessageAttachment(
         return { id, prepared };
       });
 
-      upsertMessageInCache(
-        queryClient,
-        conversationId,
-        buildOptimisticOutgoingAttachmentMessage({
-          pendingMessageId: pendingId,
-          senderId: userId,
-          body: optimisticBody,
-          attachments,
-        }),
-      );
+      const optimistic = buildOptimisticOutgoingAttachmentMessage({
+        pendingMessageId: pendingId,
+        senderId: userId,
+        body: optimisticBody,
+        attachments,
+      });
+      for (const attachment of optimistic.attachments) {
+        if (attachment.localPreviewUri) {
+          rememberOutgoingAttachmentLocalPreview(attachment, attachment.localPreviewUri);
+        }
+      }
+      upsertMessageInCache(queryClient, conversationId, optimistic);
     },
     onSuccess: ({ messageId, attachments }, { optimisticBody, pendingId }) => {
       const previewSource =
@@ -831,26 +1343,26 @@ export function useSendRequestMessageAttachment(
       const attachmentsWithPreview = mergeMessageAttachments(previewSource ?? [], attachments);
       const createdAt = attachmentsWithPreview[0]?.createdAt ?? new Date().toISOString();
 
-      replacePendingInCache(queryClient, conversationId, pendingId, {
+      const confirmed = {
         id: messageId,
         senderId: userId,
-        messageType: 'text',
+        messageType: 'text' as const,
         body: optimisticBody,
         metadata: null,
         attachments: attachmentsWithPreview,
         createdAt,
         readAt: null,
-      });
+      };
 
       for (const attachment of attachmentsWithPreview) {
-        if (attachment.storagePath) {
-          void queryClient.invalidateQueries({
-            queryKey: queryKeys.conversationAttachmentUrl(attachment.storagePath),
-          });
+        const localPreviewUri = resolveAttachmentLocalPreviewUri(attachment);
+        if (localPreviewUri) {
+          rememberOutgoingAttachmentLocalPreview(attachment, localPreviewUri);
         }
       }
 
-      void queryClient.invalidateQueries({ queryKey: queryKeys.requestMessages(conversationId) });
+      replacePendingInCache(queryClient, conversationId, pendingId, confirmed);
+
       void queryClient.invalidateQueries({ queryKey: queryKeys.requestConversation(requestId) });
       invalidateConversationInboxQueries(queryClient);
     },
@@ -978,7 +1490,7 @@ function createLiveConversationChannel(
         if (!row.uploaded_at) return;
 
         try {
-          await hydrateRequestMessageInCache(queryClient, conversationId, row.message_id);
+          scheduleRequestMessageHydrate(queryClient, conversationId, row.message_id);
         } catch {
           void queryClient.invalidateQueries({
             queryKey: queryKeys.requestMessages(conversationId),
@@ -1045,7 +1557,7 @@ function createLiveConversationChannel(
         if (!row.uploaded_at) return;
 
         try {
-          await hydrateRequestMessageInCache(queryClient, conversationId, row.message_id);
+          scheduleRequestMessageHydrate(queryClient, conversationId, row.message_id);
         } catch {
           void queryClient.invalidateQueries({
             queryKey: queryKeys.requestMessages(conversationId),
@@ -1129,7 +1641,7 @@ function createLiveConversationChannel(
         if (!row.uploaded_at) return;
 
         try {
-          await hydrateRequestMessageInCache(queryClient, conversationId, row.message_id);
+          scheduleRequestMessageHydrate(queryClient, conversationId, row.message_id);
         } catch {
           void queryClient.invalidateQueries({
             queryKey: queryKeys.requestMessages(conversationId),
@@ -1143,11 +1655,10 @@ function createLiveConversationChannel(
         event: 'INSERT',
         schema: 'public',
         table: 'gist_group_message_emoji_reactions',
+        filter: `conversation_id=eq.${conversationId}`,
       },
-      async (payload) => {
-        const row = payload.new as { message_id?: string };
-        if (!row?.message_id) return;
-        scheduleGistReactionMessageHydrate(queryClient, conversationId, row.message_id);
+      (payload) => {
+        applyGistReactionRealtimePayload(queryClient, conversationId, 'INSERT', payload);
       },
     )
     .on(
@@ -1156,11 +1667,10 @@ function createLiveConversationChannel(
         event: 'UPDATE',
         schema: 'public',
         table: 'gist_group_message_emoji_reactions',
+        filter: `conversation_id=eq.${conversationId}`,
       },
-      async (payload) => {
-        const row = payload.new as { message_id?: string };
-        if (!row?.message_id) return;
-        scheduleGistReactionMessageHydrate(queryClient, conversationId, row.message_id);
+      (payload) => {
+        applyGistReactionRealtimePayload(queryClient, conversationId, 'UPDATE', payload);
       },
     )
     .on(
@@ -1169,11 +1679,10 @@ function createLiveConversationChannel(
         event: 'DELETE',
         schema: 'public',
         table: 'gist_group_message_emoji_reactions',
+        filter: `conversation_id=eq.${conversationId}`,
       },
-      async (payload) => {
-        const row = payload.old as { message_id?: string };
-        if (!row?.message_id) return;
-        scheduleGistReactionMessageHydrate(queryClient, conversationId, row.message_id);
+      (payload) => {
+        applyGistReactionRealtimePayload(queryClient, conversationId, 'DELETE', payload);
       },
     )
     .subscribe((status) => {

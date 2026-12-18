@@ -50,19 +50,25 @@ import { useUserId } from '@/features/auth/use-user-id';
 import { uploadLiveProfilePhoto } from '@/features/profile/capture-live-profile-photo';
 import { useChatSendGate } from '@/features/profile/use-chat-send-gate';
 import { shouldShowChatDaySeparatorChronological } from '@/features/requests/chat-day-separators';
+import { useConversationMessageListScroll } from '@/features/requests/conversation-message-list-scroll';
 import { isProjectGroupAnnouncementMessage } from '@/features/projects/project-group-announcement';
 import {
   createPendingMessageId,
   invalidateConversationInboxQueries,
-  patchRequestMessageEmojiReactionInCache,
+  deleteOutboundTextMessage,
+  processConversationMutationQueue,
+  queueGistEmojiReactionToggle,
+  resendOutboundTextMessage,
   removeMessageFromCache,
   upsertMessageInCache,
+  useConversationMutationQueueSync,
   useLiveConversationMessages,
   useResolvedRequestConversation,
   useRequestMessages,
   useSendRequestMessage,
   useSendRequestMessageAttachment,
 } from '@/features/requests/conversation-api';
+import { countFailedConversationMutations, subscribeConversationMutationQueue } from '@/features/requests/conversation-mutation-queue';
 import { abortConversationAttachmentMessage } from '@/features/requests/conversation-attachment-upload';
 import {
   blockGroupChatMemberLocally,
@@ -88,7 +94,6 @@ import {
   reopenGistChat,
   setGistChatAccessMode,
   setGistChatPinnedMessage,
-  setGistGroupMessageEmojiReaction,
 } from '@/features/gist/gist-group-chat-api';
 import { marketplaceReportReasonFromIssueId } from '@/features/social/map-marketplace-report-reason';
 import { GROUP_CHAT_MESSAGE_REPORT_ISSUES } from '@/features/support/report-issue-options';
@@ -101,11 +106,14 @@ import {
   personProfilePreviewFromMessageSender,
   personProfilePreviewFromProfileRow,
 } from '@/features/profile/person-profile-preview';
-import { isChatProfilePhotoRequiredForConversation } from '@/features/requests/chat-send-eligibility';
+import {
+  CHAT_PROFILE_PHOTO_REQUIRED_USER_MESSAGE,
+  isChatProfilePhotoRequiredForConversation,
+} from '@/features/requests/chat-send-eligibility';
 import { conversationMessageCopyText } from '@/features/requests/conversation-message-copy-text';
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard';
 import type { RequestMessage } from '@/features/requests/conversation-message-model';
-import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query/keys';
 import { isSystemMessage } from '@/features/requests/conversation-message-model';
 import {
@@ -158,8 +166,26 @@ export function ConversationPage() {
   const queryClient = useQueryClient();
   const goBack = () => leaveMessageThread(router, returnTo);
   const userId = useUserId();
+  useConversationMutationQueueSync(userId);
+  const [failedMutationCount, setFailedMutationCount] = useState(0);
   const conversation = useResolvedRequestConversation(id);
   const conversationId = conversation.data?.conversationId;
+
+  useEffect(() => {
+    if (!userId || !conversationId) return;
+    let cancelled = false;
+    const refreshFailedCount = () => {
+      void countFailedConversationMutations(userId, conversationId).then((count) => {
+        if (!cancelled) setFailedMutationCount(count);
+      });
+    };
+    refreshFailedCount();
+    const unsubscribe = subscribeConversationMutationQueue(refreshFailedCount);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [conversationId, userId]);
   const requestId = conversation.data?.requestId ?? '';
   const messages = useRequestMessages(conversationId);
   const conversationKind = conversation.data?.conversationKind;
@@ -281,11 +307,6 @@ export function ConversationPage() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const scrollToLatest = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, []);
-
   const rows = messages.messagesChronological ?? [];
   const viewerGistChatBlockedAt = conversation.data?.viewerGistChatBlockedAt ?? null;
   const viewerGistChatBlocked = Boolean(viewerGistChatBlockedAt);
@@ -295,6 +316,13 @@ export function ConversationPage() {
     if (!Number.isFinite(cutoffMs)) return rows;
     return rows.filter((message) => Date.parse(message.createdAt) <= cutoffMs);
   }, [rows, viewerGistChatBlockedAt]);
+
+  const { messagesScrollRef, onMessagesScroll, scrollToLatest } = useConversationMessageListScroll({
+    conversationId,
+    messageCount: visibleRows.length,
+    olderMessages: messages,
+    scrollTargetMessageId,
+  });
 
   useEffect(() => {
     if (!userId || !conversationId || !isGistGroupChat) {
@@ -749,6 +777,14 @@ export function ConversationPage() {
       blockedGistMemberIds: isGistGroupChat ? blockedGroupMemberIds : undefined,
       onPin: isGistGroupChat ? (messageId) => void pinGistMessage(messageId) : undefined,
       onUnpin: isGistGroupChat ? () => void unpinGistMessage() : undefined,
+      onResendFailedOutbound: (message) => {
+        if (!userId || !conversationId) return;
+        void resendOutboundTextMessage(queryClient, userId, conversationId, message.id);
+      },
+      onDeleteFailedOutbound: (message) => {
+        if (!userId || !conversationId) return;
+        void deleteOutboundTextMessage(queryClient, userId, conversationId, message.id);
+      },
     };
   }, [
     conversation.data?.pinnedMessageId,
@@ -765,6 +801,9 @@ export function ConversationPage() {
     requestGistMemberBlockMenu,
     startReply,
     unpinGistMessage,
+    conversationId,
+    queryClient,
+    userId,
   ]);
 
   const groupMenuMessage = useMemo(() => {
@@ -785,27 +824,12 @@ export function ConversationPage() {
   const toggleGistMessageEmojiReaction = useCallback(
     async (messageId: string, emoji: string) => {
       if (!conversationId || !userId) return;
-
-      const cacheKey = queryKeys.requestMessages(conversationId);
-      const previous = queryClient.getQueryData(cacheKey);
-      queryClient.setQueryData(
-        cacheKey,
-        patchRequestMessageEmojiReactionInCache(
-          previous as InfiniteData<RequestMessage[]> | undefined,
-          messageId,
-          userId,
-          emoji,
-        ),
-      );
-
-      try {
-        await setGistGroupMessageEmojiReaction(messageId, emoji);
-      } catch (error) {
-        if (previous !== undefined) {
-          queryClient.setQueryData(cacheKey, previous);
-        }
-        toast.error(error instanceof Error ? error.message : 'Could not update reaction.');
-      }
+      await queueGistEmojiReactionToggle(queryClient, {
+        userId,
+        conversationId,
+        messageId,
+        emoji,
+      });
     },
     [conversationId, queryClient, userId],
   );
@@ -934,7 +958,10 @@ export function ConversationPage() {
   );
 
   const executeComposerSend = async (body: string, pending: ComposerPendingAttachment[]) => {
-    if (!conversationId || !userId || sendLockRef.current) return;
+    if (sendLockRef.current) return;
+    if (!conversationId || !userId) {
+      throw new Error('Conversation is not ready yet. Try again.');
+    }
 
     assertConversationMessageSendable(body, pending.length);
 
@@ -971,10 +998,6 @@ export function ConversationPage() {
     try {
       await withChatSendGate(() => executeComposerSend(body, pending));
     } catch (error) {
-      if (requiresProfilePhotoToSend && isChatSendBlockedByProfilePhoto(error)) {
-        openCapture();
-        return;
-      }
       if (error instanceof Error && error.message === 'Upload cancelled.') {
         return;
       }
@@ -1009,6 +1032,9 @@ export function ConversationPage() {
       });
     } catch (error) {
       if (requiresProfilePhotoToSend && isChatSendBlockedByProfilePhoto(error)) {
+        toast.error(CHAT_PROFILE_PHOTO_REQUIRED_USER_MESSAGE, {
+          action: { label: 'Add photo', onClick: openCapture },
+        });
         openCapture();
       } else {
         toast.error(error instanceof Error ? error.message : 'Could not share location.');
@@ -1113,7 +1139,14 @@ export function ConversationPage() {
         />
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain px-4 pt-3 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))]">
+      <div
+        ref={messagesScrollRef}
+        onScroll={onMessagesScroll}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain px-4 pt-3 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))]"
+      >
+        {messages.isFetchingNextPage ? (
+          <p className="py-2 text-center text-xs text-muted">Loading older messages…</p>
+        ) : null}
         {messages.isPending && visibleRows.length === 0 ? <ConversationMessagesSkeleton /> : null}
         <div className="flex flex-col gap-2">
           {visibleRows.map((message, index) => {
@@ -1182,7 +1215,6 @@ export function ConversationPage() {
             </div>
             );
           })}
-          <div ref={messagesEndRef} />
         </div>
       </div>
 
@@ -1225,6 +1257,19 @@ export function ConversationPage() {
                     />
                   </div>
                 ) : null}
+                {failedMutationCount > 0 && userId ? (
+                  <div className="px-4 pb-2">
+                    <Button
+                      label={`Resend ${failedMutationCount} unsent message${failedMutationCount === 1 ? '' : 's'}`}
+                      size="md"
+                      variant="secondary"
+                      className="w-full"
+                      onClick={() => {
+                        void processConversationMutationQueue(queryClient, userId);
+                      }}
+                    />
+                  </div>
+                ) : null}
                 <ConversationComposer
                   onSend={onComposerSend}
                   onShareCurrentLocation={
@@ -1239,6 +1284,7 @@ export function ConversationPage() {
                   replyTarget={groupChatThreadActions ? replyTarget : null}
                   onClearReply={groupChatThreadActions ? () => setReplyTarget(null) : undefined}
                   profilePhotoRequired={requiresProfilePhotoToSend}
+                  onProfilePhotoRequired={requiresProfilePhotoToSend ? openCapture : undefined}
                 />
               </>
             )}

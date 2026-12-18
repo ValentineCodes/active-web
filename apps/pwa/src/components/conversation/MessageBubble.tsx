@@ -2,9 +2,12 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 
-import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleTimestamp';
+import { MessageBubbleDeliveryStatus } from '@/components/conversation/MessageBubbleDeliveryStatus';
 import { SharedLocationMessageBubble } from '@/components/conversation/SharedLocationMessageBubble';
-import type { RequestMessage } from '@/features/requests/conversation-message-model';
+import type {
+  OutboundMessageDeliveryState,
+  RequestMessage,
+} from '@/features/requests/conversation-message-model';
 import { parseSharedLocationMessageBody } from '@/features/requests/conversation-shared-location';
 import {
   GroupChatBubbleBottomReactionRow,
@@ -35,6 +38,7 @@ function MessageBubbleBodyWithTime({
   gistReactionChips,
   onGistReactionOpen,
   italicBody,
+  outboundDeliveryState,
 }: {
   body: string;
   createdAt: string;
@@ -43,6 +47,7 @@ function MessageBubbleBodyWithTime({
   gistReactionChips?: GroupChatReactionChip[];
   onGistReactionOpen?: () => void;
   italicBody?: boolean;
+  outboundDeliveryState?: OutboundMessageDeliveryState;
 }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const [timeInCorner, setTimeInCorner] = useState(false);
@@ -79,9 +84,10 @@ function MessageBubbleBodyWithTime({
             chips={gistReactionChips}
             isGroupChat={isGroupChat}
             timestamp={
-              <MessageBubbleTimestamp
+              <MessageBubbleDeliveryStatus
                 createdAt={createdAt}
                 isOutgoing={isOutgoing}
+                outboundDeliveryState={outboundDeliveryState}
                 layout="below"
               />
             }
@@ -92,9 +98,10 @@ function MessageBubbleBodyWithTime({
           <span className={cn('inline-block', CONVERSATION_BUBBLE_WRAP, bodyTypography)}>
             <span className="whitespace-pre-wrap break-words">{body}</span>
             {'\u00a0'}
-            <MessageBubbleTimestamp
+            <MessageBubbleDeliveryStatus
               createdAt={createdAt}
               isOutgoing={isOutgoing}
+              outboundDeliveryState={outboundDeliveryState}
               layout="embedded"
             />
           </span>
@@ -113,6 +120,7 @@ export function MessageBubble({
   gistReactionChips,
   onGistReactionOpen,
   blockedSenderPlaceholder = false,
+  outboundDeliveryState,
 }: {
   message: Pick<RequestMessage, 'body'>;
   isOutgoing: boolean;
@@ -122,6 +130,7 @@ export function MessageBubble({
   gistReactionChips?: GroupChatReactionChip[];
   onGistReactionOpen?: () => void;
   blockedSenderPlaceholder?: boolean;
+  outboundDeliveryState?: OutboundMessageDeliveryState;
 }) {
   const showGistChips = isGroupChat && (gistReactionChips?.length ?? 0) > 0;
   const maxVisibleReactionChips = groupChatShortTextMaxVisibleReactionChips(message.body);
@@ -138,6 +147,7 @@ export function MessageBubble({
         isLastInSenderCluster={isLastInSenderCluster}
         gistReactionChips={gistReactionChips}
         onGistReactionOpen={onGistReactionOpen}
+        outboundDeliveryState={outboundDeliveryState}
       />
     );
   }
@@ -163,6 +173,7 @@ export function MessageBubble({
             gistReactionChips={gistReactionChips}
             onGistReactionOpen={onGistReactionOpen}
             italicBody={blockedSenderPlaceholder}
+            outboundDeliveryState={outboundDeliveryState}
           />
         ) : (
           <span

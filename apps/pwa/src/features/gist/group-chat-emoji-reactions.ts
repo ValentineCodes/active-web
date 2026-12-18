@@ -39,6 +39,30 @@ export function groupChatViewerReactionEmoji(
   return null;
 }
 
+/** Apply a Realtime reaction row (insert/update/delete) onto cached message reactions. */
+export function groupChatMessageReactionsAfterServerEmojiRow(
+  reactions: GistMessageReactionRow[] | undefined,
+  userId: string,
+  emoji: string | null,
+): GistMessageReactionRow[] {
+  const withoutViewer = groupChatMessageReactionsOnePerUser(reactions).filter(
+    (row) => row.user_id !== userId,
+  );
+  if (emoji === null || emoji === '') {
+    return withoutViewer;
+  }
+  return [...withoutViewer, { user_id: userId, reaction: groupChatReactionRowEmoji(emoji) }];
+}
+
+/** Server/cache already matches the queued target viewer emoji — safe to drop replay. */
+export function gistEmojiReactionQueueIntentSatisfied(
+  message: Pick<RequestMessage, 'reactions'>,
+  viewerUserId: string,
+  targetViewerEmoji: string | null,
+): boolean {
+  return groupChatViewerReactionEmoji(message, viewerUserId) === targetViewerEmoji;
+}
+
 /** Toggle/replace: same emoji removes; different emoji replaces the viewer's prior reaction. */
 export function groupChatMessageReactionsAfterEmojiToggle(
   reactions: GistMessageReactionRow[] | undefined,

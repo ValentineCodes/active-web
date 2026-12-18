@@ -13,6 +13,8 @@ export type GroupChatThreadActions = {
   onLocalDelete?: (messageId: string) => void;
   onReportMessage?: (message: RequestMessage) => void;
   onBlockMember?: (message: RequestMessage) => void;
+  onResendFailedOutbound?: (message: RequestMessage) => void;
+  onDeleteFailedOutbound?: (message: RequestMessage) => void;
   isGistGroupChat?: boolean;
   isDirectPrivateChat?: boolean;
   blockedGistMemberIds?: ReadonlySet<string>;
@@ -45,6 +47,31 @@ export function groupChatMessageMenuActions(
     !isOwn &&
     message.senderId != null &&
     Boolean(actions.onBlockMember);
+
+  if (
+    isOwn &&
+    message.outboundDeliveryState === 'failed' &&
+    actions.onResendFailedOutbound &&
+    actions.onDeleteFailedOutbound
+  ) {
+    return {
+      failedOutboundOnly: true,
+      onResendFailed: () => actions.onResendFailedOutbound!(message),
+      onDeleteFailedOutbound: () => actions.onDeleteFailedOutbound!(message),
+      canPin: false,
+      isPinned: false,
+      canLocalDelete: false,
+      canReport: false,
+      canBlockMember: false,
+      onReply: () => actions.onReply(message),
+      onPin: () => {},
+      onUnpin: () => {},
+      onLocalDelete: () => {},
+      onReport: () => {},
+      onBlockMember: () => {},
+      onCopy: () => actions.onCopy(message),
+    };
+  }
 
   return {
     canPin: isOwner && Boolean(actions.onPin) && Boolean(actions.onUnpin),

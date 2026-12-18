@@ -26,9 +26,12 @@ export function hasProfilePhotoReady(
   return Boolean(profile?.avatar_path && profile.avatar_captured_in_app);
 }
 
+export const CHAT_PROFILE_PHOTO_REQUIRED_USER_MESSAGE =
+  'Add a profile photo in the app before you can send messages.';
+
 export class ChatSendBlockedByProfilePhotoError extends Error {
   constructor() {
-    super('Profile photo is required before you can send messages.');
+    super(CHAT_PROFILE_PHOTO_REQUIRED_USER_MESSAGE);
     this.name = 'ChatSendBlockedByProfilePhotoError';
   }
 }

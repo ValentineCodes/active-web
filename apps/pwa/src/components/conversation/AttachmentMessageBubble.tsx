@@ -1,11 +1,16 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 
+import {
+  AttachmentDownloadOverlay,
+  AttachmentDownloadPrompt,
+} from '@/components/conversation/AttachmentDownloadControl';
 import { ConversationAttachmentUploadOverlay } from '@/components/conversation/ConversationComposerAttachmentPreview';
 import { ConversationImageCountBadge } from '@/components/conversation/ConversationImageCountBadge';
 import { FileAttachmentRow } from '@/components/conversation/FileAttachmentRow';
 import { ConversationAttachmentViewer, ConversationImageGalleryViewer } from '@/components/conversation/ConversationMediaViewer';
+import { attachmentToMediaItem } from '@/components/media/media-viewer-types';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import type {
@@ -14,6 +19,10 @@ import type {
 } from '@/features/requests/conversation-message-model';
 import type { ConversationAttachmentUploadState } from '@/features/requests/conversation-attachment-upload-state';
 import { useConversationAttachmentUrl } from '@/features/requests/conversation-attachment-url';
+import {
+  useConversationAttachmentAccess,
+  useConversationAttachmentsBatchAccess,
+} from '@/features/requests/use-conversation-attachment-access';
 import {
   CONVERSATION_BUBBLE_WRAP,
   CONVERSATION_BUBBLE_X,
@@ -25,7 +34,7 @@ import {
   GroupChatBubbleReactionOverlay,
   groupChatReactionBubbleDataAttribute,
 } from '@/components/conversation/GroupChatMessageReactionChips';
-import { MessageBubbleTimestamp } from '@/components/conversation/MessageBubbleTimestamp';
+import { MessageBubbleDeliveryStatus } from '@/components/conversation/MessageBubbleDeliveryStatus';
 import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
 import { cn } from '@/lib/cn';
 import { toast } from 'sonner';
@@ -59,6 +68,73 @@ function galleryUploadState(
   return undefined;
 }
 
+function AttachmentLoadingTile() {
+  return (
+    <div
+      className="flex items-center justify-center bg-surface"
+      style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}
+    >
+      <span
+        className="h-6 w-6 animate-spin rounded-full border-2 border-subtle border-t-transparent"
+        aria-label="Loading attachment"
+      />
+    </div>
+  );
+}
+
+function AttachmentErrorTile() {
+  return (
+    <div
+      className="flex items-center justify-center bg-surface px-3 text-center text-sm text-muted"
+      style={{ width: THUMB_WIDTH, minHeight: 72 }}
+    >
+      Could not load this attachment.
+    </div>
+  );
+}
+
+function ManualDownloadTile({
+  label,
+  onDownload,
+  progress,
+  failed,
+  onCancel,
+  onRetry,
+  children,
+}: {
+  label: string;
+  onDownload: () => void;
+  progress: number | null;
+  failed: boolean;
+  onCancel: () => void;
+  onRetry: () => void;
+  children?: ReactNode;
+}) {
+  const downloading = progress !== null || failed;
+  return (
+    <div
+      className="relative overflow-hidden bg-surface"
+      style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}
+    >
+      {children}
+      {!downloading ? (
+        <AttachmentDownloadPrompt
+          label={label}
+          onDownload={onDownload}
+          className="absolute inset-0 h-full w-full"
+        />
+      ) : (
+        <AttachmentDownloadOverlay
+          progress={progress}
+          failed={failed}
+          onCancel={onCancel}
+          onRetry={onRetry}
+        />
+      )}
+    </div>
+  );
+}
+
 function attachmentAccessibilityLabel(attachment: RequestMessageAttachment): string {
   if (attachment.fileName) return attachment.fileName;
   if (attachment.attachmentType === 'image') return 'Image attachment';
@@ -79,48 +155,70 @@ function ImageGalleryStack({
 }) {
   const [viewerOpen, setViewerOpen] = useState(false);
   const lead = images[0];
+  const batch = useConversationAttachmentsBatchAccess(images);
   const hasStorage = Boolean(lead && lead.storagePath.length > 0);
   const localPreviewUri = lead?.localPreviewUri;
-  const signedUrl = useConversationAttachmentUrl(hasStorage && lead ? lead.storagePath : null);
+  const signedUrl = useConversationAttachmentUrl(
+    !batch.manualRequired && hasStorage && lead ? lead.storagePath : null,
+  );
 
-  const resolvedThumbUri =
+  const autoThumbUri =
     signedUrl.data ??
     (localPreviewUri && (signedUrl.isPending || signedUrl.isError) ? localPreviewUri : null);
 
+  const resolvedThumbUri = batch.manualRequired ? batch.leadUri : autoThumbUri;
+
   const openGallery = useCallback(() => {
-    if (!resolvedThumbUri && signedUrl.isPending) return;
+    if (batch.manualRequired && batch.accessPhase !== 'ready') return;
     if (!resolvedThumbUri) return;
+    if (!batch.manualRequired && signedUrl.isPending) return;
     setViewerOpen(true);
-  }, [resolvedThumbUri, signedUrl.isPending]);
+  }, [batch.accessPhase, batch.manualRequired, resolvedThumbUri, signedUrl.isPending]);
 
   if (!lead) return null;
 
-  if (!resolvedThumbUri) {
-    if (signedUrl.isPending) {
-      return (
-        <div
-          className="flex items-center justify-center bg-surface"
-          style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}
-        >
-          <span
-            className="h-6 w-6 animate-spin rounded-full border-2 border-subtle border-t-transparent"
-            aria-label="Loading attachment"
-          />
-        </div>
-      );
-    }
-    return (
-      <div
-        className="flex items-center justify-center bg-surface px-3 text-center text-sm text-muted"
-        style={{ width: THUMB_WIDTH, minHeight: 72 }}
-      >
-        Could not load this attachment.
-      </div>
-    );
-  }
-
   const countLabel = String(images.length);
   const showUploadOverlay = Boolean(upload && upload.phase !== 'idle' && upload.phase !== 'uploaded');
+  const downloadLabel = `Download ${countLabel} photos`;
+
+  if (batch.manualRequired) {
+    if (batch.accessPhase === 'prompt') {
+      return (
+        <ManualDownloadTile
+          label={downloadLabel}
+          onDownload={batch.startDownload}
+          progress={null}
+          failed={false}
+          onCancel={batch.cancelDownload}
+          onRetry={batch.retryDownload}
+        />
+      );
+    }
+    if (batch.accessPhase === 'downloading' || batch.accessPhase === 'failed') {
+      return (
+        <ManualDownloadTile
+          label={downloadLabel}
+          onDownload={batch.startDownload}
+          progress={batch.progress}
+          failed={batch.accessPhase === 'failed'}
+          onCancel={batch.cancelDownload}
+          onRetry={batch.retryDownload}
+        />
+      );
+    }
+  }
+
+  if (!resolvedThumbUri) {
+    if (!batch.manualRequired && signedUrl.isPending) return <AttachmentLoadingTile />;
+    return <AttachmentErrorTile />;
+  }
+
+  const galleryItems = images.map((attachment) => ({
+    ...attachmentToMediaItem(attachment),
+    uri: batch.manualRequired
+      ? batch.urisById[attachment.id] ?? attachment.localPreviewUri
+      : undefined,
+  }));
 
   return (
     <>
@@ -157,6 +255,7 @@ function ImageGalleryStack({
       {viewerOpen ? (
         <ConversationImageGalleryViewer
           attachments={images}
+          resolvedItems={galleryItems}
           initialIndex={0}
           onClose={() => setViewerOpen(false)}
         />
@@ -178,28 +277,73 @@ function AttachmentTile({
   onRetry?: () => void;
   onCancel?: () => void;
 }) {
-  const hasStorage = attachment.storagePath.length > 0;
-  const localPreviewUri = attachment.localPreviewUri;
-  const signedUrl = useConversationAttachmentUrl(hasStorage ? attachment.storagePath : null);
+  const access = useConversationAttachmentAccess(attachment);
   const label = attachmentAccessibilityLabel(attachment);
   const [viewerOpen, setViewerOpen] = useState(false);
   const showUploadOverlay = Boolean(upload && upload.phase !== 'idle' && upload.phase !== 'uploaded');
+  const downloadLabel = `Download ${label}`;
 
-  const resolvedUri =
-    signedUrl.data ??
-    (localPreviewUri && (signedUrl.isPending || signedUrl.isError) ? localPreviewUri : null);
+  const uploadOverlay = showUploadOverlay ? (
+    <ConversationAttachmentUploadOverlay
+      upload={upload}
+      onRetry={upload?.phase === 'failed' ? onRetry : undefined}
+      onCancel={
+        upload &&
+        (upload.phase === 'preparing' || upload.phase === 'uploading' || upload.phase === 'retrying')
+          ? onCancel
+          : undefined
+      }
+    />
+  ) : null;
 
   const openFile = useCallback(() => {
-    if (!signedUrl.data) return;
+    if (!access.openUri) return;
     try {
-      window.open(signedUrl.data, '_blank', 'noopener,noreferrer');
+      window.open(access.openUri, '_blank', 'noopener,noreferrer');
     } catch {
       toast.error('Could not open this file.');
     }
-  }, [signedUrl.data]);
+  }, [access.openUri]);
+
+  if (access.accessPhase === 'prompt') {
+    return (
+      <ManualDownloadTile
+        label={downloadLabel}
+        onDownload={access.startDownload}
+        progress={null}
+        failed={false}
+        onCancel={access.cancelDownload}
+        onRetry={access.retryDownload}
+      />
+    );
+  }
+
+  if (access.accessPhase === 'downloading' || access.accessPhase === 'failed') {
+    return (
+      <ManualDownloadTile
+        label={downloadLabel}
+        onDownload={access.startDownload}
+        progress={access.progress}
+        failed={access.accessPhase === 'failed'}
+        onCancel={access.cancelDownload}
+        onRetry={access.retryDownload}
+      />
+    );
+  }
+
+  if (access.accessPhase === 'auto_loading') {
+    return <AttachmentLoadingTile />;
+  }
+
+  if (access.accessPhase === 'auto_error' || !access.displayUri) {
+    return <AttachmentErrorTile />;
+  }
+
+  const displayUri = access.displayUri;
+  const viewerUri = access.openUri ?? displayUri;
 
   if (attachment.attachmentType === 'file') {
-    if (!hasStorage && localPreviewUri) {
+    if (attachment.storagePath.length === 0 && attachment.localPreviewUri) {
       return (
         <div className="relative w-full self-stretch">
           <FileAttachmentRow
@@ -210,101 +354,26 @@ function AttachmentTile({
             disabled
             minWidth={THUMB_WIDTH}
           />
-          {showUploadOverlay ? (
-            <ConversationAttachmentUploadOverlay
-              upload={upload}
-              onRetry={upload?.phase === 'failed' ? onRetry : undefined}
-              onCancel={
-                upload &&
-                (upload.phase === 'preparing' ||
-                  upload.phase === 'uploading' ||
-                  upload.phase === 'retrying')
-                  ? onCancel
-                  : undefined
-              }
-            />
-          ) : null}
-        </div>
-      );
-    }
-
-    if (!hasStorage) {
-      return (
-        <div
-          className="flex items-center justify-center bg-surface"
-          style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}
-        >
-          <span
-            className="h-6 w-6 animate-spin rounded-full border-2 border-subtle border-t-transparent"
-            aria-label="Loading attachment"
-          />
-        </div>
-      );
-    }
-
-    if (signedUrl.isPending && !signedUrl.data) {
-      return (
-        <div
-          className="flex items-center justify-center bg-surface"
-          style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}
-        >
-          <span
-            className="h-6 w-6 animate-spin rounded-full border-2 border-subtle border-t-transparent"
-            aria-label="Loading attachment"
-          />
-        </div>
-      );
-    }
-
-    if (!signedUrl.data) {
-      return (
-        <div
-          className="flex items-center justify-center bg-surface px-3 text-center text-sm text-muted"
-          style={{ width: THUMB_WIDTH, minHeight: 72 }}
-        >
-          Could not load this attachment.
+          {uploadOverlay}
         </div>
       );
     }
 
     return (
-      <FileAttachmentRow
-        fileName={attachment.fileName ?? 'File'}
-        fileSize={attachment.fileSize}
-        isOutgoing={isOutgoing}
-        onOpen={openFile}
-        minWidth={THUMB_WIDTH}
-      />
+      <div className="relative w-full self-stretch">
+        <FileAttachmentRow
+          fileName={attachment.fileName ?? 'File'}
+          fileSize={attachment.fileSize}
+          isOutgoing={isOutgoing}
+          onOpen={openFile}
+          minWidth={THUMB_WIDTH}
+        />
+        {uploadOverlay}
+      </div>
     );
   }
 
   if (attachment.attachmentType === 'image') {
-    if (!resolvedUri) {
-      if (signedUrl.isPending) {
-        return (
-          <div
-            className="flex items-center justify-center bg-surface"
-            style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}
-          >
-            <span
-              className="h-6 w-6 animate-spin rounded-full border-2 border-subtle border-t-transparent"
-              aria-label="Loading attachment"
-            />
-          </div>
-        );
-      }
-      return (
-        <div
-          className="flex items-center justify-center bg-surface px-3 text-center text-sm text-muted"
-          style={{ width: THUMB_WIDTH, minHeight: 72 }}
-        >
-          Could not load this attachment.
-        </div>
-      );
-    }
-
-    const viewerUri = signedUrl.data ?? resolvedUri;
-
     return (
       <>
         <button
@@ -314,21 +383,8 @@ function AttachmentTile({
           className="relative overflow-hidden bg-surface active:opacity-95"
           style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}
         >
-          <img src={resolvedUri} alt="" className="h-full w-full object-cover" />
-          {showUploadOverlay ? (
-            <ConversationAttachmentUploadOverlay
-              upload={upload}
-              onRetry={upload?.phase === 'failed' ? onRetry : undefined}
-              onCancel={
-                upload &&
-                (upload.phase === 'preparing' ||
-                  upload.phase === 'uploading' ||
-                  upload.phase === 'retrying')
-                  ? onCancel
-                  : undefined
-              }
-            />
-          ) : null}
+          <img src={displayUri} alt="" className="h-full w-full object-cover" />
+          {uploadOverlay}
         </button>
         {viewerOpen ? (
           <ConversationAttachmentViewer
@@ -344,46 +400,6 @@ function AttachmentTile({
   }
 
   if (attachment.attachmentType === 'video') {
-    if (!hasStorage && !localPreviewUri) {
-      return (
-        <div
-          className="flex items-center justify-center bg-surface"
-          style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}
-        >
-          <span
-            className="h-6 w-6 animate-spin rounded-full border-2 border-subtle border-t-transparent"
-            aria-label="Loading attachment"
-          />
-        </div>
-      );
-    }
-
-    if (!resolvedUri) {
-      if (signedUrl.isPending) {
-        return (
-          <div
-            className="flex items-center justify-center bg-surface"
-            style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}
-          >
-            <span
-              className="h-6 w-6 animate-spin rounded-full border-2 border-subtle border-t-transparent"
-              aria-label="Loading attachment"
-            />
-          </div>
-        );
-      }
-      return (
-        <div
-          className="flex items-center justify-center bg-surface px-3 text-center text-sm text-muted"
-          style={{ width: THUMB_WIDTH, minHeight: 72 }}
-        >
-          Could not load this attachment.
-        </div>
-      );
-    }
-
-    const viewerUri = signedUrl.data ?? resolvedUri;
-
     return (
       <>
         <button
@@ -393,26 +409,13 @@ function AttachmentTile({
           className="relative overflow-hidden bg-surface active:opacity-95"
           style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}
         >
-          <video src={resolvedUri} muted playsInline className="h-full w-full object-cover" preload="metadata" />
+          <video src={displayUri} muted playsInline className="h-full w-full object-cover" preload="metadata" />
           <span className="absolute inset-0 flex items-center justify-center bg-black/25">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/50 pl-0.5">
               <IonIcon icon={ionIcons.play} size={26} color="#ffffff" />
             </span>
           </span>
-          {showUploadOverlay ? (
-            <ConversationAttachmentUploadOverlay
-              upload={upload}
-              onRetry={upload?.phase === 'failed' ? onRetry : undefined}
-              onCancel={
-                upload &&
-                (upload.phase === 'preparing' ||
-                  upload.phase === 'uploading' ||
-                  upload.phase === 'retrying')
-                  ? onCancel
-                  : undefined
-              }
-            />
-          ) : null}
+          {uploadOverlay}
         </button>
         {viewerOpen ? (
           <ConversationAttachmentViewer
@@ -441,6 +444,7 @@ export function AttachmentMessageBubble({
   onGistReactionOpen,
   onRetry,
   onCancel,
+  outboundDeliveryState,
 }: {
   message: RequestMessage;
   isOutgoing: boolean;
@@ -452,6 +456,7 @@ export function AttachmentMessageBubble({
   onGistReactionOpen?: () => void;
   onRetry?: () => void;
   onCancel?: () => void;
+  outboundDeliveryState?: RequestMessage['outboundDeliveryState'];
 }) {
   const attachments = message.attachments;
   const { images, rest } = partitionMessageAttachments(attachments);
@@ -534,7 +539,11 @@ export function AttachmentMessageBubble({
               isGroupChat={isGroupChat}
               timestamp={
                 createdAt ? (
-                  <MessageBubbleTimestamp createdAt={createdAt} isOutgoing={isOutgoing} />
+                  <MessageBubbleDeliveryStatus
+                    createdAt={createdAt}
+                    isOutgoing={isOutgoing}
+                    outboundDeliveryState={outboundDeliveryState}
+                  />
                 ) : null
               }
             />

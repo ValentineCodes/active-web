@@ -14,6 +14,7 @@ import { useMyReputation, useSetCrownPublic } from '@/features/profile/reputatio
 import { APP_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { toast } from 'sonner';
 import { useTheme, useColors } from '@/theme/ThemeProvider';
+import { useChatAttachmentAutoDownloadPreference } from '@/features/requests/chat-attachment-auto-download-preference';
 
 export function SettingsPage() {
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
@@ -23,6 +24,7 @@ export function SettingsPage() {
   const setCrownPublic = useSetCrownPublic();
   const crownVisible = reputation.data?.crown_public ?? true;
   const crownSwitchDisabled = setCrownPublic.isPending || (reputation.isPending && reputation.data === undefined);
+  const [chatAutoDownload, setChatAutoDownload] = useChatAttachmentAutoDownloadPreference();
 
   return (
     <>
@@ -66,6 +68,28 @@ export function SettingsPage() {
         </SettingsGroup>
 
         <SettingsGroup title="Preferences">
+          <div className="flex flex-row items-center gap-3 px-4 py-3.5">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface"
+              aria-hidden
+            >
+              <IonIcon icon={ionIcons['chatbubbles-outline']} size={20} color={colors.active} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-medium text-ink">Auto-download chat media</p>
+              <p className="text-sm text-muted">Fetch photos, videos, and files automatically in chats.</p>
+            </div>
+            <ToggleSwitch
+              aria-label="Auto-download chat media"
+              checked={chatAutoDownload}
+              onChange={(next) => {
+                setChatAutoDownload(next);
+                toast.success(
+                  next ? 'Chat media will download automatically' : 'Tap to download chat attachments',
+                );
+              }}
+            />
+          </div>
           <div className="flex flex-col gap-3 px-4 py-4">
             <div className="flex flex-row items-center gap-3">
               <span
