@@ -12,11 +12,14 @@ import { useColors } from '@/theme/ThemeProvider';
 export function GistPostFeelGlyph({
   feel,
   size = 30,
+  emojiSize,
   className,
   infoIconColor,
 }: {
   feel: GistPostFeel;
   size?: number;
+  /** When set, emoji feels render at this px size inside the `size` box (info icon unchanged). */
+  emojiSize?: number;
   className?: string;
   infoIconColor?: string;
 }) {
@@ -31,11 +34,15 @@ export function GistPostFeelGlyph({
       />
     );
   }
+  const feelFontSize = emojiSize ?? size;
   return (
     <span
       aria-hidden
-      className={cn('m-0 block p-0 leading-none', className)}
-      style={{ fontSize: size }}
+      className={cn(
+        'm-0 inline-flex shrink-0 items-center justify-center p-0 leading-none',
+        className,
+      )}
+      style={emojiSize != null ? { width: size, height: size, fontSize: feelFontSize } : { fontSize: feelFontSize }}
     >
       {GIST_POST_FEEL_EMOJI[feel]}
     </span>

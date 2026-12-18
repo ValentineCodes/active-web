@@ -56,6 +56,15 @@
   /* Home feed overlay: tab clearance + 4px content gap + former pb-4 (1rem). */
   --home-feed-card-touch-bottom: calc(var(--app-tab-bar-inset) + 4px);
   --home-feed-card-details-bottom: calc(var(--app-tab-bar-inset) + 4px + 1rem);
+  --home-feed-feel-glass-bg-on-media: rgb(255 255 255 / 0.14);
+  --home-feed-feel-glass-bg-on-canvas: rgb(var(--token-elevated) / 0.62);
+  --home-feed-feel-glass-edge-on-media: rgb(255 255 255 / 0.32);
+  --home-feed-feel-glass-edge-on-canvas: rgb(var(--token-hairline) / 0.55);
+  --home-feed-feel-glass-sheen: rgb(255 255 255 / 0.55);
+  --home-feed-feel-glass-floor: rgb(255 255 255 / 0.1);
+  --home-feed-feel-glass-flow-highlight: rgb(255 255 255 / 0.42);
+  --home-feed-feel-glass-flow-mid: rgb(255 255 255 / 0.12);
+  --home-feed-feel-glass-liquor: rgb(255 255 255 / 0.22);
 
   /* shadcn/ui semantic tokens (Active palette) */
   --background: var(--token-canvas);
@@ -168,6 +177,15 @@
   --tab-bar-glass-highlight: rgb(255 255 255 / 0.08);
   --tab-bar-glass-edge: rgb(var(--token-hairline));
   --tab-bar-selection-bg: rgb(255 255 255 / 0.16);
+  --home-feed-feel-glass-bg-on-media: rgb(255 255 255 / 0.1);
+  --home-feed-feel-glass-bg-on-canvas: rgb(var(--token-elevated) / 0.72);
+  --home-feed-feel-glass-edge-on-media: rgb(255 255 255 / 0.22);
+  --home-feed-feel-glass-edge-on-canvas: rgb(var(--token-hairline) / 0.65);
+  --home-feed-feel-glass-sheen: rgb(255 255 255 / 0.14);
+  --home-feed-feel-glass-floor: rgb(0 0 0 / 0.18);
+  --home-feed-feel-glass-flow-highlight: rgb(255 255 255 / 0.22);
+  --home-feed-feel-glass-flow-mid: rgb(255 255 255 / 0.06);
+  --home-feed-feel-glass-liquor: rgb(255 255 255 / 0.1);
 
   --background: var(--token-canvas);
   --foreground: var(--token-ink);

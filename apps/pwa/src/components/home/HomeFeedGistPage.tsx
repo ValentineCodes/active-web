@@ -157,6 +157,7 @@ export function HomeFeedGistPage({
       locationIconColor={locationIconColor}
       locationTextClass={locationTextClass}
       chevronIconColor={chevronIconColor}
+      onMedia={lightCopy}
     />
   );
 
@@ -249,6 +250,7 @@ function GistDetails({
   locationIconColor,
   locationTextClass,
   chevronIconColor,
+  onMedia,
 }: {
   gist: PublicGist;
   title: string;
@@ -260,11 +262,12 @@ function GistDetails({
   locationIconColor: string;
   locationTextClass: string;
   chevronIconColor: string;
+  onMedia: boolean;
 }) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <GistFeelBadge feel={gist.feel} />
+        <GistFeelBadge feel={gist.feel} onMedia={onMedia} />
         <h2 className={`line-clamp-3 ${titleClass}`}>{title}</h2>
       </div>
       {summary ? <p className={`line-clamp-3 ${bodyClass}`}>{summary}</p> : null}

@@ -180,6 +180,62 @@
       inset 0 -1px 0 rgb(var(--token-hairline) / 0.12);
   }
 
+  /** Gist feel pill on home feed — liquid glass over photo or canvas. */
+  .home-feed-gist-feel-glass {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 9999px;
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    box-shadow:
+      0 10px 28px rgb(var(--shadow-tint) / 0.14),
+      inset 0 1px 0 var(--home-feed-feel-glass-sheen),
+      inset 0 -1px 0 var(--home-feed-feel-glass-floor);
+  }
+
+  .home-feed-gist-feel-glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      118deg,
+      var(--home-feed-feel-glass-flow-highlight) 0%,
+      var(--home-feed-feel-glass-flow-mid) 38%,
+      transparent 72%
+    );
+    pointer-events: none;
+  }
+
+  .home-feed-gist-feel-glass::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    border-radius: inherit;
+    background: radial-gradient(
+      120% 80% at 12% 0%,
+      var(--home-feed-feel-glass-liquor) 0%,
+      transparent 55%
+    );
+    pointer-events: none;
+  }
+
+  .home-feed-gist-feel-glass--on-media {
+    background-color: var(--home-feed-feel-glass-bg-on-media);
+    border: 1px solid var(--home-feed-feel-glass-edge-on-media);
+  }
+
+  .home-feed-gist-feel-glass--on-canvas {
+    background-color: var(--home-feed-feel-glass-bg-on-canvas);
+    border: 1px solid var(--home-feed-feel-glass-edge-on-canvas);
+  }
+
+  .home-feed-gist-feel-glass > * {
+    position: relative;
+    z-index: 1;
+  }
+
   .tab-bar-slot {
     display: flex;
     min-height: 2.75rem;
