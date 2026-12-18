@@ -76,8 +76,8 @@ export function SettingsPage() {
               <IonIcon icon={ionIcons['chatbubbles-outline']} size={20} color={colors.active} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-base font-medium text-ink">Auto-download chat media</p>
-              <p className="text-sm text-muted">Fetch photos, videos, and files automatically in chats.</p>
+              <p className="text-base font-medium text-ink">Auto-download</p>
+              <p className="text-sm text-muted">Auto-fetch chat media</p>
             </div>
             <ToggleSwitch
               aria-label="Auto-download chat media"

@@ -1,0 +1,15 @@
+---
+description: Use VaulSheet for all bottom sheet UI in PWA and mobile apps
+alwaysApply: true
+---
+
+# Bottom sheets — use VaulSheet only
+
+For any bottom sheet UI in this monorepo (PWA, mobile, admin, etc.):
+
+1. **Always** use the existing **`VaulSheet`** component (`@/components/ui/VaulSheet` in PWA; use the app’s equivalent Vaul-based sheet if the path differs).
+2. **Never** introduce new custom bottom sheet shells (no new wrapper components around `vaul`/`Drawer`, and do not use `BottomSheet.tsx` for new features).
+3. Put sheet-specific content (title, lists, actions) **inside** `VaulSheet` children; match styling of nearby sheets (`contentClassName`, token classes like other conversation sheets).
+4. Feature-named files (e.g. `GroupChatMessageReactionsSheet.tsx`) are fine as **content** modules that compose `VaulSheet` — not as alternate sheet primitives.
+
+Reference: `GroupChatMessageActionsSheet`, `GroupChatBlockMemberSheet`, `GroupChatMessageReactionsSheet`.
