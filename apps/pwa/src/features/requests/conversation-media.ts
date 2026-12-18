@@ -5,6 +5,7 @@ import {
   PostVideoCompressionUnsupportedError,
 } from '@/features/media/compress-video-for-upload';
 import { contentTypeForAsset, readUriBytes } from '@/features/profile/storage';
+import { mimeKindFromWhitelist } from '@/features/requests/conversation-attachment-policy';
 import { REQUEST_POST_VIDEO_ERRORS } from '@/features/requests/request-post-video-policy';
 
 export const CONVERSATION_MEDIA_BUCKET = 'conversation-media';
@@ -155,6 +156,17 @@ export async function compressConversationVideoForUpload(
   };
 }
 
+export function resolveConversationAttachmentKindFromPick(
+  attachment: ConversationPickedAttachment,
+  source: 'photo' | 'photos' | 'video' | 'file',
+): ConversationAttachmentKind {
+  if (source === 'photo' || source === 'photos') return 'image';
+  if (source === 'video') return 'video';
+
+  const mime = resolveConversationAttachmentContentType(attachment, 'file');
+  return mimeKindFromWhitelist(mime) ?? inferConversationAttachmentKind(mime);
+}
+
 export function resolveConversationAttachmentContentType(
   attachment: ConversationPickedAttachment,
   kindHint: ConversationAttachmentKind,
@@ -181,8 +193,22 @@ function pickFiles(accept: string, multiple: boolean, capture?: string): Promise
     input.type = 'file';
     input.accept = accept;
     input.multiple = multiple;
-    if (capture) input.capture = capture;
-    input.onchange = () => resolve(input.files ? [...input.files] : []);
+    if (capture) input.setAttribute('capture', capture);
+    input.style.display = 'none';
+    document.body.appendChild(input);
+
+    const cleanup = () => {
+      input.removeEventListener('change', onChange);
+      input.remove();
+    };
+
+    const onChange = () => {
+      const files = input.files ? [...input.files] : [];
+      cleanup();
+      resolve(files);
+    };
+
+    input.addEventListener('change', onChange, { once: true });
     input.click();
   });
 }

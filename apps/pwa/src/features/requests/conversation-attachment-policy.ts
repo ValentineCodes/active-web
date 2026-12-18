@@ -136,10 +136,11 @@ export function assertConversationAttachmentMime(
     throw new Error(CONVERSATION_ATTACHMENT_USER_ERRORS.unsupportedType);
   }
 
-  if (kindHint === 'file' && fromMime !== 'file') {
-    throw new Error(CONVERSATION_ATTACHMENT_USER_ERRORS.unsupportedType);
+  // Browse / generic picker: MIME whitelist determines storage kind (image, video, or file).
+  if (kindHint === 'file') {
+    return fromMime;
   }
-  if (kindHint !== 'file' && fromMime !== kindHint) {
+  if (fromMime !== kindHint) {
     throw new Error(CONVERSATION_ATTACHMENT_USER_ERRORS.unsupportedType);
   }
 

@@ -1,11 +1,7 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
-
-import {
-  ConversationAttachmentSheet,
-  type ConversationAttachmentSheetOption,
-} from '@/components/conversation/ConversationAttachmentSheet';
+import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
+import { isConversationUploadCancelledError } from '@/features/requests/conversation-attachment-upload-state';
 import { ConversationComposerAttachmentPreview } from '@/components/conversation/ConversationComposerAttachmentPreview';
 import { IconButton } from '@/components/ui/IconButton';
 import { CONVERSATION_ATTACHMENTS } from '@/config/index';
@@ -19,9 +15,7 @@ import {
 } from '@/features/requests/chat-send-eligibility';
 import {
   chooseConversationFile,
-  pickConversationPhotosFromLibrary,
-  recordConversationVideo,
-  takeConversationPhoto,
+  resolveConversationAttachmentKindFromPick,
   type ConversationAttachmentKind,
   type ConversationPickedAttachment,
 } from '@/features/requests/conversation-media';
@@ -67,8 +61,12 @@ export type ComposerPendingAttachment = {
   attachment: ConversationPickedAttachment;
   kindHint: ConversationAttachmentKind;
   source: 'photo' | 'photos' | 'video' | 'file';
-  prepared: PreparedConversationAttachment;
+  prepared?: PreparedConversationAttachment;
 };
+
+function createPendingAttachmentId(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
 
 export type ComposerReplyTarget = {
   messageId: string;
@@ -76,7 +74,30 @@ export type ComposerReplyTarget = {
   excerpt: string;
 };
 
-export function ConversationComposer({
+export type ConversationComposerHandle = {
+  restoreDraft: (body: string, pending: ComposerPendingAttachment[]) => void;
+};
+
+export const ConversationComposer = forwardRef<
+  ConversationComposerHandle,
+  {
+    onSend: (body: string, pendingAttachments: ComposerPendingAttachment[]) => void | Promise<void>;
+    onShareCurrentLocation?: () => void | Promise<void>;
+    sending: boolean;
+    sharingLocation?: boolean;
+    disabled?: boolean;
+    disabledHint?: string;
+    uploadStateById?: Record<string, ConversationAttachmentUploadState>;
+    uploadActive?: boolean;
+    onCancelUpload?: () => void;
+    onClearUploadState?: (attachmentId: string) => void;
+    replyTarget?: ComposerReplyTarget | null;
+    onClearReply?: () => void;
+    profilePhotoRequired?: boolean;
+    onProfilePhotoRequired?: () => void;
+  }
+>(function ConversationComposer(
+  {
   onSend,
   onShareCurrentLocation,
   sending,
@@ -89,28 +110,25 @@ export function ConversationComposer({
   onClearUploadState,
   replyTarget,
   onClearReply,
-  profilePhotoRequired = true,
-  onProfilePhotoRequired,
-}: {
-  onSend: (body: string, pendingAttachments: ComposerPendingAttachment[]) => void | Promise<void>;
-  onShareCurrentLocation?: () => void | Promise<void>;
-  sending: boolean;
-  sharingLocation?: boolean;
-  disabled?: boolean;
-  disabledHint?: string;
-  uploadStateById?: Record<string, ConversationAttachmentUploadState>;
-  uploadActive?: boolean;
-  onCancelUpload?: () => void;
-  onClearUploadState?: (attachmentId: string) => void;
-  replyTarget?: ComposerReplyTarget | null;
-  onClearReply?: () => void;
-  profilePhotoRequired?: boolean;
-  onProfilePhotoRequired?: () => void;
-}) {
+    profilePhotoRequired = true,
+    onProfilePhotoRequired,
+  },
+  ref,
+) {
   const [text, setText] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState<ComposerPendingAttachment[]>([]);
-  const [attachOpen, setAttachOpen] = useState(false);
   const submitLockRef = useRef(false);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      restoreDraft: (body, pending) => {
+        setText(body);
+        setPendingAttachments(pending);
+      },
+    }),
+    [],
+  );
 
   const notifyMessagingDisabled = useCallback(() => {
     toast.info(disabledHint ?? 'Messaging is read-only for this conversation.');
@@ -118,7 +136,13 @@ export function ConversationComposer({
 
   const trimmed = text.trim();
   const hasAttachments = pendingAttachments.length > 0;
-  const canSend = (trimmed.length > 0 || hasAttachments) && !sending && !disabled && !uploadActive;
+  const attachmentsPrepared = pendingAttachments.every((item) => Boolean(item.prepared));
+  const canSend =
+    (trimmed.length > 0 || hasAttachments) &&
+    attachmentsPrepared &&
+    !sending &&
+    !disabled &&
+    !uploadActive;
   const canAttach = !disabled && !uploadActive && pendingAttachments.length < CONVERSATION_ATTACHMENTS.maxPerMessage;
   const canShareLocation =
     !disabled && !sending && !sharingLocation && !uploadActive && Boolean(onShareCurrentLocation);
@@ -151,6 +175,9 @@ export function ConversationComposer({
     try {
       await onSend(snapshot.text, snapshot.pending);
     } catch (error) {
+      if (isConversationUploadCancelledError(error)) {
+        return;
+      }
       setText(snapshot.text);
       if (profilePhotoRequired && isChatSendBlockedByProfilePhoto(error)) {
         setPendingAttachments(snapshot.pending);
@@ -184,78 +211,70 @@ export function ConversationComposer({
     trimmed,
   ]);
 
-  const runAttachmentPick = useCallback(
-    async (option: ConversationAttachmentSheetOption) => {
+  const pickBrowseAttachment = useCallback(async () => {
       if (disabled) {
         notifyMessagingDisabled();
         return;
       }
       if (uploadActive) return;
 
-      const slotsLeft = CONVERSATION_ATTACHMENTS.maxPerMessage - pendingAttachments.length;
-      if (slotsLeft < 1) {
+      if (pendingAttachments.length >= CONVERSATION_ATTACHMENTS.maxPerMessage) {
         toast.warning(`You can attach up to ${CONVERSATION_ATTACHMENTS.maxPerMessage} files.`);
         return;
       }
 
-      const stageAttachment = async (
+      const finishPrepare = async (
+        pendingId: string,
+        attachment: ConversationPickedAttachment,
+        kindHint: ConversationAttachmentKind,
+      ) => {
+        try {
+          const prepared = await prepareConversationAttachment(attachment, kindHint);
+          const stagedAttachment: ConversationPickedAttachment = {
+            ...attachment,
+            uri: prepared.localUri,
+            mimeType: prepared.mimeType,
+            fileSize: prepared.fileSize,
+            name: prepared.fileName,
+          };
+
+          setPendingAttachments((current) =>
+            current.map((item) =>
+              item.id === pendingId
+                ? { ...item, attachment: stagedAttachment, prepared }
+                : item,
+            ),
+          );
+        } catch (error) {
+          setPendingAttachments((current) => current.filter((item) => item.id !== pendingId));
+          toast.error(mapConversationAttachmentError(error));
+        }
+      };
+
+      const queueAttachment = (
         attachment: ConversationPickedAttachment,
         kindHint: ConversationAttachmentKind,
         source: ComposerPendingAttachment['source'],
       ) => {
-        const prepared = await prepareConversationAttachment(attachment, kindHint);
-        const stagedAttachment: ConversationPickedAttachment = {
-          ...attachment,
-          uri: prepared.localUri,
-          mimeType: prepared.mimeType,
-          fileSize: prepared.fileSize,
-          name: prepared.fileName,
-        };
-
-        return {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-          attachment: stagedAttachment,
-          kindHint,
-          source,
-          prepared,
-        };
+        const pendingId = createPendingAttachmentId();
+        setPendingAttachments((current) => [
+          ...current,
+          { id: pendingId, attachment, kindHint, source },
+        ]);
+        void finishPrepare(pendingId, attachment, kindHint);
       };
 
       try {
-        if (option === 'photos') {
-          const picks = await pickConversationPhotosFromLibrary(slotsLeft);
-          if (picks.length === 0) return;
-
-          const staged: ComposerPendingAttachment[] = [];
-          for (const attachment of picks) {
-            if (staged.length >= slotsLeft) break;
-            staged.push(await stageAttachment(attachment, 'image', 'photos'));
-          }
-
-          setPendingAttachments((current) => [...current, ...staged]);
-          return;
-        }
-
-        const attachment =
-          option === 'photo'
-            ? await takeConversationPhoto()
-            : option === 'video'
-              ? await recordConversationVideo()
-              : await chooseConversationFile();
+        const attachment = await chooseConversationFile();
         if (!attachment) return;
 
-        const kindHint: ConversationAttachmentKind =
-          option === 'photo' ? 'image' : option === 'video' ? 'video' : 'file';
-        const source: ComposerPendingAttachment['source'] = option === 'browse' ? 'file' : option;
-
-        const stagedItem = await stageAttachment(attachment, kindHint, source);
-        setPendingAttachments((current) => [...current, stagedItem]);
+        const source: ComposerPendingAttachment['source'] = 'file';
+        const kindHint = resolveConversationAttachmentKindFromPick(attachment, source);
+        queueAttachment(attachment, kindHint, source);
       } catch (error) {
         toast.error(mapConversationAttachmentError(error));
       }
-    },
-    [disabled, notifyMessagingDisabled, pendingAttachments.length, uploadActive],
-  );
+    }, [disabled, notifyMessagingDisabled, pendingAttachments.length, uploadActive]);
 
   return (
     <>
@@ -296,18 +315,19 @@ export function ConversationComposer({
         >
           <span className={cn('shrink-0 self-end', canAttach ? '' : 'opacity-35')}>
             <IconButton
-              icon="add"
+              icon="attach-outline"
               accessibilityLabel="Add photo, video, or file"
               variant="ghost"
               size={44}
-              iconSize={30}
+              iconSize={32}
+              iconClassName="rotate-45"
               onClick={() => {
                 if (disabled) {
                   notifyMessagingDisabled();
                   return;
                 }
                 if (!canAttach) return;
-                setAttachOpen(true);
+                void pickBrowseAttachment();
               }}
             />
           </span>
@@ -353,15 +373,6 @@ export function ConversationComposer({
           </span>
         </div>
       </div>
-
-      <ConversationAttachmentSheet
-        open={attachOpen}
-        onClose={() => setAttachOpen(false)}
-        onSelect={(option) => {
-          setAttachOpen(false);
-          void runAttachmentPick(option);
-        }}
-      />
     </>
   );
-}
+});

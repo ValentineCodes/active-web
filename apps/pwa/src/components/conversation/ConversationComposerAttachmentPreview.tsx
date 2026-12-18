@@ -32,6 +32,21 @@ function seekVideoPreviewPoster(video: HTMLVideoElement) {
   video.currentTime = Math.min(0.1, duration * 0.02);
 }
 
+function ComposerAttachmentPrepareOverlay() {
+  return (
+    <div
+      className="absolute inset-0 flex items-center justify-center bg-black/40"
+      aria-busy="true"
+      aria-live="polite"
+    >
+      <span
+        className="h-7 w-7 animate-spin rounded-full border-2 border-white/30 border-t-white"
+        aria-label="Preparing attachment"
+      />
+    </div>
+  );
+}
+
 function ConversationComposerMediaPreview({
   uri,
   isVideo,
@@ -187,13 +202,18 @@ function PendingAttachmentTile({
 }) {
   const colors = useColors();
   const { prepared, attachment, kindHint } = item;
-  const displayName = prepared.fileName || attachment.name || 'File';
-  const sizeLabel = formatFileSizeBytes(prepared.fileSize);
+  const displayName = prepared?.fileName || attachment.name || 'File';
+  const sizeLabel = prepared ? formatFileSizeBytes(prepared.fileSize) : null;
   const failed = upload?.phase === 'failed';
-  const busy =
-    upload?.phase === 'preparing' || upload?.phase === 'uploading' || upload?.phase === 'retrying';
+  const stagingPreparing = !prepared;
+  const uploadBusy =
+    upload?.phase === 'preparing' ||
+    upload?.phase === 'uploading' ||
+    upload?.phase === 'retrying';
+  const busy = stagingPreparing || uploadBusy;
   const canRemove = !uploadLocked || failed || upload?.phase === 'cancelled';
-  const isVideo = kindHint === 'video' || prepared.attachmentType === 'video';
+  const isVideo = kindHint === 'video' || prepared?.attachmentType === 'video';
+  const previewUri = prepared?.localUri ?? attachment.uri;
   const mediaLabel = isVideo ? 'Video attachment preview' : 'Photo attachment preview';
 
   return (
@@ -205,20 +225,22 @@ function PendingAttachmentTile({
         )}
       >
         {kindHint === 'file' ? (
-          <div className="flex h-20 flex-col items-center justify-center gap-1 px-2">
+          <div className="relative flex h-20 flex-col items-center justify-center gap-1 px-2">
             <IonIcon icon={ionIcons['document-outline']} size={28} color={colors.active} />
             <span className="w-full truncate text-center text-xs font-medium text-ink">{displayName}</span>
             {sizeLabel ? <span className="text-xs text-muted">{sizeLabel}</span> : null}
+            {stagingPreparing ? <ComposerAttachmentPrepareOverlay /> : null}
           </div>
         ) : (
           <div className="relative" style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }}>
             <ConversationComposerMediaPreview
-              uri={prepared.localUri}
+              uri={previewUri}
               isVideo={isVideo}
               label={mediaLabel}
               width={PREVIEW_WIDTH}
               height={PREVIEW_HEIGHT}
             />
+            {stagingPreparing ? <ComposerAttachmentPrepareOverlay /> : null}
             {isVideo && !busy && !failed ? (
               <span className="absolute bottom-1 left-1 flex flex-row items-center gap-0.5 rounded bg-black/55 px-1.5 py-0.5">
                 <IonIcon icon={ionIcons.videocam} size={12} color="#ffffff" />
@@ -232,7 +254,7 @@ function PendingAttachmentTile({
         <ConversationAttachmentUploadOverlay
           upload={upload}
           onRetry={failed ? onRetry : undefined}
-          onCancel={busy ? onRemove : undefined}
+          onCancel={uploadBusy ? onRemove : undefined}
         />
       </div>
       {canRemove && !failed && !busy ? (
