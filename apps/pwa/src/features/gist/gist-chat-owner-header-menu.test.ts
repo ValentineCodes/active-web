@@ -11,7 +11,7 @@ describe('gistChatOwnerHeaderMenuActions', () => {
       onRequestCloseChat: vi.fn(),
       onReopenChat: vi.fn(),
     });
-    expect(actions.map((a) => a.label)).toEqual(['Go to Gists', 'Close chat']);
+    expect(actions.map((a) => a.label)).toEqual(['Go to Gist', 'Close chat']);
     actions[0]?.onPress();
     expect(onGoToGists).toHaveBeenCalledOnce();
   });
