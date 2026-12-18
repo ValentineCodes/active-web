@@ -16,6 +16,7 @@ export const queryKeys = {
   browseNearbyAll: ['browse-nearby'] as const,
   browseNearby: (latitude: number | null, longitude: number | null) =>
     ['browse-nearby', latitude, longitude] as const,
+  browseHomeFeed: ['browse-home-feed'] as const,
   browseOpenAll: ['browse-open'] as const,
   browseOpen: ['browse-open'] as const,
   browseOpenProjectsAll: ['browse-open-projects'] as const,

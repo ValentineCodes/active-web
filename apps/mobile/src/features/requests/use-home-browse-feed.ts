@@ -4,21 +4,17 @@ import { useFocusEffect } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 
 import {
+  homeBrowseFeedRowToUnion,
+  useBrowseHomeFeedInfinite,
+} from '@/features/home/home-browse-feed-api';
+import {
   DEFAULT_HOME_FEED_FILTER,
-  homeFeedServiceFilterLabels,
   type HomeFeedFilterState,
   type HomeFeedSortMode,
 } from '@/features/home/home-feed-filter';
-import {
-  useBrowseOpenProjectsInfinite,
-  type PublicProject,
-} from '@/features/projects/project-browse-api';
-import {
-  useBrowseNearbyRequestsInfinite,
-  useBrowseOpenRequestsInfinite,
-  useSearchRequestsInfinite,
-  type PublicRequest,
-} from '@/features/requests/browse-api';
+import type { PublicGist } from '@/features/gist/gist-public';
+import type { PublicProject } from '@/features/projects/project-browse-api';
+import { useSearchRequestsInfinite, type PublicRequest } from '@/features/requests/browse-api';
 import { useMyRequests } from '@/features/requests/requester-api';
 import { useMyResponses } from '@/features/requests/responses-api';
 import { queryKeys } from '@/lib/query/keys';
@@ -44,14 +40,11 @@ export function useHomeBrowseFeed(
   const filter = options?.filter ?? DEFAULT_HOME_FEED_FILTER;
   const sortMode = options?.sortMode ?? filter.sort;
   const seedPosition = options?.seedPosition ?? null;
-  const serviceLabels = useMemo(
-    () => homeFeedServiceFilterLabels(filter.selectedServices),
-    [filter.selectedServices],
-  );
 
   const queryClient = useQueryClient();
   const activeSearch = searchQuery.trim();
   const screenFocusedRef = useRef(false);
+  const [screenFocused, setScreenFocused] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);
   const [locating, setLocating] = useState(true);
   const [foregroundPermission, setForegroundPermission] = useState<ForegroundPermission | null>(
@@ -59,18 +52,15 @@ export function useHomeBrowseFeed(
   );
   const [sortingNearest, setSortingNearest] = useState(false);
 
-  const requestsBrowseEnabled = filter.showRequests && activeSearch.length === 0;
-  const openBrowseEnabled = sortMode === 'latest' && requestsBrowseEnabled;
-  const nearbyBrowseEnabled =
-    sortMode === 'nearest' && position !== null && requestsBrowseEnabled;
-  const open = useBrowseOpenRequestsInfinite({ enabled: openBrowseEnabled, serviceLabels });
-  const nearby = useBrowseNearbyRequestsInfinite(position, {
-    enabled: nearbyBrowseEnabled,
-    serviceLabels,
-  });
   const search = useSearchRequestsInfinite(activeSearch, position);
-  const projectsBrowseEnabled = activeSearch.length === 0 && filter.showProjects;
-  const openProjects = useBrowseOpenProjectsInfinite({ enabled: projectsBrowseEnabled });
+  const homeFeed = useBrowseHomeFeedInfinite({
+    enabled: screenFocused,
+    sortMode,
+    position,
+    filter,
+    activeSearch,
+  });
+
   const myRequests = useMyRequests();
   const myResponses = useMyResponses();
 
@@ -93,11 +83,11 @@ export function useHomeBrowseFeed(
   useFocusEffect(
     useCallback(() => {
       screenFocusedRef.current = true;
+      setScreenFocused(true);
       let cancelled = false;
 
       async function ensurePosition() {
         setLocating(true);
-
         await syncLocationAccess();
         if (cancelled) return;
         setLocating(false);
@@ -107,6 +97,7 @@ export function useHomeBrowseFeed(
 
       return () => {
         screenFocusedRef.current = false;
+        setScreenFocused(false);
         cancelled = true;
       };
     }, [syncLocationAccess]),
@@ -158,54 +149,13 @@ export function useHomeBrowseFeed(
     return ids;
   }, [myRequests.data]);
 
-  const activeQuery =
-    activeSearch.length > 0 ? search : nearbyBrowseEnabled ? nearby : openBrowseEnabled ? open : null;
-
-  const projectRows = useMemo(() => {
-    if (!projectsBrowseEnabled) return [];
-    return (openProjects.data?.pages ?? []).flat();
-  }, [openProjects.data?.pages, projectsBrowseEnabled]);
-
   const rows = useMemo((): HomeBrowseFeedRow[] => {
-    const requests = activeQuery?.data?.pages.flat() ?? [];
-    const requestRows: HomeBrowseFeedRow[] = requests.map((request) => ({
-      kind: 'request',
-      request,
-    }));
-    const projectFeedRows: HomeBrowseFeedRow[] = projectRows.map((project) => ({
-      kind: 'project',
-      project,
-    }));
-
-    if (requests.length === 0 && projectFeedRows.length === 0) return [];
-
-    if (sortMode === 'nearest' && activeSearch.length === 0) {
-      const projectsByRecency = [...projectFeedRows].sort((a, b) => {
-        if (a.kind !== 'project' || b.kind !== 'project') return 0;
-        return (
-          new Date(b.project.posted_at ?? 0).getTime() -
-          new Date(a.project.posted_at ?? 0).getTime()
-        );
-      });
-      return [...requestRows, ...projectsByRecency];
+    if (activeSearch.length > 0) {
+      const requests = search.data?.pages.flat() ?? [];
+      return requests.map((request) => ({ kind: 'request' as const, request }));
     }
-
-    const merged: { at: number; row: HomeBrowseFeedRow }[] = [];
-    for (const row of requestRows) {
-      merged.push({
-        at: row.request.posted_at ? new Date(row.request.posted_at).getTime() : 0,
-        row,
-      });
-    }
-    for (const row of projectFeedRows) {
-      merged.push({
-        at: row.project.posted_at ? new Date(row.project.posted_at).getTime() : 0,
-        row,
-      });
-    }
-    merged.sort((a, b) => b.at - a.at);
-    return merged.map((entry) => entry.row);
-  }, [activeQuery, activeSearch.length, projectRows, sortMode]);
+    return (homeFeed.data?.pages ?? []).flat().map(homeBrowseFeedRowToUnion) as HomeBrowseFeedRow[];
+  }, [activeSearch.length, homeFeed.data?.pages, search.data?.pages]);
 
   const browseNeedsLocation =
     activeSearch.length === 0 &&
@@ -220,15 +170,7 @@ export function useHomeBrowseFeed(
   const loading =
     locating ||
     sortingNearest ||
-    (activeSearch.length > 0
-      ? showQuerySkeleton(search)
-      : (requestsBrowseEnabled &&
-          (nearbyBrowseEnabled
-            ? showQuerySkeleton(nearby)
-            : openBrowseEnabled
-              ? showQuerySkeleton(open)
-              : false)) ||
-        (projectsBrowseEnabled && showQuerySkeleton(openProjects)));
+    (activeSearch.length > 0 ? showQuerySkeleton(search) : showQuerySkeleton(homeFeed));
 
   const showSortNearest =
     sortMode === 'latest' &&
@@ -239,38 +181,31 @@ export function useHomeBrowseFeed(
 
   const refetch = useCallback(async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.browseNearbyAll }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenAll }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenProjectsAll }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.browseHomeFeed }),
       queryClient.invalidateQueries({ queryKey: queryKeys.requestSearchAll }),
       myRequests.refetch(),
       myResponses.refetch(),
     ]);
   }, [myRequests, myResponses, queryClient]);
 
+  const activeQuery = activeSearch.length > 0 ? search : homeFeed;
+
   const fetchNextPage = useCallback(() => {
-    if (activeQuery?.hasNextPage && !activeQuery.isFetchingNextPage) {
+    if (activeQuery.hasNextPage && !activeQuery.isFetchingNextPage) {
       void activeQuery.fetchNextPage();
-      return;
     }
-    if (projectsBrowseEnabled && openProjects.hasNextPage && !openProjects.isFetchingNextPage) {
-      void openProjects.fetchNextPage();
-    }
-  }, [activeQuery, openProjects, projectsBrowseEnabled]);
+  }, [activeQuery]);
 
   return {
     rows,
     position,
     loading,
-    error: activeQuery?.error ?? openProjects.error ?? null,
-    isError: activeQuery?.isError ?? openProjects.isError ?? false,
+    error: activeQuery.error ?? null,
+    isError: activeQuery.isError ?? false,
     refetch,
     fetchNextPage,
-    hasNextPage:
-      (activeQuery?.hasNextPage ?? false) || (projectsBrowseEnabled && openProjects.hasNextPage),
-    isFetchingNextPage:
-      (activeQuery?.isFetchingNextPage ?? false) ||
-      (projectsBrowseEnabled && openProjects.isFetchingNextPage),
+    hasNextPage: activeQuery.hasNextPage ?? false,
+    isFetchingNextPage: activeQuery.isFetchingNextPage ?? false,
     browseNeedsLocation,
     searchNeedsLocation,
     showSortNearest,
@@ -284,4 +219,5 @@ export function useHomeBrowseFeed(
 
 export type HomeBrowseFeedRow =
   | { kind: 'request'; request: PublicRequest }
-  | { kind: 'project'; project: PublicProject };
+  | { kind: 'project'; project: PublicProject }
+  | { kind: 'gist'; gist: PublicGist };
