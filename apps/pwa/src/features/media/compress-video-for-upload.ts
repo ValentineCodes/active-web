@@ -103,6 +103,25 @@ function captureStreamFromVideo(video: HTMLVideoElement): MediaStream | null {
   return null;
 }
 
+/** Canvas captureStream is video-only; element captureStream can include audio when not muted. */
+function configureVideoForCompressionCapture(video: HTMLVideoElement) {
+  video.muted = false;
+  video.volume = 0;
+  video.playsInline = true;
+}
+
+function mergeAudioFromVideoElement(video: HTMLVideoElement, stream: MediaStream): MediaStream {
+  if (stream.getAudioTracks().length > 0) return stream;
+  const fromElement = captureStreamFromVideo(video);
+  const audioTrack = fromElement?.getAudioTracks()[0];
+  if (!audioTrack) return stream;
+
+  const merged = new MediaStream();
+  for (const track of stream.getVideoTracks()) merged.addTrack(track);
+  merged.addTrack(audioTrack);
+  return merged;
+}
+
 function throwCompressionAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
     throw new DOMException('Video compression aborted.', 'AbortError');
@@ -123,8 +142,7 @@ async function reencodeVideoBlob(
   const url = URL.createObjectURL(source);
   const video = document.createElement('video');
   video.src = url;
-  video.muted = true;
-  video.playsInline = true;
+  configureVideoForCompressionCapture(video);
   video.preload = 'auto';
 
   try {
@@ -246,6 +264,8 @@ async function reencodeVideoBlob(
           paintFrame();
           draw();
         }
+
+        stream = mergeAudioFromVideoElement(video, stream);
 
         try {
           recorder = new MediaRecorder(stream, recorderOptions);
