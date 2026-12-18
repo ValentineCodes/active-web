@@ -40,7 +40,6 @@ import {
 } from '@/features/social/use-post-overflow-actions';
 import { PostOverflowModals } from '@/components/social/PostOverflowModals';
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
-import { joinGistChat } from '@/features/gist/gist-group-chat-api';
 import { messageThreadHref } from '@/lib/conversation-navigation';
 import { MARKET } from '@/config';
 import { formatAgo } from '@/lib/format';
@@ -208,33 +207,24 @@ function GistDetailLoaded({
     includeShare: true,
     onBlockedAuthor,
   };
-  const openChat = useCallback(async () => {
+  const openChat = useCallback(() => {
     const returnTo = gistDetailHref(gist.gist_id, browsePosition);
     if (!viewerUserId) {
       contextualAuth?.requestAuth({ type: 'navigate', path: returnTo });
       return;
     }
 
-    try {
-      if (gist.viewer_chat_membership === 'active' && gist.chat_conversation_id) {
-        router.push(messageThreadHref(gist.chat_conversation_id, returnTo));
-        return;
-      }
-      if (gist.viewer_chat_membership === 'pending') {
-        toast.message('Your request to join this chat is pending.');
-        return;
-      }
-      if (gist.viewer_chat_membership === 'removed') {
-        toast.message('You cannot rejoin this chat without the owner’s approval.');
-        return;
-      }
-
-      const conversationId = await joinGistChat(gist.gist_id);
-      router.push(messageThreadHref(conversationId, returnTo));
-    } catch (error) {
-      toast.error(toUserMessage(error));
+    if (!gist.chat_conversation_id) {
+      toast.error('Chat is unavailable.');
+      return;
     }
-  }, [browsePosition, contextualAuth, gist, router, viewerUserId]);
+    if (gist.viewer_chat_membership === 'removed') {
+      toast.message('You cannot rejoin this chat without the owner’s approval.');
+      return;
+    }
+
+    router.push(messageThreadHref(gist.chat_conversation_id, returnTo));
+  }, [browsePosition, contextualAuth, gist.chat_conversation_id, gist.gist_id, gist.viewer_chat_membership, router, viewerUserId]);
 
   const postOverflow = usePostOverflowActions(overflowInput);
   const headerMenuActions = withGistOwnerDeleteMenuAction(postOverflow.menuActions, {

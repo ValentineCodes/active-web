@@ -74,21 +74,13 @@ select ok(
 select pg_temp.act_as('f2222222-2222-2222-2222-222222222222') as _ \gset
 select lives_ok($$select public.start_premium_trial()$$, 'premium joiner');
 
-select lives_ok(
-  format('select public.join_gist_chat(%L::uuid)', :'gist_id'),
-  'open chat join'
-);
-
 select pg_temp.act_as('f3333333-3333-3333-3333-333333333333') as _ \gset
-select throws_ok(
+select isnt_empty(
   format(
-    'select public.send_request_message(%L::uuid, %L)',
-    public.gist_group_conversation_for_gist(:'gist_id'::uuid, 'f1111111-1111-1111-1111-111111111111'::uuid),
-    'nope'
+    $$select * from public.list_request_messages(%L::uuid, 10, null)$$,
+    :'gist_conv_id'
   ),
-  '42501',
-  null,
-  'non-member cannot send'
+  'preview chat without membership row'
 );
 
 select pg_temp.act_as('f1111111-1111-1111-1111-111111111111') as _ \gset
@@ -101,6 +93,28 @@ select lives_ok(
   'author can send'
 );
 
+select pg_temp.act_as('f2222222-2222-2222-2222-222222222222') as _ \gset
+select lives_ok(
+  format(
+    'select public.send_request_message(%L::uuid, %L)',
+    :'gist_conv_id',
+    'Hello from joiner'
+  ),
+  'joiner becomes member on first send'
+);
+
+select ok(
+  exists (
+    select 1
+    from public.gist_group_conversation_members m
+    where m.conversation_id = :'gist_conv_id'::uuid
+      and m.user_id = 'f2222222-2222-2222-2222-222222222222'::uuid
+      and m.status = 'active'::public.gist_chat_member_status
+  ),
+  'joiner active after first message'
+);
+
+select pg_temp.act_as('f1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok(
   format(
     $sql$select * from public.begin_request_message_with_attachments(
