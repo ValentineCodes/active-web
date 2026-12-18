@@ -192,7 +192,20 @@ export function formatWhen(scheduledFor: string | null): string {
 }
 
 export function formatAgo(iso: string): string {
-  return `${formatDistanceToNowStrict(new Date(iso))} ago`;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+
+  const distance = formatDistanceToNowStrict(date, { addSuffix: false });
+
+  if (distance === 'less than a minute' || /^(\d+) seconds?$/.test(distance)) {
+    return 'Just now';
+  }
+
+  if (distance === '1 day') {
+    return 'Yesterday';
+  }
+
+  return `${distance} ago`;
 }
 
 const DEADLINE_COUNT_WORDS = [
