@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type UIEvent } from 'r
 export const CONVERSATION_MESSAGE_VIRTUALIZATION_THRESHOLD = 200;
 
 const LOAD_OLDER_SCROLL_THRESHOLD_PX = 120;
+const STICK_TO_BOTTOM_THRESHOLD_PX = 280;
 
 type OlderMessagesQuery = {
   hasNextPage: boolean;
@@ -17,34 +18,86 @@ export function useConversationMessageListScroll(input: {
   olderMessages: OlderMessagesQuery;
   /** When set, skip auto-anchoring to latest (jump-to-message / pinned flows). */
   scrollTargetMessageId: string | null;
+  /** Live measured height of the bottom composer chrome (overlay). */
+  composerInsetPx: number;
 }) {
-  const { conversationId, messageCount, olderMessages, scrollTargetMessageId } = input;
+  const { conversationId, messageCount, olderMessages, scrollTargetMessageId, composerInsetPx } =
+    input;
   const messagesScrollRef = useRef<HTMLDivElement>(null);
+  const messagesContentRef = useRef<HTMLDivElement>(null);
   const anchoredConversationIdRef = useRef<string | null>(null);
   const olderLoadScrollHeightRef = useRef(0);
   const preservingOlderScrollRef = useRef(false);
   const wasFetchingOlderRef = useRef(false);
+  const stickToBottomRef = useRef(true);
+  const smoothFollowBottomRef = useRef(false);
+  const scrollTargetMessageIdRef = useRef(scrollTargetMessageId);
+  scrollTargetMessageIdRef.current = scrollTargetMessageId;
+  const pinRafRef = useRef(0);
 
   useEffect(() => {
     anchoredConversationIdRef.current = null;
     preservingOlderScrollRef.current = false;
     wasFetchingOlderRef.current = false;
+    stickToBottomRef.current = true;
+    smoothFollowBottomRef.current = false;
   }, [conversationId]);
 
-  const scrollToLatest = useCallback((behavior: ScrollBehavior = 'smooth') => {
+  const scrollToBottom = useCallback((behavior: ScrollBehavior) => {
     const el = messagesScrollRef.current;
-    if (!el) return;
+    if (!el || scrollTargetMessageIdRef.current) return;
+    if (!stickToBottomRef.current) return;
+    if (preservingOlderScrollRef.current) return;
     el.scrollTo({ top: el.scrollHeight, behavior });
+  }, []);
+
+  const schedulePinToBottom = useCallback(() => {
+    if (pinRafRef.current) cancelAnimationFrame(pinRafRef.current);
+    pinRafRef.current = requestAnimationFrame(() => {
+      pinRafRef.current = 0;
+      const behavior = smoothFollowBottomRef.current ? 'smooth' : 'auto';
+      scrollToBottom(behavior);
+    });
+  }, [scrollToBottom]);
+
+  const scrollToLatest = useCallback(
+    (behavior: ScrollBehavior = 'smooth') => {
+      scrollToBottom(behavior);
+    },
+    [scrollToBottom],
+  );
+
+  const markStickToBottom = useCallback(() => {
+    stickToBottomRef.current = true;
+    schedulePinToBottom();
+  }, [schedulePinToBottom]);
+
+  /** Outgoing attachment send: smooth scroll while list height / composer inset changes. */
+  const markStickToBottomSmooth = useCallback(() => {
+    stickToBottomRef.current = true;
+    smoothFollowBottomRef.current = true;
+    schedulePinToBottom();
+    requestAnimationFrame(() => {
+      schedulePinToBottom();
+    });
+  }, [schedulePinToBottom]);
+
+  const endSmoothFollowToBottom = useCallback(() => {
+    smoothFollowBottomRef.current = false;
   }, []);
 
   useLayoutEffect(() => {
     if (!conversationId || messageCount === 0 || scrollTargetMessageId) return;
     if (anchoredConversationIdRef.current === conversationId) return;
-    const el = messagesScrollRef.current;
-    if (!el) return;
-    el.scrollTop = el.scrollHeight;
+    scrollToBottom('auto');
     anchoredConversationIdRef.current = conversationId;
-  }, [conversationId, messageCount, scrollTargetMessageId]);
+  }, [conversationId, composerInsetPx, messageCount, scrollTargetMessageId, scrollToBottom]);
+
+  useLayoutEffect(() => {
+    if (!conversationId || messageCount === 0 || scrollTargetMessageId) return;
+    if (!stickToBottomRef.current) return;
+    schedulePinToBottom();
+  }, [composerInsetPx, conversationId, messageCount, schedulePinToBottom, scrollTargetMessageId]);
 
   useLayoutEffect(() => {
     const fetching = olderMessages.isFetchingNextPage;
@@ -61,11 +114,37 @@ export function useConversationMessageListScroll(input: {
     wasFetchingOlderRef.current = fetching;
   }, [olderMessages.isFetchingNextPage, messageCount]);
 
+  useEffect(() => {
+    const content = messagesContentRef.current;
+    if (!content) return;
+
+    const observer = new ResizeObserver(() => {
+      if (!stickToBottomRef.current) return;
+      schedulePinToBottom();
+    });
+    observer.observe(content);
+    return () => {
+      observer.disconnect();
+    };
+  }, [conversationId, schedulePinToBottom]);
+
+  useEffect(() => {
+    return () => {
+      if (pinRafRef.current) cancelAnimationFrame(pinRafRef.current);
+    };
+  }, []);
+
   const onMessagesScroll = useCallback(
     (event: UIEvent<HTMLDivElement>) => {
+      const el = event.currentTarget;
+      const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+      stickToBottomRef.current = distanceFromBottom <= STICK_TO_BOTTOM_THRESHOLD_PX;
+      if (smoothFollowBottomRef.current && distanceFromBottom <= 2) {
+        smoothFollowBottomRef.current = false;
+      }
+
       const { hasNextPage, isFetchingNextPage, fetchNextPage } = olderMessages;
       if (!hasNextPage || isFetchingNextPage) return;
-      const el = event.currentTarget;
       if (el.scrollTop > LOAD_OLDER_SCROLL_THRESHOLD_PX) return;
       preservingOlderScrollRef.current = true;
       olderLoadScrollHeightRef.current = el.scrollHeight;
@@ -74,5 +153,13 @@ export function useConversationMessageListScroll(input: {
     [olderMessages],
   );
 
-  return { messagesScrollRef, onMessagesScroll, scrollToLatest };
+  return {
+    messagesScrollRef,
+    messagesContentRef,
+    onMessagesScroll,
+    scrollToLatest,
+    markStickToBottom,
+    markStickToBottomSmooth,
+    endSmoothFollowToBottom,
+  };
 }
