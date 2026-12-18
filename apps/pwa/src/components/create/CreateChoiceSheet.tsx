@@ -14,13 +14,23 @@ export type CreateChoice = 'request' | 'project' | 'gist';
 const GIST_ME_CHOICE_LABEL = 'Gist me';
 
 function GistMeChoiceButton({ onClick }: { onClick: () => void }) {
+  const colors = useColors();
+
   return (
     <button
       type="button"
       onClick={onClick}
       className="flex w-full items-center justify-center pt-3.5 pb-2 active:opacity-90"
     >
-      <span className="gist-me-shimmer-text text-lg font-semibold">{GIST_ME_CHOICE_LABEL}</span>
+      <span className="gist-me-shimmer-text text-lg font-semibold">
+        <IonIcon
+          icon={ionIcons['bonfire-outline']}
+          size={16}
+          color={colors.active}
+          className="shrink-0"
+        />
+        {GIST_ME_CHOICE_LABEL}
+      </span>
     </button>
   );
 }

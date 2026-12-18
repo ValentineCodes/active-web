@@ -88,7 +88,9 @@
 @utility gist-me-shimmer-text {
   --gist-me-shimmer-base: var(--resolved-active);
   --gist-me-shimmer-highlight: var(--resolved-active-soft);
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   line-height: 1;
   margin-bottom: -0.125rem;
   font-variant-ligatures: none;
