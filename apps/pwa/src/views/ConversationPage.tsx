@@ -2,7 +2,7 @@
 
 import { leaveMessageThread, parseConversationReturnTo } from '@/lib/conversation-navigation';
 import { useRouter, useSearchParams } from '@/lib/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { LiveProfilePhotoCapture } from '@/components/profile/LiveProfilePhotoCapture';
 import { ProfilePhotoCaptureContent } from '@/components/profile/ProfilePhotoCaptureContent';
@@ -10,6 +10,7 @@ import {
   ConversationComposer,
   composerPendingFromOutgoingMessage,
   type ComposerPendingAttachment,
+  type ConversationComposerHandle,
   type ComposerReplyTarget,
 } from '@/components/conversation/ConversationComposer';
 import { ConversationChatStatusBanner } from '@/components/conversation/ConversationChatStatusBanner';
@@ -262,13 +263,23 @@ export function ConversationPage() {
   const groupMemberSubtitle = isProjectGroupChat
     ? formatGroupMemberNames(groupMemberLineLabels(groupMembers.data ?? [], userId ?? undefined))
     : null;
+  const composerRef = useRef<ConversationComposerHandle>(null);
   const sendLockRef = useRef(false);
   const cancelUploadRef = useRef(false);
+  const attachmentSendCancelledRef = useRef(false);
+  const attachmentSendDraftRef = useRef<{
+    pendingId: string;
+    body: string;
+    pending: ComposerPendingAttachment[];
+  } | null>(null);
+  const [attachmentSendUiLocked, setAttachmentSendUiLocked] = useState(false);
   const clientSendIdRef = useRef<string | null>(null);
   const reservedServerMessageIdRef = useRef<Record<string, string>>({});
   const [outgoingUploadByMessageId, setOutgoingUploadByMessageId] = useState<
     Record<string, Record<string, ConversationAttachmentUploadState>>
   >({});
+  const composerChromeRef = useRef<HTMLDivElement>(null);
+  const [composerInsetPx, setComposerInsetPx] = useState(100);
 
   const openCapture = () => setCaptureOpen(true);
 
@@ -323,12 +334,34 @@ export function ConversationPage() {
     return rows.filter((message) => Date.parse(message.createdAt) <= cutoffMs);
   }, [rows, viewerGistChatBlockedAt]);
 
-  const { messagesScrollRef, onMessagesScroll, scrollToLatest } = useConversationMessageListScroll({
+  const {
+    messagesScrollRef,
+    messagesContentRef,
+    onMessagesScroll,
+    scrollToLatest,
+    markStickToBottomSmooth,
+    endSmoothFollowToBottom,
+  } = useConversationMessageListScroll({
     conversationId,
     messageCount: visibleRows.length,
     olderMessages: messages,
     scrollTargetMessageId,
+    composerInsetPx,
   });
+
+  useLayoutEffect(() => {
+    const node = composerChromeRef.current;
+    if (!node) return;
+
+    const measure = () => {
+      setComposerInsetPx(Math.max(72, Math.ceil(node.getBoundingClientRect().height)));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [conversationId]);
 
   useEffect(() => {
     if (!userId || !conversationId || !isGistGroupChat) {
@@ -849,9 +882,64 @@ export function ConversationPage() {
     [groupMenuMessage, toggleGistMessageEmojiReaction],
   );
 
+  const instantCancelOutgoingAttachmentSend = useCallback(
+    (pendingId: string, body: string, pending: ComposerPendingAttachment[]) => {
+      if (!conversationId) return;
+
+      attachmentSendCancelledRef.current = true;
+      cancelUploadRef.current = true;
+
+      removeMessageFromCache(queryClient, conversationId, pendingId);
+      clearOutgoingUploadState(pendingId);
+      sendLockRef.current = false;
+      setAttachmentSendUiLocked(false);
+      attachmentSendDraftRef.current = null;
+      clientSendIdRef.current = null;
+
+      composerRef.current?.restoreDraft(body, pending);
+      endSmoothFollowToBottom();
+
+      const serverMessageId = reservedServerMessageIdRef.current[pendingId];
+      if (serverMessageId) {
+        void abortConversationAttachmentMessage(serverMessageId).catch(() => undefined);
+      }
+    },
+    [clearOutgoingUploadState, conversationId, endSmoothFollowToBottom, queryClient],
+  );
+
+  const cancelOutgoingAttachmentUpload = useCallback(
+    (message: RequestMessage) => {
+      if (!conversationId) return;
+
+      const draft = attachmentSendDraftRef.current;
+      if (draft?.pendingId === message.id) {
+        instantCancelOutgoingAttachmentSend(draft.pendingId, draft.body, draft.pending);
+        return;
+      }
+
+      try {
+        const pending = composerPendingFromOutgoingMessage(message);
+        instantCancelOutgoingAttachmentSend(message.id, message.body, pending);
+      } catch {
+        cancelUploadRef.current = true;
+        removeMessageFromCache(queryClient, conversationId, message.id);
+        clearOutgoingUploadState(message.id);
+        const serverMessageId = reservedServerMessageIdRef.current[message.id];
+        if (serverMessageId) {
+          void abortConversationAttachmentMessage(serverMessageId).catch(() => undefined);
+        }
+      }
+    },
+    [clearOutgoingUploadState, conversationId, instantCancelOutgoingAttachmentSend, queryClient],
+  );
+
   const sendOutgoingAttachments = useCallback(
     async (pendingId: string, body: string, pending: ComposerPendingAttachment[], isRetry: boolean) => {
       if (!conversationId || !userId) return;
+
+      attachmentSendDraftRef.current = { pendingId, body, pending };
+      attachmentSendCancelledRef.current = false;
+      setAttachmentSendUiLocked(true);
 
       const attachmentIds = pending.map((item) => item.id);
       const optimisticBody = body.trim();
@@ -915,6 +1003,8 @@ export function ConversationPage() {
 
       clearOutgoingUploadState(pendingId);
       clientSendIdRef.current = null;
+      attachmentSendDraftRef.current = null;
+      setAttachmentSendUiLocked(false);
     },
     [clearOutgoingUploadState, conversationId, sendAttachment, setOutgoingAttachmentState, userId],
   );
@@ -931,36 +1021,17 @@ export function ConversationPage() {
         await sendOutgoingAttachments(message.id, message.body, pending, true);
         scrollToLatest();
       } catch (error) {
-        if (isConversationUploadCancelledError(error)) {
-          clearOutgoingUploadState(message.id);
-          clientSendIdRef.current = null;
-          toast.info('Upload cancelled.');
+        if (isConversationUploadCancelledError(error) && !attachmentSendCancelledRef.current) {
+          cancelOutgoingAttachmentUpload(message);
         }
       } finally {
-        sendLockRef.current = false;
-      }
-    },
-    [clearOutgoingUploadState, conversationId, scrollToLatest, sendOutgoingAttachments],
-  );
-
-  const deleteOutgoingMessage = useCallback(
-    async (message: RequestMessage) => {
-      if (!conversationId) return;
-
-      cancelUploadRef.current = true;
-      const serverMessageId = reservedServerMessageIdRef.current[message.id];
-      removeMessageFromCache(queryClient, conversationId, message.id);
-      clearOutgoingUploadState(message.id);
-
-      if (serverMessageId) {
-        try {
-          await abortConversationAttachmentMessage(serverMessageId);
-        } catch {
-          toast.error('Could not remove this message.');
+        if (!attachmentSendCancelledRef.current) {
+          sendLockRef.current = false;
         }
+        attachmentSendCancelledRef.current = false;
       }
     },
-    [clearOutgoingUploadState, conversationId, queryClient],
+    [cancelOutgoingAttachmentUpload, conversationId, scrollToLatest, sendOutgoingAttachments],
   );
 
   const executeComposerSend = async (body: string, pending: ComposerPendingAttachment[]) => {
@@ -970,6 +1041,9 @@ export function ConversationPage() {
     }
 
     assertConversationMessageSendable(body, pending.length);
+    if (pending.length > 0 && pending.some((item) => !item.prepared)) {
+      throw new Error('Attachments are still preparing.');
+    }
 
     sendLockRef.current = true;
     cancelUploadRef.current = false;
@@ -984,31 +1058,37 @@ export function ConversationPage() {
         });
         setReplyTarget(null);
       } else {
-        scrollToLatest();
-        await sendOutgoingAttachments(pendingId, body, pending, false);
-        scrollToLatest();
+        markStickToBottomSmooth();
+        try {
+          await sendOutgoingAttachments(pendingId, body, pending, false);
+        } catch (error) {
+          endSmoothFollowToBottom();
+          throw error;
+        }
       }
     } catch (error) {
       if (isConversationUploadCancelledError(error)) {
-        clearOutgoingUploadState(pendingId);
-        clientSendIdRef.current = null;
-        toast.info('Upload cancelled.');
+        if (!attachmentSendCancelledRef.current) {
+          const draft = attachmentSendDraftRef.current;
+          if (draft?.pendingId === pendingId) {
+            instantCancelOutgoingAttachmentSend(draft.pendingId, draft.body, draft.pending);
+          }
+        }
+        return;
       }
       throw error;
     } finally {
-      sendLockRef.current = false;
+      if (!attachmentSendCancelledRef.current) {
+        sendLockRef.current = false;
+        setAttachmentSendUiLocked(false);
+        attachmentSendDraftRef.current = null;
+      }
+      attachmentSendCancelledRef.current = false;
     }
   };
 
   const onComposerSend = async (body: string, pending: ComposerPendingAttachment[]) => {
-    try {
-      await withChatSendGate(() => executeComposerSend(body, pending));
-    } catch (error) {
-      if (error instanceof Error && error.message === 'Upload cancelled.') {
-        return;
-      }
-      throw error;
-    }
+    await withChatSendGate(() => executeComposerSend(body, pending));
   };
 
   const onShareCurrentLocation = useCallback(async () => {
@@ -1058,7 +1138,7 @@ export function ConversationPage() {
     withChatSendGate,
   ]);
 
-  const composerSending = sendText.isPending || sendAttachment.isPending;
+  const composerSending = sendText.isPending || attachmentSendUiLocked;
 
   if (!id) {
     return (
@@ -1162,13 +1242,16 @@ export function ConversationPage() {
       <div
         ref={messagesScrollRef}
         onScroll={onMessagesScroll}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain px-4 pt-3 pb-[calc(6.25rem+env(safe-area-inset-bottom,0px))]"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain px-4 pt-3"
+        style={{
+          paddingBottom: `calc(${composerInsetPx}px + env(safe-area-inset-bottom, 0px))`,
+        }}
       >
         {messages.isFetchingNextPage ? (
           <p className="py-2 text-center text-xs text-muted">Loading older messages…</p>
         ) : null}
         {messages.isPending && visibleRows.length === 0 ? <ConversationMessagesSkeleton /> : null}
-        <div className="flex flex-col gap-2">
+        <div ref={messagesContentRef} className="flex flex-col gap-2">
           {visibleRows.map((message, index) => {
             if (isGistGroupChat && locallyHiddenMessageIds.has(message.id)) return null;
             const blockedSenderMessage =
@@ -1228,7 +1311,7 @@ export function ConversationPage() {
                 }
                 onCancelOutgoing={
                   isOutgoing && outgoingMessageUploadBusy(outgoingUploadStates)
-                    ? () => void deleteOutgoingMessage(message)
+                    ? () => cancelOutgoingAttachmentUpload(message)
                     : undefined
                 }
               />
@@ -1246,7 +1329,10 @@ export function ConversationPage() {
             className="pointer-events-auto mx-auto mb-2"
           />
         ) : (
-          <div className="pointer-events-auto flex w-full flex-col bg-gradient-to-t from-canvas from-70% to-transparent pt-4">
+          <div
+            ref={composerChromeRef}
+            className="pointer-events-auto flex w-full flex-col bg-gradient-to-t from-canvas from-70% to-transparent pt-4"
+          >
             {requestChatClosed && viewerIsRequestOwner ? (
               <div className="border-t border-border/60 px-4 py-3">
                 <Button
@@ -1292,7 +1378,22 @@ export function ConversationPage() {
                   </div>
                 ) : null}
                 <ConversationComposer
+                  ref={composerRef}
                   onSend={onComposerSend}
+                  uploadActive={attachmentSendUiLocked}
+                  onCancelUpload={
+                    attachmentSendUiLocked
+                      ? () => {
+                          const draft = attachmentSendDraftRef.current;
+                          if (!draft) return;
+                          instantCancelOutgoingAttachmentSend(
+                            draft.pendingId,
+                            draft.body,
+                            draft.pending,
+                          );
+                        }
+                      : undefined
+                  }
                   onShareCurrentLocation={
                     messagingEnabled && (photoReady || isGistGroupChat)
                       ? onShareCurrentLocation
