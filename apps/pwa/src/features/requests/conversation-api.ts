@@ -52,6 +52,10 @@ import type { Database, Json } from '@/lib/supabase/database.types';
 import { queryKeys } from '@/lib/query/keys';
 import { supabase } from '@/lib/supabase/client';
 import { isChatSendBlockedByProfilePhoto } from '@/features/requests/chat-send-eligibility';
+import {
+  type ConversationParticipationStatus,
+  conversationParticipationApplies,
+} from '@/features/requests/conversation-worker-rejection';
 import { incomingMessageToastLine } from '@/features/requests/conversation-message-notify';
 import { buildOptimisticOutgoingAttachmentMessage } from '@/features/requests/conversation-message-send';
 import {
@@ -1072,6 +1076,41 @@ export function useResolvedRequestConversation(lookupId: string) {
       if (!row) return null;
 
       return mapResolvedConversationRow(row);
+    },
+  });
+}
+
+export function useConversationParticipationStatus(
+  conversation: RequestConversation | null | undefined,
+) {
+  const responseId = conversation?.responseId ?? '';
+  const kind = conversation?.conversationKind;
+
+  return useQuery({
+    queryKey: queryKeys.conversationParticipationStatus(responseId, kind ?? ''),
+    enabled: Boolean(responseId) && conversationParticipationApplies(kind),
+    queryFn: async (): Promise<ConversationParticipationStatus | null> => {
+      if (!responseId || !conversationParticipationApplies(kind)) return null;
+
+      if (kind === 'request') {
+        const { data, error } = await supabase
+          .from('request_responses')
+          .select('status')
+          .eq('id', responseId)
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) return null;
+        return { kind: 'request', status: data.status };
+      }
+
+      const { data, error } = await supabase
+        .from('project_assignments')
+        .select('status')
+        .eq('id', responseId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      return { kind: 'project', status: data.status };
     },
   });
 }

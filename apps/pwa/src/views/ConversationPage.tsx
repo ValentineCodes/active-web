@@ -63,6 +63,7 @@ import {
   upsertMessageInCache,
   useConversationMutationQueueSync,
   useLiveConversationMessages,
+  useConversationParticipationStatus,
   useResolvedRequestConversation,
   useRequestMessages,
   useSendRequestMessage,
@@ -110,6 +111,10 @@ import {
   CHAT_PROFILE_PHOTO_REQUIRED_USER_MESSAGE,
   isChatProfilePhotoRequiredForConversation,
 } from '@/features/requests/chat-send-eligibility';
+import {
+  conversationParticipationApplies,
+  workerRejectionChatBannerLabel,
+} from '@/features/requests/conversation-worker-rejection';
 import { conversationMessageCopyText } from '@/features/requests/conversation-message-copy-text';
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard';
 import type { RequestMessage } from '@/features/requests/conversation-message-model';
@@ -170,6 +175,7 @@ export function ConversationPage() {
   const [failedMutationCount, setFailedMutationCount] = useState(0);
   const conversation = useResolvedRequestConversation(id);
   const conversationId = conversation.data?.conversationId;
+  const participationStatus = useConversationParticipationStatus(conversation.data);
 
   useEffect(() => {
     if (!userId || !conversationId) return;
@@ -1083,15 +1089,25 @@ export function ConversationPage() {
   const gistChatClosed =
     isGistGroupChat && conversation.data.chatAccessMode === 'closed';
   const viewerIsRequestOwner = userId === conversation.data.requesterId;
+  const viewerIsWorker = userId === conversation.data.selectedUserId;
   const requestChatClosed =
     isRequestChat && conversation.data.chatAccessMode === 'closed';
+  const workerRejectionBannerLabel =
+    !messagingEnabled &&
+    conversationParticipationApplies(conversation.data.conversationKind) &&
+    !requestChatClosed &&
+    !viewerGistChatBlocked
+      ? workerRejectionChatBannerLabel(participationStatus.data ?? null, viewerIsWorker)
+      : null;
   const chatStatusBannerVariant = viewerGistChatBlocked
     ? ('blocked' as const)
-    : requestChatClosed && !viewerIsRequestOwner
+    : workerRejectionBannerLabel
       ? ('closed' as const)
-      : gistChatClosed
+      : requestChatClosed && !viewerIsRequestOwner
         ? ('closed' as const)
-        : null;
+        : gistChatClosed
+          ? ('closed' as const)
+          : null;
 
   return (
     <Screen className="relative h-full min-h-0 overflow-hidden">
@@ -1222,6 +1238,7 @@ export function ConversationPage() {
         {chatStatusBannerVariant ? (
           <ConversationChatStatusBanner
             variant={chatStatusBannerVariant}
+            label={workerRejectionBannerLabel ?? undefined}
             className="pointer-events-auto mx-auto mb-2"
           />
         ) : (

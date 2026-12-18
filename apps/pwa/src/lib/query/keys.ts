@@ -73,6 +73,8 @@ export const queryKeys = {
   requestConversation: (requestId: string) => ['request-conversation', requestId] as const,
   resolvedRequestConversation: (lookupId: string) =>
     ['resolved-request-conversation', lookupId] as const,
+  conversationParticipationStatus: (responseId: string, kind: string) =>
+    ['conversation-participation-status', kind, responseId] as const,
   requestMessages: (conversationId: string) => ['request-messages', conversationId] as const,
   projectGroupConversationMembers: (conversationId: string) =>
     ['project-group-conversation-members', conversationId] as const,

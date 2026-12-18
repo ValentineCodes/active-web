@@ -21,12 +21,15 @@ const CHAT_STATUS_BANNER_ICON_SIZE = 14;
 
 export function ConversationChatStatusBanner({
   variant,
+  label,
   className,
 }: {
   variant: ConversationChatStatusBannerVariant;
+  label?: string;
   className?: string;
 }) {
   const colors = useColors();
+  const text = label ?? labelByVariant[variant];
 
   return (
     <div
@@ -45,7 +48,7 @@ export function ConversationChatStatusBanner({
         size={CHAT_STATUS_BANNER_ICON_SIZE}
         color={colors.muted}
       />
-      <span className="text-sm font-medium leading-5 text-ink">{labelByVariant[variant]}</span>
+      <span className="text-sm font-medium leading-5 text-ink">{text}</span>
     </div>
   );
 }
