@@ -17,10 +17,17 @@ export function GistGroupMessageAvatar({
 }) {
   const resolvedFeel = feel ?? DEFAULT_GIST_POST_FEEL;
   const dimension = SIZE_PX[size];
+  // Emoji glyphs read larger than the outline info icon at the same px size.
+  const emojiSize = Math.round(dimension * 0.8);
 
   return (
     <span className="inline-flex shrink-0 items-center justify-center leading-none" aria-hidden>
-      <GistPostFeelGlyph feel={resolvedFeel} size={dimension} className="leading-none" />
+      <GistPostFeelGlyph
+        feel={resolvedFeel}
+        size={dimension}
+        emojiSize={emojiSize}
+        className="leading-none"
+      />
     </span>
   );
 }
