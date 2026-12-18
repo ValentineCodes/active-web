@@ -11,12 +11,14 @@ export function RequestChatHeaderMenu({
   onGoToRequest,
   onRequestCloseChat,
   onReopenChat,
+  onRequestDelete,
 }: {
   viewerIsOwner: boolean;
   chatAccessMode: Parameters<typeof requestChatHeaderMenuActions>[0]['chatAccessMode'];
   onGoToRequest: () => void;
   onRequestCloseChat: () => void;
   onReopenChat: () => void;
+  onRequestDelete: () => void;
 }) {
   const menuActions = useMemo(
     () =>
@@ -26,8 +28,9 @@ export function RequestChatHeaderMenu({
         onGoToRequest,
         onRequestCloseChat,
         onReopenChat,
+        onRequestDelete,
       }),
-    [chatAccessMode, onGoToRequest, onReopenChat, onRequestCloseChat, viewerIsOwner],
+    [chatAccessMode, onGoToRequest, onReopenChat, onRequestCloseChat, onRequestDelete, viewerIsOwner],
   );
 
   return (

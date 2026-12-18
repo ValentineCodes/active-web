@@ -4096,6 +4096,32 @@ export type Database = {
           },
         ]
       }
+      user_message_conversation_inbox_hidden: {
+        Row: {
+          conversation_id: string
+          hidden_at: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          hidden_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          hidden_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_message_conversation_inbox_hidden_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_identity_verifications: {
         Row: {
           created_at: string
@@ -6039,6 +6065,10 @@ export type Database = {
             Returns: string
           }
       crown_tier_for_points: { Args: { p_points: number }; Returns: string }
+      clear_message_conversation_inbox_hidden: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
       close_request_conversation: {
         Args: { p_conversation_id: string }
         Returns: undefined
@@ -6658,6 +6688,10 @@ export type Database = {
       invite_project_contributor: {
         Args: { p_invitee_id: string; p_project_id: string }
         Returns: string
+      }
+      hide_message_conversation_from_inbox: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
       }
       join_gist_chat: { Args: { p_gist_id: string }; Returns: string }
       kobo_to_ngn_major: { Args: { p_kobo: number }; Returns: number }

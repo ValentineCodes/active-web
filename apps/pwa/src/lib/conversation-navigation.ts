@@ -4,6 +4,12 @@ export function parseConversationReturnTo(value: string | null): string | null {
   return value;
 }
 
+/** Opening a thread from request/project detail should restore inbox visibility. */
+export function returnToRestoresMessageConversationInbox(returnTo: string | null): boolean {
+  if (!returnTo) return false;
+  return returnTo.startsWith('/request/') || returnTo.startsWith('/project/');
+}
+
 export function parseGistMemberBlockedNavigation(value: string | null): boolean {
   return value === '1' || value === 'true';
 }

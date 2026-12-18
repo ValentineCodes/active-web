@@ -1,7 +1,12 @@
 import type { Database } from '@/lib/supabase/database.types';
-import type { OverflowMenuAction } from '@/features/social/overflow-menu-actions';
+import {
+  overflowMenuIcons,
+  type OverflowMenuAction,
+} from '@/features/social/overflow-menu-actions';
 
 export type RequestChatAccessMode = Database['public']['Enums']['gist_chat_access_mode'];
+
+export const REQUEST_CHAT_MEMBER_DELETE_LABEL = 'Delete';
 
 export function requestChatHeaderMenuActions(input: {
   viewerIsOwner: boolean;
@@ -9,6 +14,7 @@ export function requestChatHeaderMenuActions(input: {
   onGoToRequest: () => void;
   onRequestCloseChat: () => void;
   onReopenChat: () => void;
+  onRequestDelete: () => void;
 }): OverflowMenuAction[] {
   const actions: OverflowMenuAction[] = [
     {
@@ -18,23 +24,27 @@ export function requestChatHeaderMenuActions(input: {
     },
   ];
 
-  if (!input.viewerIsOwner) {
-    return actions;
-  }
-
-  if (input.chatAccessMode === 'closed') {
-    actions.push({
-      label: 'Reopen chat',
-      icon: 'chatbubbles-outline',
-      onPress: input.onReopenChat,
-    });
-    return actions;
+  if (input.viewerIsOwner) {
+    if (input.chatAccessMode === 'closed') {
+      actions.push({
+        label: 'Reopen chat',
+        icon: 'chatbubbles-outline',
+        onPress: input.onReopenChat,
+      });
+    } else {
+      actions.push({
+        label: 'Close chat',
+        icon: 'lock-closed-outline',
+        onPress: input.onRequestCloseChat,
+        destructive: true,
+      });
+    }
   }
 
   actions.push({
-    label: 'Close chat',
-    icon: 'lock-closed-outline',
-    onPress: input.onRequestCloseChat,
+    label: REQUEST_CHAT_MEMBER_DELETE_LABEL,
+    icon: overflowMenuIcons.delete,
+    onPress: input.onRequestDelete,
     destructive: true,
   });
 

@@ -1,6 +1,10 @@
 'use client';
 
-import { leaveMessageThread, parseConversationReturnTo } from '@/lib/conversation-navigation';
+import {
+  leaveMessageThread,
+  parseConversationReturnTo,
+  returnToRestoresMessageConversationInbox,
+} from '@/lib/conversation-navigation';
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
@@ -27,6 +31,7 @@ import { ReportIssueModal } from '@/components/support/ReportIssueModal';
 import { ConversationHeader } from '@/components/conversation/ConversationHeader';
 import { GistChatCloseConfirmModal } from '@/components/conversation/GistChatCloseConfirmModal';
 import { GistChatLeaveConfirmModal } from '@/components/conversation/GistChatLeaveConfirmModal';
+import { MessageConversationHideConfirmModal } from '@/components/conversation/MessageConversationHideConfirmModal';
 import { GistChatMemberHeaderMenu } from '@/components/conversation/GistChatMemberHeaderMenu';
 import { GistChatOwnerHeaderMenu } from '@/components/conversation/GistChatOwnerHeaderMenu';
 import { ProjectChatHeaderMenu } from '@/components/conversation/ProjectChatHeaderMenu';
@@ -146,6 +151,10 @@ import {
   reopenRequestConversation,
   reportRequestChatMessage,
 } from '@/features/requests/request-conversation-chat-api';
+import {
+  clearMessageConversationInboxHidden,
+  hideMessageConversationFromInbox,
+} from '@/features/requests/message-conversation-inbox-hide-api';
 
 function outgoingMessageUploadFailed(
   states: Record<string, ConversationAttachmentUploadState> | undefined,
@@ -177,6 +186,13 @@ export function ConversationPage() {
   const conversation = useResolvedRequestConversation(id);
   const conversationId = conversation.data?.conversationId;
   const participationStatus = useConversationParticipationStatus(conversation.data);
+
+  useEffect(() => {
+    if (!conversationId || !returnToRestoresMessageConversationInbox(returnTo)) return;
+    void clearMessageConversationInboxHidden(conversationId).then(() => {
+      invalidateConversationInboxQueries(queryClient);
+    });
+  }, [conversationId, queryClient, returnTo]);
 
   useEffect(() => {
     if (!userId || !conversationId) return;
@@ -748,6 +764,31 @@ export function ConversationPage() {
   const [gistChatLeaveLoading, setGistChatLeaveLoading] = useState(false);
   const [gistChatLeaveError, setGistChatLeaveError] = useState<string | null>(null);
 
+  const [marketplaceChatHideConfirmOpen, setMarketplaceChatHideConfirmOpen] = useState(false);
+  const [marketplaceChatHideLoading, setMarketplaceChatHideLoading] = useState(false);
+  const [marketplaceChatHideError, setMarketplaceChatHideError] = useState<string | null>(null);
+
+  const marketplaceChatHideDescription = isRequestChat
+    ? 'This removes the chat from your inbox. You can open it again from the request.'
+    : 'This removes the chat from your inbox. You can open it again from the project.';
+
+  const confirmHideMarketplaceChat = useCallback(async () => {
+    if (!conversationId) return;
+    setMarketplaceChatHideLoading(true);
+    setMarketplaceChatHideError(null);
+    try {
+      await hideMessageConversationFromInbox(conversationId);
+      invalidateConversationInboxQueries(queryClient);
+      setMarketplaceChatHideConfirmOpen(false);
+      goBack();
+      toast.success('Chat removed from your inbox.');
+    } catch (error) {
+      setMarketplaceChatHideError(error instanceof Error ? error.message : 'Could not delete chat.');
+    } finally {
+      setMarketplaceChatHideLoading(false);
+    }
+  }, [conversationId, goBack, queryClient]);
+
   const confirmLeaveGistChat = useCallback(async () => {
     if (!gistId) return;
     setGistChatLeaveLoading(true);
@@ -1207,9 +1248,13 @@ export function ConversationPage() {
               onGoToRequest={() => router.push(`/request/${requestId}`)}
               onRequestCloseChat={() => setRequestChatCloseConfirmOpen(true)}
               onReopenChat={() => void reopenRequestChatForOwner()}
+              onRequestDelete={() => setMarketplaceChatHideConfirmOpen(true)}
             />
           ) : isProjectChat ? (
-            <ProjectChatHeaderMenu onGoToProject={() => router.push(`/project/${requestId}`)} />
+            <ProjectChatHeaderMenu
+              onGoToProject={() => router.push(`/project/${requestId}`)}
+              onRequestDelete={() => setMarketplaceChatHideConfirmOpen(true)}
+            />
           ) : isGistGroupChat && gistId ? (
             viewerIsGistOwner ? (
               <GistChatOwnerHeaderMenu
@@ -1493,6 +1538,20 @@ export function ConversationPage() {
           }
         }}
         onConfirm={() => void confirmLeaveGistChat()}
+      />
+
+      <MessageConversationHideConfirmModal
+        open={marketplaceChatHideConfirmOpen}
+        loading={marketplaceChatHideLoading}
+        errorMessage={marketplaceChatHideError}
+        description={marketplaceChatHideDescription}
+        onClose={() => {
+          if (!marketplaceChatHideLoading) {
+            setMarketplaceChatHideConfirmOpen(false);
+            setMarketplaceChatHideError(null);
+          }
+        }}
+        onConfirm={() => void confirmHideMarketplaceChat()}
       />
 
       <PersonProfileSheet
