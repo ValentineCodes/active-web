@@ -1,5 +1,6 @@
 import {
   attachmentCacheBlobMeetsDeclaredSize,
+  attachmentVideoCacheBlobIsComplete,
   displayableBlobFromCacheBytes,
   prepareAttachmentBlobForCache,
 } from '@/features/requests/conversation-attachment-cache-blob';
@@ -116,7 +117,13 @@ export async function readConversationAttachmentCacheBlob(
   if (!record) return null;
 
   const blob = await displayableBlobFromCacheBytes(record.blob, record.mimeType);
-  if (!blob || !attachmentCacheBlobMeetsDeclaredSize(blob.size, record.fileSize)) {
+  const declaredMime = record.mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
+  if (
+    !blob ||
+    !attachmentCacheBlobMeetsDeclaredSize(blob.size, record.fileSize) ||
+    (declaredMime.startsWith('video/') &&
+      !attachmentVideoCacheBlobIsComplete(blob.size, record.fileSize))
+  ) {
     await deleteRecord(storagePath);
     return null;
   }

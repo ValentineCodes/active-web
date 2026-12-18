@@ -51,9 +51,13 @@ export function AttachmentDownloadOverlay({
 }) {
   const progressFraction =
     progress != null && Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : null;
-  const ringOffset =
-    progressFraction != null ? RING_CIRCUMFERENCE * (1 - progressFraction) : RING_CIRCUMFERENCE * 0.25;
+  const ringOffset = failed
+    ? RING_CIRCUMFERENCE
+    : progressFraction != null
+      ? RING_CIRCUMFERENCE * (1 - progressFraction)
+      : RING_CIRCUMFERENCE * 0.25;
   const ringSpin = !failed && progressFraction == null;
+  const progressStroke = failed ? 'rgba(255,120,120,0.95)' : '#ffffff';
 
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-black/40">
@@ -77,7 +81,7 @@ export function AttachmentDownloadOverlay({
             cy={RING_SIZE / 2}
             r={RING_RADIUS}
             fill="none"
-            stroke="#ffffff"
+            stroke={progressStroke}
             strokeWidth={RING_STROKE}
             strokeLinecap="round"
             strokeDasharray={RING_CIRCUMFERENCE}
@@ -96,7 +100,7 @@ export function AttachmentDownloadOverlay({
           className="relative flex h-8 w-8 items-center justify-center rounded-full bg-black/55 active:opacity-90"
         >
           <IonIcon
-            icon={failed ? ionIcons['arrow-redo-outline'] : ionIcons.close}
+            icon={failed ? ionIcons['refresh-outline'] : ionIcons.close}
             size={failed ? 18 : 20}
             color="#ffffff"
           />

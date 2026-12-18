@@ -3,6 +3,10 @@
 import { useCallback, useState, type ReactNode } from 'react';
 
 import {
+  AttachmentDownloadMetadataOverlay,
+  attachmentDownloadMetadata,
+} from '@/components/conversation/AttachmentDownloadMetadataOverlay';
+import {
   AttachmentDownloadOverlay,
   AttachmentDownloadPrompt,
 } from '@/components/conversation/AttachmentDownloadControl';
@@ -116,6 +120,7 @@ function ManualDownloadTile({
   failed,
   onCancel,
   onRetry,
+  metadataAttachments,
   children,
 }: {
   label: string;
@@ -124,9 +129,13 @@ function ManualDownloadTile({
   failed: boolean;
   onCancel: () => void;
   onRetry: () => void;
+  metadataAttachments?: RequestMessageAttachment[];
   children?: ReactNode;
 }) {
   const downloading = progress !== null || failed;
+  const downloadMetadata = metadataAttachments
+    ? attachmentDownloadMetadata(metadataAttachments)
+    : null;
   return (
     <div
       className="relative overflow-hidden bg-surface"
@@ -134,11 +143,14 @@ function ManualDownloadTile({
     >
       {children}
       {!downloading ? (
-        <AttachmentDownloadPrompt
-          label={label}
-          onDownload={onDownload}
-          className="absolute inset-0 h-full w-full"
-        />
+        <>
+          {downloadMetadata ? <AttachmentDownloadMetadataOverlay metadata={downloadMetadata} /> : null}
+          <AttachmentDownloadPrompt
+            label={label}
+            onDownload={onDownload}
+            className="absolute inset-0 z-0 h-full w-full"
+          />
+        </>
       ) : (
         <AttachmentDownloadOverlay
           progress={progress}
@@ -207,6 +219,7 @@ function ImageGalleryStack({
           failed={false}
           onCancel={batch.cancelDownload}
           onRetry={batch.retryDownload}
+          metadataAttachments={images}
         />
       );
     }
@@ -219,6 +232,7 @@ function ImageGalleryStack({
           failed={batch.accessPhase === 'failed'}
           onCancel={batch.cancelDownload}
           onRetry={batch.retryDownload}
+          metadataAttachments={images}
         />
       );
     }
@@ -330,6 +344,7 @@ function AttachmentTile({
         failed={false}
         onCancel={access.cancelDownload}
         onRetry={access.retryDownload}
+        metadataAttachments={[attachment]}
       />
     );
   }
@@ -343,6 +358,7 @@ function AttachmentTile({
         failed={access.accessPhase === 'failed'}
         onCancel={access.cancelDownload}
         onRetry={access.retryDownload}
+        metadataAttachments={[attachment]}
       />
     );
   }

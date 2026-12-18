@@ -21,6 +21,23 @@ export function formatFileSizeBytes(bytes: number | null | undefined): string | 
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** Chat media download hint — KB/MB with one decimal when useful (e.g. 700 KB, 2.1 MB, 2 MB). */
+export function formatMediaAttachmentDownloadSize(bytes: number | null | undefined): string | null {
+  if (bytes == null || bytes < 1) return null;
+  if (bytes < 1024 * 1024) {
+    const kilobytes = bytes / 1024;
+    if (kilobytes >= 100 || Math.abs(kilobytes - Math.round(kilobytes)) < 0.05) {
+      return `${Math.round(kilobytes)} KB`;
+    }
+    return `${kilobytes.toFixed(1)} KB`;
+  }
+  const megabytes = bytes / (1024 * 1024);
+  if (Math.abs(megabytes - Math.round(megabytes)) < 0.05) {
+    return `${Math.round(megabytes)} MB`;
+  }
+  return `${megabytes.toFixed(1)} MB`;
+}
+
 /**
  * Bucketed metres from the server → vague travel-time wording (not a route estimate).
  */

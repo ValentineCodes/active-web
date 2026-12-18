@@ -218,12 +218,13 @@ function mergeMessageAttachments(
       existingById.get(attachment.id) ??
       (attachment.storagePath ? existingByStoragePath.get(attachment.storagePath) : undefined) ??
       existing[index];
+    const sessionPreview = resolveAttachmentLocalPreviewUri(attachment);
     const localPreviewUri =
       attachment.storagePath.length === 0
         ? (attachment.localPreviewUri ??
           prior?.localPreviewUri ??
-          resolveAttachmentLocalPreviewUri(attachment))
-        : resolveAttachmentLocalPreviewUri(attachment);
+          sessionPreview)
+        : (sessionPreview ?? prior?.localPreviewUri);
     return localPreviewUri ? { ...attachment, localPreviewUri } : attachment;
   });
 }

@@ -51,7 +51,10 @@ export function useConversationAttachmentAccess(attachment: RequestMessageAttach
       ? undefined
       : resolveAttachmentLocalPreviewUri(attachment)
     : resolveAttachmentLocalPreviewUri(attachment);
-  const cacheMeta = useMemo(() => attachmentCacheMeta(attachment), [attachment]);
+  const cacheMeta = useMemo(
+    () => attachmentCacheMeta(attachment),
+    [attachment.fileName, attachment.fileSize, attachment.mimeType],
+  );
 
   const [persistedUri, setPersistedUri] = useState<string | null>(null);
   const [cacheReady, setCacheReady] = useState(() => !hasStorage || Boolean(localPreviewUri));
@@ -123,6 +126,7 @@ export function useConversationAttachmentAccess(attachment: RequestMessageAttach
       setProgress,
       controller.signal,
       cacheMeta,
+      { skipCache: true },
     )
       .then((blobUrl) => {
         if (controller.signal.aborted) {
@@ -133,6 +137,7 @@ export function useConversationAttachmentAccess(attachment: RequestMessageAttach
           revokeBlobUrl(previous);
           return blobUrl;
         });
+        setProgress(null);
         setPhase('ready');
       })
       .catch((error) => {
@@ -141,6 +146,7 @@ export function useConversationAttachmentAccess(attachment: RequestMessageAttach
           setProgress(null);
           return;
         }
+        setProgress(null);
         setPhase('failed');
       });
   }, [attachment.storagePath, cacheMeta, hasStorage]);
@@ -382,6 +388,7 @@ export function useConversationAttachmentsBatchAccess(attachments: RequestMessag
           },
           controller.signal,
           attachmentCacheMeta(row),
+          { skipCache: true },
         );
         return { id: row.id, blobUrl };
       }),
@@ -396,6 +403,7 @@ export function useConversationAttachmentsBatchAccess(attachments: RequestMessag
           for (const row of rows) next[row.id] = row.blobUrl;
           return next;
         });
+        setProgress(null);
         setPhase('ready');
       })
       .catch((error) => {
@@ -404,6 +412,7 @@ export function useConversationAttachmentsBatchAccess(attachments: RequestMessag
           setProgress(null);
           return;
         }
+        setProgress(null);
         setPhase('failed');
       });
   }, [pending, urisById]);

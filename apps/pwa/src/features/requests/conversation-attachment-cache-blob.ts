@@ -5,13 +5,35 @@ export function attachmentCacheBlobMimeType(blob: Blob, mimeType: string): strin
   return declared || 'application/octet-stream';
 }
 
+/** Set declared MIME without copying whole video bytes (Safari `<video>` + IndexedDB blobs). */
+export function blobWithAttachmentMime(blob: Blob, mimeType: string): Blob {
+  const type = attachmentCacheBlobMimeType(blob, mimeType);
+  if (blob.type === type) return blob;
+  const declared = mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
+  if (declared.startsWith('video/')) {
+    return blob.slice(0, blob.size, type);
+  }
+  return new Blob([blob], { type });
+}
+
+export function attachmentVideoCacheBlobIsComplete(blobSize: number, declaredFileSize: number | null): boolean {
+  if (declaredFileSize == null || declaredFileSize <= 0) return true;
+  return blobSize >= declaredFileSize;
+}
+
 export async function displayableBlobFromCacheBytes(
   blob: Blob,
   mimeType: string,
 ): Promise<Blob | null> {
+  if (blob.size === 0) return null;
+  const declared = mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
+  if (declared.startsWith('video/')) {
+    return blobWithAttachmentMime(blob, mimeType);
+  }
+  const type = attachmentCacheBlobMimeType(blob, mimeType);
   const buffer = await blob.arrayBuffer();
   if (buffer.byteLength === 0) return null;
-  return new Blob([buffer], { type: attachmentCacheBlobMimeType(blob, mimeType) });
+  return new Blob([buffer], { type });
 }
 
 export function attachmentCacheBlobMeetsDeclaredSize(
@@ -31,6 +53,10 @@ export async function prepareAttachmentBlobForCache(
   const type = attachmentCacheBlobMimeType(blob, mimeType);
   if (blob.type && blob.type !== 'application/octet-stream' && blob.type === type) {
     return blob;
+  }
+  const declared = mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
+  if (declared.startsWith('video/')) {
+    return blobWithAttachmentMime(blob, mimeType);
   }
   const buffer = await blob.arrayBuffer();
   return new Blob([buffer], { type });
