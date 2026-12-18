@@ -2,7 +2,10 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 let serviceClient: SupabaseClient | null = null;
 
-/** Service-role client for wallet/deposit writes from Edge Functions only. */
+/**
+ * Service-role client for Edge Functions (HTTP API — not a raw Postgres connection).
+ * For future scripts that open SQL directly, use `SUPABASE_DB_URL` (pooler port 6543) from `.env.example`.
+ */
 export function getServiceSupabase(): SupabaseClient {
   if (serviceClient) return serviceClient;
 
