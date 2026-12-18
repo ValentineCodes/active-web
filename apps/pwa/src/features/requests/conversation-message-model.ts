@@ -1,3 +1,4 @@
+import { normalizeConversationAttachmentStoragePath } from '@/features/requests/conversation-attachment-storage-path';
 import type { Database, Json } from '@/lib/supabase/database.types';
 
 export type ConversationMessageType = Database['public']['Enums']['conversation_message_type'];
@@ -89,7 +90,7 @@ export function parseRequestMessageAttachments(
 
     attachments.push({
       id,
-      storagePath,
+      storagePath: normalizeConversationAttachmentStoragePath(storagePath),
       fileName: typeof record.file_name === 'string' ? record.file_name : null,
       mimeType,
       fileSize: typeof record.file_size === 'number' ? record.file_size : null,

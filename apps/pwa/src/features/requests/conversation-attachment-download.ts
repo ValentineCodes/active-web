@@ -1,3 +1,4 @@
+import { normalizeConversationAttachmentStoragePath } from '@/features/requests/conversation-attachment-storage-path';
 import { CONVERSATION_MEDIA_BUCKET } from '@/features/requests/conversation-media';
 import { SIGNED_URL_TTL_SECONDS } from '@/features/profile/storage';
 import {
@@ -10,9 +11,10 @@ import { supabase } from '@/lib/supabase/client';
 export type { ConversationAttachmentCacheMeta };
 
 export async function createConversationAttachmentSignedUrl(storagePath: string): Promise<string> {
+  const objectPath = normalizeConversationAttachmentStoragePath(storagePath);
   const { data, error } = await supabase.storage
     .from(CONVERSATION_MEDIA_BUCKET)
-    .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS);
+    .createSignedUrl(objectPath, SIGNED_URL_TTL_SECONDS);
 
   if (error) throw error;
   return data.signedUrl;
@@ -82,14 +84,18 @@ export async function downloadConversationAttachmentToBlobUrl(
   signal: AbortSignal,
   meta: ConversationAttachmentCacheMeta,
 ): Promise<string> {
-  const cached = await readConversationAttachmentCacheBlobUrl(storagePath);
-  if (cached) {
+  const cachedBlob = await readConversationAttachmentCacheBlob(storagePath);
+  if (cachedBlob) {
     onProgress(1);
-    return cached;
+    return blobToObjectUrl(cachedBlob);
   }
 
   const signedUrl = await createConversationAttachmentSignedUrl(storagePath);
   const blob = await downloadSignedUrlToBlob(signedUrl, onProgress, signal);
   await writeConversationAttachmentCache(storagePath, blob, meta);
+  const displayBlob = await readConversationAttachmentCacheBlob(storagePath);
+  if (displayBlob) {
+    return blobToObjectUrl(displayBlob);
+  }
   return blobToObjectUrl(blob);
 }

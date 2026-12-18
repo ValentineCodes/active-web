@@ -27,7 +27,6 @@ function attachmentNeedsManualDownload(
 ): boolean {
   if (autoDownload) return false;
   if (attachment.storagePath.length === 0) return false;
-  if (resolveAttachmentLocalPreviewUri(attachment)) return false;
   return true;
 }
 
@@ -46,8 +45,12 @@ function revokeBlobUrl(url: string | null | undefined) {
 export function useConversationAttachmentAccess(attachment: RequestMessageAttachment) {
   const [autoDownload] = useChatAttachmentAutoDownloadPreference();
   const hasStorage = attachment.storagePath.length > 0;
-  const localPreviewUri = resolveAttachmentLocalPreviewUri(attachment);
   const manualRequired = attachmentNeedsManualDownload(attachment, autoDownload);
+  const localPreviewUri = manualRequired
+    ? hasStorage
+      ? undefined
+      : resolveAttachmentLocalPreviewUri(attachment)
+    : resolveAttachmentLocalPreviewUri(attachment);
   const cacheMeta = useMemo(() => attachmentCacheMeta(attachment), [attachment]);
 
   const [persistedUri, setPersistedUri] = useState<string | null>(null);
@@ -55,6 +58,8 @@ export function useConversationAttachmentAccess(attachment: RequestMessageAttach
   const [phase, setPhase] = useState<'idle' | 'downloading' | 'ready' | 'failed'>('idle');
   const [progress, setProgress] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const persistedUriRef = useRef<string | null>(null);
+  persistedUriRef.current = persistedUri;
 
   useEffect(() => {
     if (!hasStorage || localPreviewUri) {
@@ -91,9 +96,9 @@ export function useConversationAttachmentAccess(attachment: RequestMessageAttach
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
-      revokeBlobUrl(persistedUri);
+      revokeBlobUrl(persistedUriRef.current);
     };
-  }, [persistedUri]);
+  }, []);
 
   useEffect(() => {
     if (!manualRequired) {
@@ -319,12 +324,15 @@ export function useConversationAttachmentsBatchAccess(attachments: RequestMessag
     };
   }, [manualRequired, pending]);
 
+  const urisByIdRef = useRef(urisById);
+  urisByIdRef.current = urisById;
+
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
-      for (const uri of Object.values(urisById)) revokeBlobUrl(uri);
+      for (const uri of Object.values(urisByIdRef.current)) revokeBlobUrl(uri);
     };
-  }, [urisById]);
+  }, []);
 
   useEffect(() => {
     if (!manualRequired) {

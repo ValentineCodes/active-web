@@ -1,3 +1,10 @@
+import {
+  attachmentCacheBlobMeetsDeclaredSize,
+  displayableBlobFromCacheBytes,
+  prepareAttachmentBlobForCache,
+} from '@/features/requests/conversation-attachment-cache-blob';
+import { normalizeConversationAttachmentStoragePath } from '@/features/requests/conversation-attachment-storage-path';
+
 const DB_NAME = 'active-conversation-attachment-cache';
 const DB_VERSION = 1;
 const STORE_NAME = 'blobs';
@@ -56,8 +63,9 @@ function runTransaction<T>(
 }
 
 async function readRecord(storagePath: string): Promise<ConversationAttachmentCacheRecord | null> {
+  const key = normalizeConversationAttachmentStoragePath(storagePath);
   const row = await runTransaction<ConversationAttachmentCacheRecord | undefined>('readonly', (store) =>
-    store.get(storagePath),
+    store.get(key),
   );
   return row ?? null;
 }
@@ -75,7 +83,8 @@ async function listRecordsByLastAccessedAsc(): Promise<ConversationAttachmentCac
 }
 
 async function deleteRecord(storagePath: string): Promise<void> {
-  await runTransaction('readwrite', (store) => store.delete(storagePath));
+  const key = normalizeConversationAttachmentStoragePath(storagePath);
+  await runTransaction('readwrite', (store) => store.delete(key));
 }
 
 async function sumCacheBytes(): Promise<number> {
@@ -105,11 +114,14 @@ export async function readConversationAttachmentCacheBlob(
 ): Promise<Blob | null> {
   const record = await readRecord(storagePath);
   if (!record) return null;
-  const now = Date.now();
-  await runTransaction('readwrite', (store) =>
-    store.put({ ...record, lastAccessedMs: now }),
-  );
-  return record.blob;
+
+  const blob = await displayableBlobFromCacheBytes(record.blob, record.mimeType);
+  if (!blob || !attachmentCacheBlobMeetsDeclaredSize(blob.size, record.fileSize)) {
+    await deleteRecord(storagePath);
+    return null;
+  }
+
+  return blob;
 }
 
 export async function writeConversationAttachmentCache(
@@ -117,12 +129,17 @@ export async function writeConversationAttachmentCache(
   blob: Blob,
   meta: ConversationAttachmentCacheMeta,
 ): Promise<void> {
-  const byteSize = blob.size;
-  await evictOldestUntilUnderLimit(storagePath, byteSize);
+  const key = normalizeConversationAttachmentStoragePath(storagePath);
+  const cachedBlob = await prepareAttachmentBlobForCache(blob, meta.mimeType);
+  if (!attachmentCacheBlobMeetsDeclaredSize(cachedBlob.size, meta.fileSize)) {
+    return;
+  }
+  const byteSize = cachedBlob.size;
+  await evictOldestUntilUnderLimit(key, byteSize);
   const now = Date.now();
   const record: ConversationAttachmentCacheRecord = {
-    storagePath,
-    blob,
+    storagePath: key,
+    blob: cachedBlob,
     byteSize,
     fileName: meta.fileName,
     mimeType: meta.mimeType,

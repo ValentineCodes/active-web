@@ -17,6 +17,7 @@ import type {
   RequestMessage,
   RequestMessageAttachment,
 } from '@/features/requests/conversation-message-model';
+import { resolveAttachmentLocalPreviewUri } from '@/features/requests/conversation-outgoing-attachment-local-preview';
 import type { ConversationAttachmentUploadState } from '@/features/requests/conversation-attachment-upload-state';
 import { useConversationAttachmentUrl } from '@/features/requests/conversation-attachment-url';
 import {
@@ -66,6 +67,21 @@ function galleryUploadState(
     }
   }
   return undefined;
+}
+
+/** Server paths mean upload finished; ignore stale failed/cancelled composer overlay state. */
+function shouldShowAttachmentUploadOverlay(
+  attachment: RequestMessageAttachment,
+  upload?: ConversationAttachmentUploadState,
+): boolean {
+  if (!upload || upload.phase === 'idle' || upload.phase === 'uploaded') return false;
+  if (
+    attachment.storagePath.length > 0 &&
+    (upload.phase === 'failed' || upload.phase === 'cancelled')
+  ) {
+    return false;
+  }
+  return true;
 }
 
 function AttachmentLoadingTile() {
@@ -157,7 +173,7 @@ function ImageGalleryStack({
   const lead = images[0];
   const batch = useConversationAttachmentsBatchAccess(images);
   const hasStorage = Boolean(lead && lead.storagePath.length > 0);
-  const localPreviewUri = lead?.localPreviewUri;
+  const localPreviewUri = lead ? resolveAttachmentLocalPreviewUri(lead) : undefined;
   const signedUrl = useConversationAttachmentUrl(
     !batch.manualRequired && hasStorage && lead ? lead.storagePath : null,
   );
@@ -178,7 +194,7 @@ function ImageGalleryStack({
   if (!lead) return null;
 
   const countLabel = String(images.length);
-  const showUploadOverlay = Boolean(upload && upload.phase !== 'idle' && upload.phase !== 'uploaded');
+  const showUploadOverlay = shouldShowAttachmentUploadOverlay(lead, upload);
   const downloadLabel = `Download ${countLabel} photos`;
 
   if (batch.manualRequired) {
@@ -280,7 +296,7 @@ function AttachmentTile({
   const access = useConversationAttachmentAccess(attachment);
   const label = attachmentAccessibilityLabel(attachment);
   const [viewerOpen, setViewerOpen] = useState(false);
-  const showUploadOverlay = Boolean(upload && upload.phase !== 'idle' && upload.phase !== 'uploaded');
+  const showUploadOverlay = shouldShowAttachmentUploadOverlay(attachment, upload);
   const downloadLabel = `Download ${label}`;
 
   const uploadOverlay = showUploadOverlay ? (
