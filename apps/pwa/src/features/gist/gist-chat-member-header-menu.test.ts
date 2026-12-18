@@ -6,13 +6,15 @@ import {
 } from '@/features/gist/gist-chat-member-header-menu';
 
 describe('gistChatMemberHeaderMenuActions', () => {
-  it('offers delete that requests confirmation via callback', () => {
+  it('includes go to gists then delete', () => {
+    const onGoToGists = vi.fn();
     const onRequestDelete = vi.fn();
-    const actions = gistChatMemberHeaderMenuActions({ onRequestDelete });
-    expect(actions).toHaveLength(1);
-    expect(actions[0]?.label).toBe(GIST_CHAT_MEMBER_DELETE_LABEL);
-    expect(actions[0]?.destructive).toBe(true);
+    const actions = gistChatMemberHeaderMenuActions({ onGoToGists, onRequestDelete });
+    expect(actions.map((a) => a.label)).toEqual(['Go to Gists', GIST_CHAT_MEMBER_DELETE_LABEL]);
+    expect(actions[1]?.destructive).toBe(true);
     actions[0]?.onPress();
+    expect(onGoToGists).toHaveBeenCalledOnce();
+    actions[1]?.onPress();
     expect(onRequestDelete).toHaveBeenCalledOnce();
   });
 });

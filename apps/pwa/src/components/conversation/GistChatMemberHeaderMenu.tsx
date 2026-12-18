@@ -6,13 +6,15 @@ import { PostOverflowMenuButton } from '@/components/social/PostOverflowMenuButt
 import { gistChatMemberHeaderMenuActions } from '@/features/gist/gist-chat-member-header-menu';
 
 export function GistChatMemberHeaderMenu({
+  onGoToGists,
   onRequestDelete,
 }: {
+  onGoToGists: () => void;
   onRequestDelete: () => void;
 }) {
   const menuActions = useMemo(
-    () => gistChatMemberHeaderMenuActions({ onRequestDelete }),
-    [onRequestDelete],
+    () => gistChatMemberHeaderMenuActions({ onGoToGists, onRequestDelete }),
+    [onGoToGists, onRequestDelete],
   );
 
   return (

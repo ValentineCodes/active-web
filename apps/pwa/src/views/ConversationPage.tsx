@@ -1133,12 +1133,16 @@ export function ConversationPage() {
           ) : isGistGroupChat && gistId ? (
             viewerIsGistOwner ? (
               <GistChatOwnerHeaderMenu
+                onGoToGists={() => router.push(`/gist/${gistId}`)}
                 chatAccessMode={conversation.data.chatAccessMode}
                 onRequestCloseChat={() => setGistChatCloseConfirmOpen(true)}
                 onReopenChat={() => void reopenGistChatForOwner()}
               />
             ) : (
-              <GistChatMemberHeaderMenu onRequestDelete={() => setGistChatLeaveConfirmOpen(true)} />
+              <GistChatMemberHeaderMenu
+                onGoToGists={() => router.push(`/gist/${gistId}`)}
+                onRequestDelete={() => setGistChatLeaveConfirmOpen(true)}
+              />
             )
           ) : undefined
         }

@@ -9,10 +9,12 @@ import {
 } from '@/features/gist/gist-chat-owner-header-menu';
 
 export function GistChatOwnerHeaderMenu({
+  onGoToGists,
   chatAccessMode,
   onRequestCloseChat,
   onReopenChat,
 }: {
+  onGoToGists: () => void;
   chatAccessMode: GistChatAccessMode | null | undefined;
   onRequestCloseChat: () => void;
   onReopenChat: () => void;
@@ -20,11 +22,12 @@ export function GistChatOwnerHeaderMenu({
   const menuActions = useMemo(
     () =>
       gistChatOwnerHeaderMenuActions({
+        onGoToGists,
         chatAccessMode,
         onRequestCloseChat,
         onReopenChat,
       }),
-    [chatAccessMode, onRequestCloseChat, onReopenChat],
+    [chatAccessMode, onGoToGists, onRequestCloseChat, onReopenChat],
   );
 
   return (
