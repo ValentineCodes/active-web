@@ -13,7 +13,6 @@ export function ProjectReviewBeforePostCard({
   minTargetMajor,
   minContributionMajor,
   deadlineLabel,
-  visibilityLabel,
   locationLabel,
   tagSlugs,
   previewUri,
@@ -31,7 +30,6 @@ export function ProjectReviewBeforePostCard({
   minTargetMajor: number;
   minContributionMajor: number;
   deadlineLabel: string;
-  visibilityLabel: string;
   locationLabel: string;
   tagSlugs: string[];
   previewUri?: string | null;
@@ -78,8 +76,6 @@ export function ProjectReviewBeforePostCard({
         <span className="text-sm text-muted">Min. contribution {minContributionLabel}</span>
         <span className="text-sm text-muted">·</span>
         <span className="text-sm text-muted">{deadlineLabel}</span>
-        <span className="text-sm text-muted">·</span>
-        <span className="text-sm text-muted">{visibilityLabel}</span>
         <span className="text-sm text-muted">·</span>
         <span className="text-sm text-muted">{locationLabel}</span>
       </div>

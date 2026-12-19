@@ -95,10 +95,11 @@ select lives_ok(
   'cancel_project succeeds'
 );
 
-select is(
-  (select status from public.get_project(:'project_id'::uuid)),
-  'cancelled'::public.project_status,
-  'status cancelled'
+select throws_ok(
+  format($$select public.get_project(%L::uuid)$$, :'project_id'),
+  'P0002',
+  null,
+  'cancelled project row is deleted'
 );
 
 select public.create_project(

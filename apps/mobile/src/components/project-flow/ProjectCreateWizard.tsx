@@ -79,11 +79,7 @@ import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { showAppToast } from '@/lib/toast';
 import { useColors } from '@/theme';
-import type { Database } from '@/lib/supabase/database.types';
-
-type FundingVisibility = Database['public']['Enums']['project_funding_visibility'];
-
-const STEP_COUNT = 7;
+const STEP_COUNT = 6;
 
 function createTextAreaTypography(textSize: 'base' | 'lg' | 'xl') {
   if (textSize === 'xl') return { fontSize: 20, lineHeight: 28, fontWeight: '600' as const };
@@ -343,7 +339,6 @@ export function ProjectCreateWizard({
   const [minContribution, setMinContribution] = useState('');
   const [fundingMode, setFundingMode] = useState<RequestExpiryMode>('today');
   const [fundingDeadlineAt, setFundingDeadlineAt] = useState(defaultFutureExpiryDate());
-  const [visibility, setVisibility] = useState<FundingVisibility>('public');
   const [tags, setTags] = useState<RequestTag[]>([]);
   const [attachmentUri, setAttachmentUri] = useState<string | null>(null);
   const [attachmentMimeType, setAttachmentMimeType] = useState<string | null>(null);
@@ -386,7 +381,6 @@ export function ProjectCreateWizard({
     fundingMode === 'today' || fundingDeadlineAt.getTime() > Date.now(),
     true,
     true,
-    true,
   ];
 
   const isLastStep = step === STEP_COUNT - 1;
@@ -403,7 +397,6 @@ export function ProjectCreateWizard({
     setBudget(String(row.budget_total_kobo / 100));
     setMinTarget(String(row.min_funding_target_kobo / 100));
     setMinContribution(String(row.min_contribution_kobo / 100));
-    setVisibility(row.funding_visibility);
     if (row.funding_deadline_at) {
       const deadline = new Date(row.funding_deadline_at);
       setFundingMode('future');
@@ -582,7 +575,6 @@ export function ProjectCreateWizard({
         minContributionMajor: parsedMinContribution,
         fundingDeadlineDate: new Date(`${localDateIso(fundingDate)}T12:00:00`),
         fundingDeadlineTime: fundingMode === 'future' ? fundingDeadlineAt : null,
-        fundingVisibility: visibility,
         tags,
         attachmentPath,
         videoPath: uploadedVideo?.videoPath ?? (isEdit && !videoAsset ? undefined : null),
@@ -731,7 +723,6 @@ export function ProjectCreateWizard({
     attachmentUploading ||
     videoUploading ||
     locationModalLoading;
-  const visibilityLabel = visibility === 'invite_only' ? 'Private' : 'Public';
   const deadlineLabel = expirySummaryLabel(
     fundingMode === 'today' ? 'future' : fundingMode,
     effectiveFundingDeadline,
@@ -944,37 +935,13 @@ export function ProjectCreateWizard({
 
           {step === 4 ? (
             <View className="gap-3">
-              <Text className="text-3xl font-bold leading-9 text-ink">Who can see funding?</Text>
-              <Text className="text-base text-muted">Control who can view contribution progress.</Text>
-              <View className="flex-row gap-3">
-                <WhenPill
-                  label="Public"
-                  selected={visibility === 'public'}
-                  onPress={() => setVisibility('public')}
-                />
-                <WhenPill
-                  label="Private"
-                  selected={visibility === 'invite_only'}
-                  onPress={() => setVisibility('invite_only')}
-                />
-              </View>
-              {visibility === 'invite_only' ? (
-                <Text className="text-base text-muted">
-                  Won&apos;t appear in the home feed. Only people you invite can contribute.
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-
-          {step === 5 ? (
-            <View className="gap-3">
               <Text className="text-3xl font-bold leading-9 text-ink">Tags</Text>
               <Text className="text-base text-muted">Help people discover your project.</Text>
               <ProjectTagPicker selected={tags} onChange={setTags} />
             </View>
           ) : null}
 
-          {step === 6 ? (
+          {step === 5 ? (
             <View className="gap-5">
               <View className="gap-3">
                 <Text className="text-3xl font-bold leading-9 text-ink">Add a photo?</Text>
@@ -1024,7 +991,6 @@ export function ProjectCreateWizard({
                   minTargetMajor={parsedMinTarget}
                   minContributionMajor={parsedMinContribution}
                   deadlineLabel={deadlineLabel}
-                  visibilityLabel={visibilityLabel}
                   locationLabel={reviewLocation}
                   tagSlugs={tags.map((t) => t.slug)}
                   previewUri={attachmentUri ?? savedAttachmentUrl.data ?? null}

@@ -12,7 +12,8 @@ import {
   REQUEST_EXPIRY_TIMEZONE,
 } from '@/features/requests/request-expiry';
 
-type FundingVisibility = Database['public']['Enums']['project_funding_visibility'];
+const PROJECT_FUNDING_VISIBILITY_PUBLIC: Database['public']['Enums']['project_funding_visibility'] =
+  'public';
 
 export function useMyEntitlements() {
   return useQuery({
@@ -51,7 +52,6 @@ export function useCreateProject() {
       minContributionMajor: number;
       fundingDeadlineDate: Date;
       fundingDeadlineTime?: Date | null;
-      fundingVisibility: FundingVisibility;
       tags: RequestTag[];
       attachmentPath?: string | null;
       videoPath?: string | null;
@@ -87,7 +87,7 @@ export function useCreateProject() {
         p_funding_deadline_local_time: input.fundingDeadlineTime
           ? localTimeIso(input.fundingDeadlineTime)
           : undefined,
-        p_funding_visibility: input.fundingVisibility,
+        p_funding_visibility: PROJECT_FUNDING_VISIBILITY_PUBLIC,
         p_tag_ids: tagIds,
         p_attachment_path: input.attachmentPath || undefined,
         p_video_path: input.videoPath || undefined,
@@ -131,7 +131,6 @@ export function useUpdateProject(projectId: string) {
       minContributionMajor: number;
       fundingDeadlineDate: Date;
       fundingDeadlineTime?: Date | null;
-      fundingVisibility: FundingVisibility;
       tags: RequestTag[];
       attachmentPath?: string | null;
       videoPath?: string | null;
@@ -168,7 +167,7 @@ export function useUpdateProject(projectId: string) {
         p_funding_deadline_local_time: input.fundingDeadlineTime
           ? localTimeIso(input.fundingDeadlineTime)
           : undefined,
-        p_funding_visibility: input.fundingVisibility,
+        p_funding_visibility: PROJECT_FUNDING_VISIBILITY_PUBLIC,
         p_tag_ids: tagIds,
         ...(input.attachmentPath !== undefined
           ? { p_attachment_path: input.attachmentPath ?? '' }
@@ -207,7 +206,9 @@ export function useCancelProject() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.project(projectId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.myCreatedProjects });
       void queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenProjectsAll });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.browseHomeFeed });
       void queryClient.invalidateQueries({ queryKey: queryKeys.projectResponses(projectId) });
+      queryClient.removeQueries({ queryKey: queryKeys.project(projectId) });
     },
   });
 }

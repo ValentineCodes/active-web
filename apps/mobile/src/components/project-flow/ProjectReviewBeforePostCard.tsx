@@ -13,7 +13,6 @@ type ProjectReviewBeforePostCardProps = {
   minTargetMajor: number;
   minContributionMajor: number;
   deadlineLabel: string;
-  visibilityLabel: string;
   locationLabel: string;
   tagSlugs: string[];
   previewUri?: string | null;
@@ -45,7 +44,6 @@ export function ProjectReviewBeforePostCard({
   minTargetMajor,
   minContributionMajor,
   deadlineLabel,
-  visibilityLabel,
   locationLabel,
   tagSlugs,
   previewUri,
@@ -87,8 +85,6 @@ export function ProjectReviewBeforePostCard({
         <Text className="text-sm text-muted">Min. contribution {minContributionLabel}</Text>
         <Text className="text-sm text-muted">·</Text>
         <Text className="text-sm text-muted">{deadlineLabel}</Text>
-        <Text className="text-sm text-muted">·</Text>
-        <Text className="text-sm text-muted">{visibilityLabel}</Text>
         <Text className="text-sm text-muted">·</Text>
         <Text className="text-sm text-muted">{locationLabel}</Text>
       </View>

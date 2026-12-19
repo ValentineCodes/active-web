@@ -235,7 +235,7 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   const confirmCancelProject = () => {
     Alert.alert(
       'Cancel project?',
-      'It will be removed from open funding and no longer accept responses or contributions.',
+      'This deletes the project and removes it from your profile and the home feed.',
       [
         { text: 'Keep', style: 'cancel' },
         {
@@ -244,7 +244,7 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
           onPress: () =>
             cancelProject.mutate(projectId, {
               onSuccess: () => {
-                showAppToast('Project cancelled');
+                showAppToast('Project deleted');
                 router.back();
               },
             }),

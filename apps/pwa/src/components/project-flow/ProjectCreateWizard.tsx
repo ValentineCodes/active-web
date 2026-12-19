@@ -85,10 +85,7 @@ import { useUserId } from '@/features/auth/use-user-id';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { toast } from 'sonner';
-import type { Database } from '@/lib/supabase/database.types';
-type FundingVisibility = Database['public']['Enums']['project_funding_visibility'];
-
-const STEP_COUNT = 7;
+const STEP_COUNT = 6;
 
 function titleValidationMessage(title: string): string | null {
   const trimmed = title.trim();
@@ -171,7 +168,6 @@ export function ProjectCreateWizard({
   const [minContribution, setMinContribution] = useState('');
   const [fundingMode, setFundingMode] = useState<RequestExpiryMode>('today');
   const [fundingDeadlineAt, setFundingDeadlineAt] = useState(defaultFutureExpiryDate());
-  const [visibility, setVisibility] = useState<FundingVisibility>('public');
   const [tags, setTags] = useState<RequestTag[]>([]);
   const [attachmentUri, setAttachmentUri] = useState<string | null>(null);
   const [attachmentMimeType, setAttachmentMimeType] = useState<string | null>(null);
@@ -229,7 +225,6 @@ export function ProjectCreateWizard({
     setBudget(String(row.budget_total_kobo / 100));
     setMinTarget(String(row.min_funding_target_kobo / 100));
     setMinContribution(String(row.min_contribution_kobo / 100));
-    setVisibility(row.funding_visibility);
     if (row.funding_deadline_at) {
       const deadline = new Date(row.funding_deadline_at);
       setFundingMode('future');
@@ -255,7 +250,6 @@ export function ProjectCreateWizard({
     setBudget(String(reuseSeed.budgetTotalMajor));
     setMinTarget(String(reuseSeed.minFundingTargetMajor));
     setMinContribution(String(reuseSeed.minContributionMajor));
-    setVisibility(reuseSeed.fundingVisibility);
     setPosition({ latitude: reuseSeed.latitude, longitude: reuseSeed.longitude });
     setAreaLabel(reuseSeed.locationLabel);
     setFundingMode('today');
@@ -276,7 +270,6 @@ export function ProjectCreateWizard({
     description.length <= DESCRIPTION_LIMITS.max,
     fundingValidationMessage(budget, minTarget, minContribution) === null,
     fundingMode === 'today' || fundingDeadlineAt.getTime() > Date.now(),
-    true,
     true,
     true,
   ];
@@ -487,7 +480,6 @@ export function ProjectCreateWizard({
         minContributionMajor: parsedMinContribution,
         fundingDeadlineDate: new Date(`${localDateIso(fundingDate)}T12:00:00`),
         fundingDeadlineTime: fundingMode === 'future' ? fundingDeadlineAt : null,
-        fundingVisibility: visibility,
         tags,
         attachmentPath,
         ...(uploadedVideo
@@ -628,7 +620,6 @@ export function ProjectCreateWizard({
     })();
   };
 
-  const visibilityLabel = visibility === 'invite_only' ? 'Private' : 'Public';
   const deadlineLabel = expirySummaryLabel(
     fundingMode === 'today' ? 'future' : fundingMode,
     effectiveFundingDeadline,
@@ -817,37 +808,13 @@ export function ProjectCreateWizard({
 
           {step === 4 ? (
             <div className="flex flex-col gap-3">
-              <h2 className="text-3xl font-bold leading-9 text-ink">Who can see funding?</h2>
-              <p className="text-base text-muted">Control who can view contribution progress.</p>
-              <div className="flex flex-row gap-3">
-                <WizardWhenPill
-                  label="Public"
-                  selected={visibility === 'public'}
-                  onClick={() => setVisibility('public')}
-                />
-                <WizardWhenPill
-                  label="Private"
-                  selected={visibility === 'invite_only'}
-                  onClick={() => setVisibility('invite_only')}
-                />
-              </div>
-              {visibility === 'invite_only' ? (
-                <p className="text-base text-muted">
-                  Won&apos;t appear in the home feed. Only people you invite can contribute.
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {step === 5 ? (
-            <div className="flex flex-col gap-3">
               <h2 className="text-3xl font-bold leading-9 text-ink">Tags</h2>
               <p className="text-base text-muted">Help people discover your project.</p>
               <ProjectTagPicker selected={tags} onChange={setTags} />
             </div>
           ) : null}
 
-          {step === 6 ? (
+          {step === 5 ? (
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-3">
                 <h2 className="text-3xl font-bold leading-9 text-ink">Add a photo or video?</h2>
@@ -872,7 +839,6 @@ export function ProjectCreateWizard({
                   minTargetMajor={parsedMinTarget}
                   minContributionMajor={parsedMinContribution}
                   deadlineLabel={deadlineLabel}
-                  visibilityLabel={visibilityLabel}
                   locationLabel={reviewLocation}
                   tagSlugs={tags.map((t) => t.slug)}
                   previewUri={

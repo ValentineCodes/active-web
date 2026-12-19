@@ -317,12 +317,12 @@ export function ProjectDetailPage() {
 
   const confirmCancelProject = () => {
     const confirmed = window.confirm(
-      'Cancel project?\n\nIt will be removed from open funding and no longer accept responses or contributions.',
+      'Cancel project?\n\nThis deletes the project and removes it from your profile and the home feed.',
     );
     if (!confirmed) return;
     cancelProject.mutate(id, {
       onSuccess: () => {
-        toast.success('Project cancelled');
+        toast.success('Project deleted');
         router.back();
       },
     });

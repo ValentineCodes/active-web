@@ -14,13 +14,16 @@ import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { PersonProfileBottomSheet } from '@/components/PersonProfileBottomSheet';
+import { HomeFeedGistPage } from '@/components/home/HomeFeedGistPage';
 import { HomeFeedProjectPage } from '@/components/home/HomeFeedProjectPage';
 import {
   HomeFeedRequestPage,
   HomeFeedRequestPageSkeleton,
   proximityLabelForRequest,
 } from '@/components/home/HomeFeedRequestPage';
+import { proximityLabelForGist, type PublicGist } from '@/features/gist/gist-public';
 import type { HomeBrowseFeedRow } from '@/features/requests/use-home-browse-feed';
+import { useUserId } from '@/features/auth/session';
 import { ListFooterLoading } from '@/components/ui/ListStates';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
 import type { PublicProject } from '@/features/projects/project-browse-api';
@@ -49,6 +52,7 @@ type HomeFeedProps = {
 
 export function HomeFeed({ searchQuery, filter = DEFAULT_HOME_FEED_FILTER }: HomeFeedProps) {
   const queryClient = useQueryClient();
+  const viewerUserId = useUserId();
   const feed = useHomeBrowseFeed(searchQuery, { filter });
   const tabBarInset = useHomeFeedContentInset();
   const [pageHeight, setPageHeight] = useState(0);
@@ -69,6 +73,7 @@ export function HomeFeed({ searchQuery, filter = DEFAULT_HOME_FEED_FILTER }: Hom
 
   const visibleRows = feed.rows.filter((item) => {
     if (item.kind === 'request') return !hiddenAuthorIds.has(item.request.requester_id);
+    if (item.kind === 'gist') return !hiddenAuthorIds.has(item.gist.author_id);
     return !hiddenAuthorIds.has(item.project.creator_id);
   });
 
@@ -108,10 +113,39 @@ export function HomeFeed({ searchQuery, filter = DEFAULT_HOME_FEED_FILTER }: Hom
     queueMicrotask(() => profileSheetRef.current?.present());
   }, []);
 
+  const openGistAuthorProfile = useCallback((gist: PublicGist) => {
+    setFeedProfile({
+      userId: gist.author_id,
+      displayName: gist.author_display_name,
+      avatarPath: gist.author_avatar_path,
+      bio: null,
+      ratingAverage: null,
+      ratingCount: null,
+      completionPercent: null,
+      identityVerified: false,
+    });
+    queueMicrotask(() => profileSheetRef.current?.present());
+  }, []);
+
   const renderItem = useCallback(
     ({ item, index }: { item: HomeBrowseFeedRow; index: number }) => {
       if (pageHeight < 1) return null;
       const isActive = index === activeIndex;
+
+      if (item.kind === 'gist') {
+        const gist = item.gist;
+        const isOwnGist = viewerUserId != null && gist.author_id === viewerUserId;
+        return (
+          <HomeFeedGistPage
+            gist={gist}
+            pageHeight={pageHeight}
+            tabBarInset={tabBarInset}
+            proximityLabel={proximityLabelForGist(gist, isOwnGist)}
+            isOwnGist={isOwnGist}
+            onAuthorPress={() => openGistAuthorProfile(gist)}
+          />
+        );
+      }
 
       if (item.kind === 'project') {
         return (
@@ -158,9 +192,11 @@ export function HomeFeed({ searchQuery, filter = DEFAULT_HOME_FEED_FILTER }: Hom
       onBlockedAuthor,
       openRequest,
       openCreatorProfile,
+      openGistAuthorProfile,
       openRequesterProfile,
       pageHeight,
       tabBarInset,
+      viewerUserId,
     ],
   );
 
@@ -169,7 +205,9 @@ export function HomeFeed({ searchQuery, filter = DEFAULT_HOME_FEED_FILTER }: Hom
   }, [feed]);
 
   const feedRowKey = useCallback((item: HomeBrowseFeedRow) => {
-    return item.kind === 'request' ? item.request.request_id : item.project.project_id;
+    if (item.kind === 'request') return item.request.request_id;
+    if (item.kind === 'gist') return item.gist.gist_id;
+    return item.project.project_id;
   }, []);
 
   const getItemLayout = useCallback(

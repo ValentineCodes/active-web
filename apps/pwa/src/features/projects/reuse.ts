@@ -68,7 +68,7 @@ export function reuseProjectSeedFromRow(row: ReuseSourceRow): ReuseProjectSeed |
     budgetTotalMajor: row.budget_total_kobo / 100,
     minFundingTargetMajor: row.min_funding_target_kobo / 100,
     minContributionMajor: row.min_contribution_kobo / 100,
-    fundingVisibility: row.funding_visibility,
+    fundingVisibility: 'public',
     latitude: row.latitude,
     longitude: row.longitude,
     locationLabel: row.location_label,
