@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 
 import { PostOverflowMenuButton } from '@/components/social/PostOverflowMenuButton';
+import { gistChatGoToGistsMenuAction } from '@/features/gist/gist-chat-header-menu';
 import { gistChatMemberHeaderMenuActions } from '@/features/gist/gist-chat-member-header-menu';
 
 export function GistChatMemberHeaderMenu({
@@ -10,10 +11,13 @@ export function GistChatMemberHeaderMenu({
   onRequestDelete,
 }: {
   onGoToGists: () => void;
-  onRequestDelete: () => void;
+  onRequestDelete?: () => void;
 }) {
   const menuActions = useMemo(
-    () => gistChatMemberHeaderMenuActions({ onGoToGists, onRequestDelete }),
+    () =>
+      onRequestDelete
+        ? gistChatMemberHeaderMenuActions({ onGoToGists, onRequestDelete })
+        : [gistChatGoToGistsMenuAction(onGoToGists)],
     [onGoToGists, onRequestDelete],
   );
 

@@ -209,22 +209,17 @@ function GistDetailLoaded({
   };
   const openChat = useCallback(() => {
     const returnTo = gistDetailHref(gist.gist_id, browsePosition);
-    if (!viewerUserId) {
-      contextualAuth?.requestAuth({ type: 'navigate', path: returnTo });
-      return;
-    }
-
     if (!gist.chat_conversation_id) {
       toast.error('Chat is unavailable.');
       return;
     }
-    if (gist.viewer_chat_membership === 'removed') {
+    if (viewerUserId && gist.viewer_chat_membership === 'removed') {
       toast.message('You cannot rejoin this chat without the owner’s approval.');
       return;
     }
 
     router.push(messageThreadHref(gist.chat_conversation_id, returnTo));
-  }, [browsePosition, contextualAuth, gist.chat_conversation_id, gist.gist_id, gist.viewer_chat_membership, router, viewerUserId]);
+  }, [browsePosition, gist.chat_conversation_id, gist.gist_id, gist.viewer_chat_membership, router, viewerUserId]);
 
   const postOverflow = usePostOverflowActions(overflowInput);
   const headerMenuActions = withGistOwnerDeleteMenuAction(postOverflow.menuActions, {

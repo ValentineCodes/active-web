@@ -12,7 +12,7 @@ import {
 } from '@tanstack/react-query';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-import { useUserId } from '@/features/auth/use-user-id';
+import { useOptionalUserId } from '@/features/auth/use-user-id';
 import {
   parseRequestMessageAttachments,
   type RequestMessage,
@@ -414,12 +414,14 @@ function maybeToastIncomingMessage(
   messageId: string,
   senderId: string,
   options: {
-    viewerId: string;
+    viewerId: string | undefined;
     getSyncReadWhileViewing: () => boolean;
     getIncomingToastLabel: () => string | null;
   },
 ) {
-  if (senderId === options.viewerId || !options.getSyncReadWhileViewing()) return;
+  if (!options.viewerId || senderId === options.viewerId || !options.getSyncReadWhileViewing()) {
+    return;
+  }
 
   const cached = readCachedMessage(queryClient, conversationId, messageId);
   if (!cached) return;
@@ -1208,7 +1210,7 @@ export function useSendRequestMessage(
   profilePhotoRequired = true,
 ) {
   const queryClient = useQueryClient();
-  const userId = useUserId();
+  const userId = useOptionalUserId();
 
   return useMutation({
     mutationFn: async ({
@@ -1226,6 +1228,9 @@ export function useSendRequestMessage(
       }
       if (!conversationId) {
         throw new Error('Conversation is not ready yet. Try again.');
+      }
+      if (!userId) {
+        throw new Error('Sign in to send messages.');
       }
 
       const queueItemId = await enqueueSendTextConversationMutation({
@@ -1249,6 +1254,7 @@ export function useSendRequestMessage(
       return { messageId, body: trimmed };
     },
     onMutate: async ({ body, pendingId, replyToMessageId }) => {
+      if (!userId) return { pendingId, replyToMessageId };
       const trimmed = body.trim();
       const replyParent = replyToMessageId
         ? readCachedMessage(queryClient, conversationId, replyToMessageId)
@@ -1292,7 +1298,9 @@ export function useSendRequestMessage(
         return;
       }
 
-      void deleteOutboundTextMessage(queryClient, userId, conversationId, pendingId);
+      if (userId) {
+        void deleteOutboundTextMessage(queryClient, userId, conversationId, pendingId);
+      }
       if (!profilePhotoRequired && isChatSendBlockedByProfilePhoto(error)) {
         toast.error('Could not send your message. Try again.');
         return;
@@ -1311,7 +1319,7 @@ export function useSendRequestMessageAttachment(
   profilePhotoRequired = true,
 ) {
   const queryClient = useQueryClient();
-  const userId = useUserId();
+  const userId = useOptionalUserId();
 
   return useMutation({
     mutationFn: async ({
@@ -1338,6 +1346,9 @@ export function useSendRequestMessageAttachment(
       pendingId: string;
       optimisticBody: string;
     }) => {
+      if (!userId) {
+        throw new Error('Sign in to send messages.');
+      }
       const result = await uploadConversationChatMessage({
         conversationId,
         userId,
@@ -1357,6 +1368,7 @@ export function useSendRequestMessageAttachment(
       };
     },
     onMutate: async ({ items, attachmentIds, optimisticBody, pendingId }) => {
+      if (!userId) return;
       const attachments = attachmentIds.map((id, index) => {
         const prepared = items[index]?.prepared;
         if (!prepared) {
@@ -1379,6 +1391,7 @@ export function useSendRequestMessageAttachment(
       upsertMessageInCache(queryClient, conversationId, optimistic);
     },
     onSuccess: ({ messageId, attachments }, { optimisticBody, pendingId }) => {
+      if (!userId) return;
       const previewSource =
         readCachedMessage(queryClient, conversationId, pendingId)?.attachments ??
         readCachedMessage(queryClient, conversationId, messageId)?.attachments;
@@ -1430,15 +1443,17 @@ function syncConversationAfterGap(queryClient: QueryClient, conversationId: stri
   void queryClient.invalidateQueries({ queryKey: queryKeys.requestMessages(conversationId) });
 }
 
+type LiveConversationOptions = {
+  viewerId: string | undefined;
+  getSyncReadWhileViewing: () => boolean;
+  getIncomingToastLabel: () => string | null;
+};
+
 function createLiveConversationChannel(
   conversationId: string,
   requestId: string,
   queryClient: QueryClient,
-  options: {
-    viewerId: string;
-    getSyncReadWhileViewing: () => boolean;
-    getIncomingToastLabel: () => string | null;
-  },
+  options: LiveConversationOptions,
 ) {
   let sawSubscription = false;
 
@@ -1446,7 +1461,7 @@ function createLiveConversationChannel(
     const row = payload.new;
     if (!row?.id || row.conversation_id !== conversationId) return;
 
-    const isOwnMessage = row.sender_id === options.viewerId;
+    const isOwnMessage = Boolean(options.viewerId) && row.sender_id === options.viewerId;
     const isTimelineRow = row.message_type === 'system';
     if (!isOwnMessage || isTimelineRow) {
       upsertMessageInCache(queryClient, conversationId, mapRealtimeMessage(row));
@@ -1742,12 +1757,6 @@ function createLiveConversationChannel(
     });
 }
 
-type LiveConversationOptions = {
-  viewerId: string;
-  getSyncReadWhileViewing: () => boolean;
-  getIncomingToastLabel: () => string | null;
-};
-
 const liveConversationOptions = new Map<string, LiveConversationOptions>();
 
 async function acquireLiveConversationChannel(
@@ -1823,7 +1832,7 @@ export function useLiveConversationMessages(
   counterpartyDisplayName: string | null | undefined,
 ) {
   const queryClient = useQueryClient();
-  const viewerId = useUserId();
+  const viewerId = useOptionalUserId();
   const syncReadRef = useRef(syncReadWhileViewing);
   const counterpartyRef = useRef(counterpartyDisplayName);
 

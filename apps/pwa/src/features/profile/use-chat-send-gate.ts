@@ -3,7 +3,7 @@
 import { useRouter } from '@/lib/navigation';
 import { useCallback, useEffect, useRef } from 'react';
 
-import { hasProfilePhotoReady, useMyProfile } from '@/features/profile/api';
+import { hasProfilePhotoReady, useOptionalMyProfile } from '@/features/profile/api';
 import { requestProfileEditLivePhoto } from '@/features/profile/profile-edit-intent';
 import {
   ChatSendBlockedByProfilePhotoError,
@@ -14,7 +14,7 @@ type PendingChatSend = () => void | Promise<void>;
 
 export function useChatSendGate() {
   const router = useRouter();
-  const profile = useMyProfile();
+  const profile = useOptionalMyProfile();
   const photoReady = hasProfilePhotoReady(profile.data);
   const pendingSendRef = useRef<PendingChatSend | null>(null);
 

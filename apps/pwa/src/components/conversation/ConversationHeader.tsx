@@ -40,7 +40,7 @@ export function ConversationHeader({
     : requestTitle;
 
   return (
-    <header className="border-b border-hairline bg-canvas px-2 pb-3 pt-1">
+    <header className="shrink-0 border-b border-hairline bg-canvas px-2 pb-3 pt-1">
       <div className="flex min-h-12 flex-row items-center gap-1">
         <div className="shrink-0 self-center">
           <IconButton icon="chevron-back" accessibilityLabel="Go back" onClick={onBack} />

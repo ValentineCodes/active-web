@@ -2,6 +2,7 @@
 
 import {
   leaveMessageThread,
+  messageThreadHref,
   parseConversationReturnTo,
   returnToRestoresMessageConversationInbox,
 } from '@/lib/conversation-navigation';
@@ -50,9 +51,11 @@ import {
   ConversationScreenSkeleton,
 } from '@/components/ui/content-skeletons';
 import { InlineError } from '@/components/ui/StateView';
+import { toUserMessage } from '@/lib/supabase/errors';
 import { cn } from '@/lib/cn';
 import { useRouteParam } from '@/lib/route-param';
-import { useUserId } from '@/features/auth/use-user-id';
+import { useOptionalContextualAuth } from '@/features/auth/ContextualAuthProvider';
+import { useOptionalUserId } from '@/features/auth/use-user-id';
 import { uploadLiveProfilePhoto } from '@/features/profile/capture-live-profile-photo';
 import { useChatSendGate } from '@/features/profile/use-chat-send-gate';
 import { shouldShowChatDaySeparatorChronological } from '@/features/requests/chat-day-separators';
@@ -180,7 +183,8 @@ export function ConversationPage() {
   const returnTo = parseConversationReturnTo(search.get('returnTo'));
   const queryClient = useQueryClient();
   const goBack = () => leaveMessageThread(router, returnTo);
-  const userId = useUserId();
+  const userId = useOptionalUserId();
+  const contextualAuth = useOptionalContextualAuth();
   useConversationMutationQueueSync(userId);
   const [failedMutationCount, setFailedMutationCount] = useState(0);
   const conversation = useResolvedRequestConversation(id);
@@ -327,10 +331,13 @@ export function ConversationPage() {
 
   useMarkConversationReadWhenVisible(conversationId, userId ?? undefined, threadVisible);
 
+  const gistGuestLivePreview = isGistGroupChat && Boolean(conversationId) && !userId;
+  const liveConversationEnabled =
+    Boolean(conversationId) && (Boolean(userId) || gistGuestLivePreview);
   useLiveConversationMessages(
-    conversationId,
+    liveConversationEnabled ? conversationId : undefined,
     requestId,
-    focused && Boolean(conversationId),
+    focused && liveConversationEnabled,
     conversation.data?.counterpartyDisplayName,
   );
 
@@ -833,7 +840,7 @@ export function ConversationPage() {
   }, [conversationId, pinnedMessage, unpinGistMessage, userId, viewerIsGistOwner]);
 
   const groupChatThreadActions = useMemo((): GroupChatThreadActions | null => {
-    if (!usesGroupBubbleLayout) return null;
+    if (!usesGroupBubbleLayout || !userId) return null;
     return {
       gistOwnerUserId: isGistGroupChat ? gistOwnerUserId : undefined,
       pinnedMessageId: isGistGroupChat ? conversation.data?.pinnedMessageId : undefined,
@@ -1197,11 +1204,12 @@ export function ConversationPage() {
     );
   }
   if (conversation.isError || !conversation.data) {
+    const message = conversation.isError
+      ? toUserMessage(conversation.error)
+      : 'This conversation is not available.';
     return (
       <Screen className="px-5 pt-4">
-        <InlineError
-          message={conversation.error instanceof Error ? conversation.error.message : 'Conversation not found.'}
-        />
+        <InlineError message={message} onRetry={() => void conversation.refetch()} />
       </Screen>
     );
   }
@@ -1229,9 +1237,18 @@ export function ConversationPage() {
         : gistChatClosed
           ? ('closed' as const)
           : null;
+  const guestGistChatPreview = isGistGroupChat && !userId && !chatStatusBannerVariant;
+
+  const requestJoinGistChatAuth = () => {
+    if (!conversationId) return;
+    const gistReturn =
+      gistId != null && gistId.length > 0 ? `/gist/${gistId}` : returnTo ?? '/home';
+    const resumePath = messageThreadHref(conversationId, returnTo ?? gistReturn);
+    contextualAuth?.requestAuth({ type: 'navigate', path: resumePath });
+  };
 
   return (
-    <Screen className="relative h-full min-h-0 overflow-hidden">
+    <Screen className="relative min-h-0 flex-1 overflow-hidden">
       <ConversationHeader
         counterpartyName={conversation.data.counterpartyDisplayName}
         counterpartyAvatarPath={conversation.data.counterpartyAvatarPath}
@@ -1263,11 +1280,13 @@ export function ConversationPage() {
                 onRequestCloseChat={() => setGistChatCloseConfirmOpen(true)}
                 onReopenChat={() => void reopenGistChatForOwner()}
               />
-            ) : (
+            ) : userId ? (
               <GistChatMemberHeaderMenu
                 onGoToGists={() => router.push(`/gist/${gistId}`)}
                 onRequestDelete={() => setGistChatLeaveConfirmOpen(true)}
               />
+            ) : (
+              <GistChatMemberHeaderMenu onGoToGists={() => router.push(`/gist/${gistId}`)} />
             )
           ) : undefined
         }
@@ -1344,7 +1363,7 @@ export function ConversationPage() {
                     : undefined
                 }
                 onGistReactionOpen={
-                  isGistGroupChat && !blockedSenderMessage
+                  isGistGroupChat && !blockedSenderMessage && userId
                     ? () => setOpenGistReactionsMessageId(message.id)
                     : undefined
                 }
@@ -1373,13 +1392,24 @@ export function ConversationPage() {
             label={workerRejectionBannerLabel ?? undefined}
             className="pointer-events-auto mx-auto mb-2"
           />
+        ) : guestGistChatPreview ? (
+          <div
+            ref={composerChromeRef}
+            className="pointer-events-none flex w-full justify-center bg-gradient-to-t from-canvas from-70% to-transparent px-4 pt-4 pb-2"
+          >
+            <ConversationChatStatusBanner
+              variant="join"
+              onPress={requestJoinGistChatAuth}
+              className="pointer-events-auto"
+            />
+          </div>
         ) : (
           <div
             ref={composerChromeRef}
-            className="pointer-events-auto flex w-full flex-col bg-gradient-to-t from-canvas from-70% to-transparent pt-4"
+            className="pointer-events-none flex w-full flex-col bg-gradient-to-t from-canvas from-70% to-transparent pt-4"
           >
             {requestChatClosed && viewerIsRequestOwner ? (
-              <div className="border-t border-border/60 px-4 py-3">
+              <div className="pointer-events-auto border-t border-border/60 px-4 py-3">
                 <Button
                   label="Reopen chat"
                   size="lg"
@@ -1390,7 +1420,7 @@ export function ConversationPage() {
                 />
               </div>
             ) : (
-              <>
+              <div className="pointer-events-auto flex w-full flex-col">
                 {messagingEnabled && requiresProfilePhotoToSend && !photoReady ? (
                   <div className="flex flex-col gap-3 px-4 pb-2">
                     <ProfilePhotoCaptureContent
@@ -1453,7 +1483,7 @@ export function ConversationPage() {
                   profilePhotoRequired={requiresProfilePhotoToSend}
                   onProfilePhotoRequired={requiresProfilePhotoToSend ? openCapture : undefined}
                 />
-              </>
+              </div>
             )}
           </div>
         )}

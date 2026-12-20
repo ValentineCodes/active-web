@@ -59,7 +59,9 @@ import { AnalyticsPage } from '@/views/AnalyticsPage';
 function SessionHydrationShell() {
   return (
     <SessionHydrationLayout>
-      <Outlet />
+      <div className="flex min-h-0 flex-1 flex-col">
+        <Outlet />
+      </div>
     </SessionHydrationLayout>
   );
 }
@@ -141,6 +143,7 @@ export function AppRoutes() {
       <Route path="/install" element={<InstallAppPage />} />
 
       <Route element={<SessionHydrationShell />}>
+        <Route path="/messages/:id" element={<ConversationPage />} />
         <Route element={<GuestShell />}>
           <Route path="/welcome" element={<Navigate to="/home" replace />} />
           <Route path="/sign-in" element={<SignInPage />} />
@@ -189,7 +192,6 @@ export function AppRoutes() {
             <Route path="/settings/blocked-users" element={<BlockedUsersPage />} />
             <Route path="/settings/privacy" element={<PrivacySettingsPage />} />
             <Route path="/settings/premium" element={<PremiumSettingsPage />} />
-            <Route path="/messages/:id" element={<ConversationPage />} />
             <Route path="/request/new" element={<RequestNewPageRoute />} />
             <Route path="/project/new" element={<ProjectNewPage />} />
             <Route path="/gist/new" element={<GistNewPage />} />
