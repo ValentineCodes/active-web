@@ -5,6 +5,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 import { CONVERSATION_ATTACHMENTS } from '@/config';
 import { contentTypeForAsset } from '@/features/profile/storage';
+import { mimeKindFromWhitelist } from '@/features/requests/conversation-attachment-policy';
 
 export const CONVERSATION_MEDIA_BUCKET = 'conversation-media';
 
@@ -147,6 +148,17 @@ export function resolveConversationAttachmentContentType(
   return mimeTypeFromFileExtension(extension ?? null) ?? declared ?? 'application/octet-stream';
 }
 
+export function resolveConversationAttachmentKindFromPick(
+  attachment: ConversationPickedAttachment,
+  source: 'photo' | 'photos' | 'video' | 'file',
+): ConversationAttachmentKind {
+  if (source === 'photo' || source === 'photos') return 'image';
+  if (source === 'video') return 'video';
+
+  const mime = resolveConversationAttachmentContentType(attachment, 'file');
+  return mimeKindFromWhitelist(mime) ?? inferConversationAttachmentKind(mime);
+}
+
 export async function takeConversationPhoto(): Promise<ConversationPickedAttachment | null> {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
   if (!permission.granted) {
@@ -199,18 +211,33 @@ export async function pickConversationPhotosFromLibrary(
   return result.assets.map(fromImageAsset);
 }
 
-export async function chooseConversationFile(): Promise<ConversationPickedAttachment | null> {
-  const result = await DocumentPicker.getDocumentAsync({
-    copyToCacheDirectory: true,
-    multiple: false,
-  });
-  if (result.canceled || !result.assets?.[0]) return null;
-
-  const asset = result.assets[0];
+function conversationPickedFromDocumentAsset(
+  asset: DocumentPicker.DocumentPickerAsset,
+): ConversationPickedAttachment {
   return {
     uri: asset.uri,
     mimeType: asset.mimeType ?? null,
     name: asset.name ?? null,
     fileSize: asset.size ?? null,
   };
+}
+
+export async function browseConversationAttachments(
+  maxCount: number,
+): Promise<ConversationPickedAttachment[]> {
+  const limit = Math.max(0, Math.min(maxCount, CONVERSATION_ATTACHMENTS.maxPerMessage));
+  if (limit < 1) return [];
+
+  const result = await DocumentPicker.getDocumentAsync({
+    copyToCacheDirectory: true,
+    multiple: limit > 1,
+  });
+  if (result.canceled || !result.assets?.length) return [];
+
+  return result.assets.slice(0, limit).map(conversationPickedFromDocumentAsset);
+}
+
+export async function chooseConversationFile(): Promise<ConversationPickedAttachment | null> {
+  const picks = await browseConversationAttachments(1);
+  return picks[0] ?? null;
 }

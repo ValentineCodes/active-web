@@ -14,7 +14,7 @@ import {
   isChatSendBlockedByProfilePhoto,
 } from '@/features/requests/chat-send-eligibility';
 import {
-  chooseConversationFile,
+  browseConversationAttachments,
   resolveConversationAttachmentKindFromPick,
   type ConversationAttachmentKind,
   type ConversationPickedAttachment,
@@ -265,12 +265,15 @@ export const ConversationComposer = forwardRef<
       };
 
       try {
-        const attachment = await chooseConversationFile();
-        if (!attachment) return;
+        const slotsLeft = CONVERSATION_ATTACHMENTS.maxPerMessage - pendingAttachments.length;
+        const picks = await browseConversationAttachments(slotsLeft);
+        if (picks.length === 0) return;
 
         const source: ComposerPendingAttachment['source'] = 'file';
-        const kindHint = resolveConversationAttachmentKindFromPick(attachment, source);
-        queueAttachment(attachment, kindHint, source);
+        for (const attachment of picks) {
+          const kindHint = resolveConversationAttachmentKindFromPick(attachment, source);
+          queueAttachment(attachment, kindHint, source);
+        }
       } catch (error) {
         toast.error(mapConversationAttachmentError(error));
       }

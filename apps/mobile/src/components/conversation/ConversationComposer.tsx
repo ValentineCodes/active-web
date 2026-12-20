@@ -15,9 +15,10 @@ import type { RequestMessage } from '@/features/requests/conversation-message-mo
 import type { ConversationAttachmentUploadState } from '@/features/requests/conversation-attachment-upload-state';
 import { mapConversationAttachmentError } from '@/features/requests/conversation-attachment-policy';
 import {
-  chooseConversationFile,
+  browseConversationAttachments,
   pickConversationPhotosFromLibrary,
   recordConversationVideo,
+  resolveConversationAttachmentKindFromPick,
   takeConversationPhoto,
   type ConversationAttachmentKind,
   type ConversationPickedAttachment,
@@ -195,19 +196,28 @@ export function ConversationComposer({
           return;
         }
 
+        if (option === 'browse') {
+          const picks = await browseConversationAttachments(slotsLeft);
+          if (picks.length === 0) return;
+
+          const staged: ComposerPendingAttachment[] = [];
+          for (const attachment of picks) {
+            const kindHint = resolveConversationAttachmentKindFromPick(attachment, 'file');
+            staged.push(await stageAttachment(attachment, kindHint, 'file'));
+          }
+          setPendingAttachments((current) => [...current, ...staged]);
+          return;
+        }
+
         const attachment =
           option === 'photo'
             ? await takeConversationPhoto()
-            : option === 'video'
-              ? await recordConversationVideo()
-              : await chooseConversationFile();
+            : await recordConversationVideo();
         if (!attachment) return;
 
         const kindHint: ConversationAttachmentKind =
-          option === 'photo' ? 'image' : option === 'video' ? 'video' : 'file';
-        const source: ComposerPendingAttachment['source'] = option === 'browse' ? 'file' : option;
-
-        const stagedItem = await stageAttachment(attachment, kindHint, source);
+          option === 'photo' ? 'image' : 'video';
+        const stagedItem = await stageAttachment(attachment, kindHint, option);
         setPendingAttachments((current) => [...current, stagedItem]);
       } catch (error) {
         showAppToast(mapConversationAttachmentError(error), 'warning');

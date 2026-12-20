@@ -7,6 +7,7 @@ import {
 import { contentTypeForAsset, readUriBytes } from '@/features/profile/storage';
 import { mimeKindFromWhitelist } from '@/features/requests/conversation-attachment-policy';
 import { REQUEST_POST_VIDEO_ERRORS } from '@/features/requests/request-post-video-policy';
+import { toast } from 'sonner';
 
 export const CONVERSATION_MEDIA_BUCKET = 'conversation-media';
 
@@ -233,13 +234,32 @@ export async function pickConversationPhotosFromLibrary(
   return files.slice(0, limit).map(assetFromFile);
 }
 
-export async function chooseConversationFile(): Promise<ConversationPickedAttachment | null> {
-  const accept = [
+export function conversationBrowseAccept(): string {
+  return [
     ...CONVERSATION_ATTACHMENTS.mimeTypes.file,
     ...CONVERSATION_ATTACHMENTS.mimeTypes.image,
     ...CONVERSATION_ATTACHMENTS.mimeTypes.video,
   ].join(',');
-  const files = await pickFiles(accept, false);
-  const file = files[0];
-  return file ? assetFromFile(file) : null;
+}
+
+/** System file picker for chat (images, video, documents) — same multi-select gesture as gist compose. */
+export async function browseConversationAttachments(
+  maxCount: number,
+): Promise<ConversationPickedAttachment[]> {
+  const limit = Math.max(0, Math.min(maxCount, CONVERSATION_ATTACHMENTS.maxPerMessage));
+  if (limit < 1) return [];
+
+  const files = await pickFiles(conversationBrowseAccept(), limit > 1);
+  if (files.length === 0) return [];
+
+  if (files.length > limit) {
+    toast.message(`Only the first ${limit} files were added.`);
+  }
+
+  return files.slice(0, limit).map(assetFromFile);
+}
+
+export async function chooseConversationFile(): Promise<ConversationPickedAttachment | null> {
+  const picks = await browseConversationAttachments(1);
+  return picks[0] ?? null;
 }
