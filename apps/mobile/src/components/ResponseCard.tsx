@@ -42,6 +42,7 @@ export function ResponseCard({
   responderAvailable,
   onDiscussPress,
   discussLoading,
+  discussUnreadCount,
   statusLabel,
   statusTone,
   proposedMilestones,
@@ -66,6 +67,7 @@ export function ResponseCard({
   responderAvailable: boolean;
   onDiscussPress?: () => void;
   discussLoading?: boolean;
+  discussUnreadCount?: number;
   statusLabel?: string;
   statusTone?: BadgeTone;
   proposedMilestones?: MilestoneProposalItem[];
@@ -109,6 +111,7 @@ export function ResponseCard({
           onPress={onViewProfile}
           onDiscussPress={onDiscussPress}
           discussLoading={discussLoading}
+          discussUnreadCount={discussUnreadCount}
         />
       </View>
 

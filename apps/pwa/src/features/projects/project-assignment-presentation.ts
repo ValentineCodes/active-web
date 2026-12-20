@@ -125,7 +125,12 @@ export function releasePaymentVoteFromProposalDetail(
   assignmentId: string,
 ): ProjectVoteDecisionRow | null {
   if (!projectVoteIsReleasePaymentKind(proposal.kind)) return null;
-  if (proposal.status !== 'open') return null;
+  if (
+    proposal.status !== 'open'
+    && proposal.status !== 'passed'
+  ) {
+    return null;
+  }
   if (!proposal.viewer_is_creator) return null;
   if (String(proposal.assignment_id).trim() !== assignmentId.trim()) return null;
 
@@ -153,8 +158,9 @@ export function releasePaymentVoteFromProposalDetail(
     viewer_is_creator: proposal.viewer_is_creator,
     viewer_is_funded_contributor: proposal.viewer_weight_kobo != null,
     is_passing_threshold: passesThreshold,
-    proposal_status: 'open',
-    awaiting_creator_execution: false,
+    proposal_status: proposal.status === 'passed' ? 'passed' : 'open',
+    awaiting_creator_execution:
+      proposal.status === 'passed',
   };
 }
 

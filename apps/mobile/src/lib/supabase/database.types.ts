@@ -4909,6 +4909,15 @@ export type Database = {
       }
     }
     Functions: {
+      _append_project_group_worker_assigned_message: {
+        Args: {
+          p_assignment_id: string
+          p_creator_id: string
+          p_project_id: string
+          p_worker_id: string
+        }
+        Returns: undefined
+      }
       _close_due_project_vote_proposals_for_project: {
         Args: { p_project_id: string }
         Returns: undefined
@@ -7096,6 +7105,7 @@ export type Database = {
           identity_verified: boolean
           message: string
           open_accept_vote_proposal_id: string
+          pre_handshake_conversation_id: string
           project_requires_contributor_governance: boolean
           proposed_delivery_at: string
           proposed_delivery_duration_unit: Database["public"]["Enums"]["delivery_duration_unit"]
@@ -7151,6 +7161,7 @@ export type Database = {
           jobs_completed: number
           message: string
           phone_verified: boolean
+          pre_handshake_conversation_id: string
           proposed_delivery_at: string
           proposed_delivery_duration_seconds: number
           proposed_delivery_duration_unit: Database["public"]["Enums"]["delivery_duration_unit"]

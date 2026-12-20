@@ -32,7 +32,7 @@ import { useContextualAuth } from '@/features/auth/ContextualAuthProvider';
 import { useHasSession } from '@/features/auth/use-user-id';
 import { RESUME_CONTRIBUTE_QUERY } from '@/features/auth/pending-action-resume';
 import { useRouter, useSearchParams } from '@/lib/navigation';
-import { hasProfilePhotoReady, useOptionalMyProfile } from '@/features/profile/api';
+import { useOptionalMyProfile } from '@/features/profile/api';
 import {
   useCancelProject,
   useMyProjectAssignments,
@@ -54,6 +54,8 @@ import {
   projectViewerMayContribute,
 } from '@/features/projects/project-contribute';
 import { useWorkerProjectPreHandshakeConversation } from '@/features/projects/project-conversation-api';
+import { useConversationUnreadCount } from '@/features/requests/conversation-inbox-api';
+import { conversationHref } from '@/lib/conversation-navigation';
 import {
   projectRespondCompensationMajor,
   projectResponseWizardInitialOffer,
@@ -63,7 +65,6 @@ import {
   useWithdrawProjectResponse,
 } from '@/features/projects/project-responses-api';
 import { toUserMessage } from '@/lib/supabase/errors';
-import { conversationHref } from '@/lib/conversation-navigation';
 import { useProjectDetailBack } from '@/lib/project-detail-navigation';
 import {
   isProjectFundingUnsuccessfulView,
@@ -126,7 +127,6 @@ export function ProjectDetailPage() {
   const [inFlow, setInFlow] = useState(false);
   const [flowStep, setFlowStep] = useState(0);
   const [flowKey, setFlowKey] = useState(0);
-  const [needsPhotoStep, setNeedsPhotoStep] = useState(false);
 
   const detail = project.data;
 
@@ -164,6 +164,10 @@ export function ProjectDetailPage() {
           existingResponse &&
           !workerHasActiveWork,
       ),
+  );
+  const workerPreHandshakeConversationIdForUnread = workerPreHandshakeChat.data ?? null;
+  const workerPreHandshakeUnread = useConversationUnreadCount(
+    workerPreHandshakeConversationIdForUnread,
   );
   const headerTitle = detail?.viewer_is_creator ? 'Your project' : 'Project';
   const showAssignmentsTabFromData = Boolean(
@@ -285,11 +289,10 @@ export function ProjectDetailPage() {
     if (!flowRequest) return;
     if (workerHasActiveWork && !existingResponse) return;
     respond.reset();
-    setNeedsPhotoStep(!hasProfilePhotoReady(profile.data));
     setFlowStep(0);
     setFlowKey((k) => k + 1);
     setInFlow(true);
-  }, [existingResponse, flowRequest, profile.data, respond, workerHasActiveWork]);
+  }, [existingResponse, flowRequest, respond, workerHasActiveWork]);
 
   const exitFlow = () => {
     setInFlow(false);
@@ -408,7 +411,6 @@ export function ProjectDetailPage() {
             initialMessage={initialMessage}
             initialProposedDeliveryDurationValue={existingResponse?.proposedDeliveryDurationValue}
             initialProposedDeliveryDurationUnit={existingResponse?.proposedDeliveryDurationUnit}
-            needsPhotoStep={needsPhotoStep}
             isUpdate={Boolean(existingResponse)}
             submitting={respond.isPending}
             submitError={respond.error ?? null}
@@ -615,6 +617,18 @@ export function ProjectDetailPage() {
                   onEditResponse={beginFlow}
                   onCancelResponse={confirmWithdraw}
                   onGuestSignInToRespond={!hasSession ? openGuestRespondAuth : undefined}
+                  onDiscussPress={
+                    workerPreHandshakeConversationIdForUnread
+                      ? () =>
+                          router.push(
+                            conversationHref(
+                              workerPreHandshakeConversationIdForUnread,
+                              `/project/${id}`,
+                            ),
+                          )
+                      : undefined
+                  }
+                  discussUnreadCount={workerPreHandshakeUnread}
                 />
               ) : null}
               {tab === 'responses' && showAssignmentsTab ? (

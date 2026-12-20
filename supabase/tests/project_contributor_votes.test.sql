@@ -345,6 +345,14 @@ select public.respond_to_project(
 select pg_temp.act_as('e1111111-1111-1111-1111-111111111111') as _ \gset
 select public.propose_project_vote_accept_worker_response(:'pass_assignment_id'::uuid) as pass_proposal_id \gset
 
+select pg_temp.act_as('e1111111-1111-1111-1111-111111111111') as _ \gset
+select throws_ok(
+  format('select public.execute_project_vote_proposal(%L::uuid)', :'pass_proposal_id'),
+  '55000',
+  null,
+  'cannot execute accept vote while still open'
+);
+
 select pg_temp.act_as_owner() as _ \gset
 select lives_ok(
   $$select public.wallet_record_deposit(
@@ -442,7 +450,7 @@ select is(
 select is(
   (select status::text from public.project_vote_proposals where id = :'pass_proposal_id'::uuid),
   'passed',
-  'default yes passes accept vote'
+  'cast ballots pass accept vote at close'
 );
 
 select pg_temp.act_as('e1111111-1111-1111-1111-111111111111') as _ \gset
@@ -511,7 +519,7 @@ select is(
 select is(
   (select status::text from public.project_vote_proposals where id = :'release_proposal_id'::uuid),
   'passed',
-  'release vote passes with default yes'
+  'release vote passes at close with cast tally tie'
 );
 
 select pg_temp.act_as('e1111111-1111-1111-1111-111111111111') as _ \gset

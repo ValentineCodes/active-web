@@ -15,6 +15,7 @@ export function RequestPersonCard({
   onPress,
   onDiscussPress,
   discussLoading,
+  discussUnreadCount,
   avatarSize = 'md',
 }: {
   avatarPath: string | null | undefined;
@@ -27,6 +28,7 @@ export function RequestPersonCard({
   onPress?: () => void;
   onDiscussPress?: () => void;
   discussLoading?: boolean;
+  discussUnreadCount?: number;
 }) {
   const { colors, shadow } = useTheme();
   const inlineStat = completionPercent != null ? `${completionPercent}% completion` : undefined;
@@ -52,6 +54,7 @@ export function RequestPersonCard({
                 compact
                 onPress={onDiscussPress}
                 loading={discussLoading}
+                unreadCount={discussUnreadCount}
               />
             ) : null}
             <Ionicons name="chevron-forward" size={18} color={colors.subtle} />

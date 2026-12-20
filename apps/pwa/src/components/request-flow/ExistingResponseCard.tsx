@@ -13,6 +13,7 @@ import {
 } from '@/features/requests/delivery-duration';
 import { formatDeliveryInstantLabel } from '@/features/requests/engagement-lifecycle';
 import { formatAgo, formatMoney } from '@/lib/format';
+import { PreHandshakeDiscussButton } from '@/components/PreHandshakeDiscussButton';
 import { useColors } from '@/theme/ThemeProvider';
 
 type Props = {
@@ -32,6 +33,9 @@ type Props = {
   proposedDeliveryTimezone?: string | null;
   compactPendingStatus?: boolean;
   pendingStatusLabel?: string;
+  onDiscussPress?: () => void;
+  discussLoading?: boolean;
+  discussUnreadCount?: number;
 };
 
 function isCounterOffer(
@@ -60,6 +64,9 @@ export function ExistingResponseCard({
   proposedDeliveryTimezone,
   compactPendingStatus = false,
   pendingStatusLabel = 'Awaiting acceptance',
+  onDiscussPress,
+  discussLoading,
+  discussUnreadCount,
 }: Props) {
   const colors = useColors();
   const trimmedMessage = message?.trim() ?? '';
@@ -137,6 +144,17 @@ export function ExistingResponseCard({
             </div>
           ) : null}
         </section>
+      ) : null}
+
+      {onDiscussPress ? (
+        <div className="flex flex-row items-center justify-end">
+          <PreHandshakeDiscussButton
+            compact
+            onPress={onDiscussPress}
+            loading={discussLoading}
+            unreadCount={discussUnreadCount}
+          />
+        </div>
       ) : null}
 
       <div className="flex flex-row gap-3">

@@ -17,9 +17,9 @@ import { ProjectDetailTabs, type ProjectDetailTab } from '@/components/project-f
 import { ProjectResponseTabPanel } from '@/components/project-flow/ProjectResponseTabPanel';
 import { ProjectResponsesPanel } from '@/components/project-flow/ProjectResponsesPanel';
 import { ResponseCreationFlow } from '@/components/ResponseCreationFlow';
-import { hasProfilePhotoReady } from '@/features/profile/api';
 import { ProjectGroupChatFab } from '@/components/project-flow/ProjectGroupChatFab';
 import { useWorkerProjectPreHandshakeConversation } from '@/features/projects/project-conversation-api';
+import { useConversationUnreadCount } from '@/features/requests/conversation-inbox-api';
 import {
   projectRespondCompensationMajor,
   projectResponseWizardInitialOffer,
@@ -88,7 +88,6 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   const [inFlow, setInFlow] = useState(false);
   const [flowStep, setFlowStep] = useState(0);
   const [flowKey, setFlowKey] = useState(0);
-  const [needsPhotoStep, setNeedsPhotoStep] = useState(false);
   const [insufficientWalletPrompt, setInsufficientWalletPrompt] =
     useState<ProjectContributeInsufficientWalletPrompt | null>(null);
   const contributeSheetRef = useRef<ProjectContributeSheetHandle>(null);
@@ -120,6 +119,8 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
     projectId,
     Boolean(detail && !detail.viewer_is_creator && existingResponse),
   );
+  const workerPreHandshakeConversationId = workerPreHandshakeChat.data ?? null;
+  const workerPreHandshakeUnread = useConversationUnreadCount(workerPreHandshakeConversationId);
   const showAssignmentsTabFromData = Boolean(
     detail && projectViewerMayViewAssignments(detail),
   );
@@ -185,11 +186,10 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   const beginFlow = useCallback(() => {
     if (!flowRequest) return;
     respond.reset();
-    setNeedsPhotoStep(!hasProfilePhotoReady(profile.data));
     setFlowStep(0);
     setFlowKey((k) => k + 1);
     setInFlow(true);
-  }, [flowRequest, profile.data, respond]);
+  }, [flowRequest, respond]);
 
   const exitFlow = () => {
     setInFlow(false);
@@ -404,6 +404,12 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
             onBeginRespond={beginFlow}
             onEditResponse={beginFlow}
             onCancelResponse={confirmWithdraw}
+            onDiscussPress={
+              workerPreHandshakeConversationId
+                ? () => router.push(`/messages/${workerPreHandshakeConversationId}`)
+                : undefined
+            }
+            discussUnreadCount={workerPreHandshakeUnread}
           />
         ) : null}
 
@@ -498,7 +504,6 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
           initialMessage={initialMessage}
           initialProposedDeliveryDurationValue={existingResponse?.proposedDeliveryDurationValue}
           initialProposedDeliveryDurationUnit={existingResponse?.proposedDeliveryDurationUnit}
-          needsPhotoStep={needsPhotoStep}
           isUpdate={Boolean(existingResponse)}
           submitting={respond.isPending}
           submitError={respond.error}

@@ -38,6 +38,7 @@ export function ResponseCard({
   responderAvailable,
   onDiscussPress,
   discussLoading,
+  discussUnreadCount,
   onOpenDetail,
   statusLabel,
   statusTone,
@@ -63,6 +64,7 @@ export function ResponseCard({
   responderAvailable: boolean;
   onDiscussPress?: () => void;
   discussLoading?: boolean;
+  discussUnreadCount?: number;
   onOpenDetail?: () => void;
   statusLabel?: string;
   statusTone?: BadgeTone;
@@ -105,6 +107,7 @@ export function ResponseCard({
           onPress={onViewProfile}
           onDiscussPress={onDiscussPress}
           discussLoading={discussLoading}
+          discussUnreadCount={discussUnreadCount}
         />
       </div>
 

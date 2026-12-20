@@ -48,9 +48,8 @@ function projectDecisionsPanelCallouts(
       continue;
     }
 
-    const passingNow = row.is_passing_threshold;
     const creatorMayExecute = row.awaiting_creator_execution;
-    if (creatorMayExecute || (voteOpen && passingNow)) {
+    if (creatorMayExecute) {
       showAssignFundingNotice = true;
     }
   }
@@ -114,14 +113,12 @@ function DecisionCard({
   const passingNow = row.is_passing_threshold;
   const showCreatorAcceptActions =
     row.viewer_is_creator && row.kind === 'accept_worker_response';
-  const showAssignWorker =
-    showCreatorAcceptActions && (creatorMayExecute || (voteOpen && passingNow));
+  const showAssignWorker = showCreatorAcceptActions && creatorMayExecute;
   const showRejectWorker =
     showCreatorAcceptActions &&
     (row.proposal_status === 'failed' || (voteOpen && !passingNow));
   const showCreatorReleaseActions = row.viewer_is_creator && row.kind === 'release_payment';
-  const showReleasePayment =
-    showCreatorReleaseActions && (creatorMayExecute || (voteOpen && passingNow));
+  const showReleasePayment = showCreatorReleaseActions && creatorMayExecute;
   const showDeclinePayment =
     showCreatorReleaseActions &&
     (row.proposal_status === 'failed' || (voteOpen && !passingNow));

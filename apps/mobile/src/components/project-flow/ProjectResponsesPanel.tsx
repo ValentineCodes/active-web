@@ -19,6 +19,10 @@ import {
   type ProjectResponseListRow,
 } from '@/features/projects/project-response-list';
 import { useOpenProjectPreHandshakeConversation } from '@/features/projects/project-conversation-api';
+import {
+  conversationUnreadFromMap,
+  useConversationUnreadByIdMap,
+} from '@/features/requests/conversation-inbox-api';
 import { showAppToast } from '@/lib/toast';
 
 export function ProjectResponsesPanel({
@@ -43,6 +47,7 @@ export function ProjectResponsesPanel({
     completionPercent: number | null;
     identityVerified: boolean;
   } | null>(null);
+  const unreadByConversationId = useConversationUnreadByIdMap();
 
   const visibleRows = useMemo(
     () => projectResponsesForFilter(responses.data ?? [], filter),
@@ -135,6 +140,10 @@ export function ProjectResponsesPanel({
                   openProjectChat.isPending &&
                   openProjectChat.variables === row.assignment_id
                 }
+                discussUnreadCount={conversationUnreadFromMap(
+                  unreadByConversationId,
+                  row.pre_handshake_conversation_id,
+                )}
               />
             </View>
             );

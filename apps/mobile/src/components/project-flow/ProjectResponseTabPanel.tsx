@@ -19,6 +19,8 @@ export function ProjectResponseTabPanel({
   onBeginRespond,
   onEditResponse,
   onCancelResponse,
+  onDiscussPress,
+  discussUnreadCount,
 }: {
   budgetMajor: number;
   existingResponse: ExistingResponse | null;
@@ -29,6 +31,8 @@ export function ProjectResponseTabPanel({
   onBeginRespond: () => void;
   onEditResponse: () => void;
   onCancelResponse: () => void;
+  onDiscussPress?: () => void;
+  discussUnreadCount?: number;
 }) {
   const colors = useColors();
 
@@ -56,6 +60,8 @@ export function ProjectResponseTabPanel({
           onEdit={onEditResponse}
           onCancel={onCancelResponse}
           cancelLoading={withdrawLoading}
+          onDiscussPress={onDiscussPress}
+          discussUnreadCount={discussUnreadCount}
         />
       ) : respondAllowed ? (
         <View className="flex-row items-start gap-3 rounded-2xl bg-surface p-4">

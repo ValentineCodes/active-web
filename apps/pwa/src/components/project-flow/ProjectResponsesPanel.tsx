@@ -31,6 +31,10 @@ import {
   useAcceptProjectWorkerResponse,
   useRejectProjectWorkerResponse,
 } from '@/features/projects/project-responses-api';
+import {
+  conversationUnreadFromMap,
+  useConversationUnreadByIdMap,
+} from '@/features/requests/conversation-inbox-api';
 import { toast } from 'sonner';
 import { toUserMessage } from '@/lib/supabase/errors';
 
@@ -69,6 +73,7 @@ export function ProjectResponsesPanel({
   const rejectResponse = useRejectProjectWorkerResponse(projectId);
   const [filter, setFilter] = useState<ProjectResponseFilter>('all');
   const [profilePreview, setProfilePreview] = useState<ProjectResponderProfilePreview | null>(null);
+  const unreadByConversationId = useConversationUnreadByIdMap();
 
   const discussAssignment = useCallback(
     (assignmentId: string) => {
@@ -241,6 +246,10 @@ export function ProjectResponsesPanel({
                   openProjectChat.isPending &&
                   openProjectChat.variables === row.assignment_id
                 }
+                discussUnreadCount={conversationUnreadFromMap(
+                  unreadByConversationId,
+                  row.pre_handshake_conversation_id,
+                )}
                 onOpenDetail={
                   projectResponseRowMayOpenAssignment(row)
                     ? () => navigateToAssignment(row.assignment_id)

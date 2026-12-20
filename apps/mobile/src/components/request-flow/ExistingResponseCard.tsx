@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { MilestonePlanCard } from '@/components/request-flow/MilestonePlanCard';
 import { Badge } from '@/components/ui/Badge';
+import { PreHandshakeDiscussButton } from '@/components/PreHandshakeDiscussButton';
 import { Button } from '@/components/ui/Button';
 import type { MilestoneProposalItem } from '@/features/requests/milestones';
 import {
@@ -30,6 +31,9 @@ type Props = {
   proposedDeliveryTimezone?: string | null;
   compactPendingStatus?: boolean;
   pendingStatusLabel?: string;
+  onDiscussPress?: () => void;
+  discussLoading?: boolean;
+  discussUnreadCount?: number;
 };
 
 function isCounterOffer(
@@ -58,6 +62,9 @@ export function ExistingResponseCard({
   proposedDeliveryTimezone,
   compactPendingStatus = false,
   pendingStatusLabel = 'Awaiting acceptance',
+  onDiscussPress,
+  discussLoading,
+  discussUnreadCount,
 }: Props) {
   const colors = useColors();
   const { shadow } = useTheme();
@@ -136,6 +143,17 @@ export function ExistingResponseCard({
               <Text className="text-sm leading-6 text-ink">{proposedDeliveryLabel}</Text>
             </View>
           ) : null}
+        </View>
+      ) : null}
+
+      {onDiscussPress ? (
+        <View className="flex-row justify-end">
+          <PreHandshakeDiscussButton
+            compact
+            onPress={onDiscussPress}
+            loading={discussLoading}
+            unreadCount={discussUnreadCount}
+          />
         </View>
       ) : null}
 

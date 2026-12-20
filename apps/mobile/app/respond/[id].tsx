@@ -16,7 +16,7 @@ import {
   type RequestLocationSheetHandle,
 } from '@/components/RequestLocationModal';
 import { ResponseCreationFlow } from '@/components/ResponseCreationFlow';
-import { hasProfilePhotoReady, useProfile } from '@/features/profile/api';
+import { useProfile } from '@/features/profile/api';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
@@ -53,6 +53,7 @@ import { useSession } from '@/features/auth/session';
 import { usePostOverflowActions } from '@/features/social/use-post-overflow-actions';
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { ReportIssueModal } from '@/components/ReportIssueModal';
+import { useConversationUnreadCount } from '@/features/requests/conversation-inbox-api';
 
 type PendingSubmit = {
   message: string | null;
@@ -85,7 +86,6 @@ export default function RespondScreen() {
   const [inFlow, setInFlow] = useState(false);
   const [flowStep, setFlowStep] = useState(0);
   const [flowKey, setFlowKey] = useState(0);
-  const [needsPhotoStep, setNeedsPhotoStep] = useState(false);
   const [locationModalLoading, setLocationModalLoading] = useState(false);
   const [locationModalError, setLocationModalError] = useState<string | null>(null);
   const autoStartPending = useRef(start === '1');
@@ -115,6 +115,11 @@ export default function RespondScreen() {
   useQueryErrorToast({ isError, isFetching: isPending, error: isError ? error : undefined });
   useQueryErrorToast(profile, { enabled: profile.isError && !profile.data });
   const preHandshakeConversation = useResponderPreHandshakeConversation(id);
+  const workerDiscussConversationId =
+    existingResponse && preHandshakeConversation.data
+      ? preHandshakeConversation.data
+      : null;
+  const workerDiscussUnread = useConversationUnreadCount(workerDiscussConversationId);
   const [pullRefreshing, setPullRefreshing] = useState(false);
 
   const onPullRefresh = useCallback(async () => {
@@ -171,11 +176,10 @@ export default function RespondScreen() {
 
   const beginFlow = useCallback(() => {
     respond.reset();
-    setNeedsPhotoStep(!hasProfilePhotoReady(profile.data));
     setFlowStep(0);
     setFlowKey((current) => current + 1);
     setInFlow(true);
-  }, [profile.data, respond.reset]);
+  }, [respond]);
 
   useEffect(() => {
     if (!autoStartPending.current || isPending || !request) return;
@@ -359,7 +363,6 @@ export default function RespondScreen() {
             initialMessage={initialMessage}
             initialProposedDeliveryDurationValue={existingResponse?.proposedDeliveryDurationValue}
             initialProposedDeliveryDurationUnit={existingResponse?.proposedDeliveryDurationUnit}
-            needsPhotoStep={needsPhotoStep}
             isUpdate={Boolean(existingResponse)}
             submitting={respond.isPending}
             submitError={respond.error}
@@ -405,9 +408,6 @@ export default function RespondScreen() {
       },
     ]);
   };
-
-  const workerDiscussConversationId =
-    existingResponse && preHandshakeConversation.data ? preHandshakeConversation.data : null;
 
   const scrollBottomPadding = workerDiscussConversationId ? 'pb-32' : 'pb-12';
 
@@ -479,6 +479,12 @@ export default function RespondScreen() {
             onEdit={beginFlow}
             onCancel={confirmWithdraw}
             cancelLoading={withdrawResponse.isPending}
+            onDiscussPress={
+              workerDiscussConversationId
+                ? () => router.push(`/messages/${workerDiscussConversationId}`)
+                : undefined
+            }
+            discussUnreadCount={workerDiscussUnread}
           />
         ) : respondAllowed ? (
           <View className="flex-row items-start gap-3 rounded-2xl bg-surface p-4">
@@ -520,6 +526,7 @@ export default function RespondScreen() {
       {workerDiscussConversationId ? (
         <ProjectGroupChatFab
           accessibilityLabel="Open chat with requester"
+          unreadCount={workerDiscussUnread}
           onPress={() => router.push(`/messages/${workerDiscussConversationId}`)}
         />
       ) : null}

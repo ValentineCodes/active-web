@@ -19,7 +19,7 @@ import { IonIcon } from '@/components/ui/IonIcon';
 import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { ionIcons } from '@/components/ui/ion-icons';
-import { hasProfilePhotoReady, useOptionalMyProfile } from '@/features/profile/api';
+import { useOptionalMyProfile } from '@/features/profile/api';
 import {
   savedLocationPosition,
   useMySavedLocations,
@@ -61,6 +61,7 @@ import { useOpenOverflowReportFromQuery } from '@/features/social/use-open-overf
 import { usePostOverflowActions } from '@/features/social/use-post-overflow-actions';
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { PostOverflowModals } from '@/components/social/PostOverflowModals';
+import { useConversationUnreadCount } from '@/features/requests/conversation-inbox-api';
 import {
   guestMaySubmitRequestResponse,
   guestShowsRequestParticipation,
@@ -108,7 +109,6 @@ export function RespondPage() {
   const [inFlow, setInFlow] = useState(false);
   const [flowStep, setFlowStep] = useState(0);
   const [flowKey, setFlowKey] = useState(0);
-  const [needsPhotoStep, setNeedsPhotoStep] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [locationModalLoading, setLocationModalLoading] = useState(false);
   const [locationModalError, setLocationModalError] = useState<string | null>(null);
@@ -130,6 +130,12 @@ export function RespondPage() {
     error,
     refetch,
   } = useRequestForResponse(id, position);
+
+  const workerDiscussConversationId =
+    existingResponse && preHandshakeConversation.data
+      ? preHandshakeConversation.data
+      : null;
+  const workerDiscussUnread = useConversationUnreadCount(workerDiscussConversationId);
 
   const userId = useOptionalUserId();
   const postOverflow = usePostOverflowActions({
@@ -188,11 +194,10 @@ export function RespondPage() {
 
   const beginFlow = useCallback(() => {
     respond.reset();
-    setNeedsPhotoStep(!hasProfilePhotoReady(profile.data));
     setFlowStep(0);
     setFlowKey((current) => current + 1);
     setInFlow(true);
-  }, [profile.data, respond]);
+  }, [respond]);
 
   const openLocationSheet = useCallback((pending: PendingLocationAction) => {
     void (async () => {
@@ -451,7 +456,6 @@ export function RespondPage() {
             initialMessage={initialMessage}
             initialProposedDeliveryDurationValue={existingResponse?.proposedDeliveryDurationValue}
             initialProposedDeliveryDurationUnit={existingResponse?.proposedDeliveryDurationUnit}
-            needsPhotoStep={needsPhotoStep}
             isUpdate={Boolean(existingResponse)}
             submitting={respond.isPending}
             submitError={respond.error instanceof Error ? respond.error : null}
@@ -464,9 +468,6 @@ export function RespondPage() {
       </>
     );
   }
-
-  const workerDiscussConversationId =
-    existingResponse && preHandshakeConversation.data ? preHandshakeConversation.data : null;
 
   const scrollBottomPadding = workerDiscussConversationId ? 'pb-32' : 'pb-12';
 
@@ -530,6 +531,15 @@ export function RespondPage() {
               onEdit={tryBeginFlow}
               onCancel={confirmWithdraw}
               cancelLoading={withdrawResponse.isPending}
+              onDiscussPress={
+                workerDiscussConversationId
+                  ? () =>
+                      router.push(
+                        conversationHref(workerDiscussConversationId, `/request/${id}`),
+                      )
+                  : undefined
+              }
+              discussUnreadCount={workerDiscussUnread}
             />
           ) : participationVisible && respondAllowed ? (
             <div className="flex flex-row items-start gap-3 rounded-2xl bg-surface p-4">
@@ -579,6 +589,7 @@ export function RespondPage() {
       {participationVisible && workerDiscussConversationId ? (
         <ProjectGroupChatFab
           accessibilityLabel="Open chat with requester"
+          unreadCount={workerDiscussUnread}
           onPress={() =>
             router.push(conversationHref(workerDiscussConversationId, `/request/${id}`))
           }

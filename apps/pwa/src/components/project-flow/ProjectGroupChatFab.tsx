@@ -2,12 +2,8 @@
 
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
+import { ChatUnreadBadge, chatUnreadBadgeLabel } from '@/components/ui/ChatUnreadBadge';
 import { useColors } from '@/theme/ThemeProvider';
-
-function fabUnreadBadgeLabel(count: number): string {
-  if (count > 99) return '99+';
-  return String(count);
-}
 
 export function ProjectGroupChatFab({
   onPress,
@@ -36,14 +32,7 @@ export function ProjectGroupChatFab({
       }}
     >
       <IonIcon icon={ionIcons['chatbubble-outline']} size={26} color={colors.onBrand} />
-      {unread > 0 ? (
-        <span
-          aria-hidden
-          className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full border-2 border-canvas bg-danger px-1 text-[10px] font-bold leading-none text-white shadow-sm"
-        >
-          {fabUnreadBadgeLabel(unread)}
-        </span>
-      ) : null}
+      <ChatUnreadBadge count={unread} />
     </button>
   );
 }

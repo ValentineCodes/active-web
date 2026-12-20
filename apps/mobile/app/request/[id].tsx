@@ -50,6 +50,10 @@ import {
   useRequestResponses,
 } from '@/features/requests/requester-api';
 import { useOpenPreHandshakeConversation } from '@/features/requests/conversation-api';
+import {
+  conversationUnreadFromMap,
+  useConversationUnreadByIdMap,
+} from '@/features/requests/conversation-inbox-api';
 import { myRequestActivityBadge } from '@/features/requests/activity-list';
 import { partitionRequestResponsesForRequester } from '@/features/requests/request-response-sections';
 import { responseStatusBadge } from '@/features/requests/status';
@@ -151,6 +155,7 @@ export default function RequestDetailScreen() {
     [extendDeadlineAt],
   );
   const openPreHandshakeChat = useOpenPreHandshakeConversation();
+  const unreadByConversationId = useConversationUnreadByIdMap();
   const queryClient = useQueryClient();
   const wallet = useMyWallet();
   const paymentStructure = useRequestPaymentStructure(id);
@@ -571,6 +576,10 @@ export default function RequestDetailScreen() {
           openPreHandshakeChat.isPending &&
           openPreHandshakeChat.variables === response.response_id
         }
+        discussUnreadCount={conversationUnreadFromMap(
+          unreadByConversationId,
+          response.pre_handshake_conversation_id,
+        )}
       />
     );
   };

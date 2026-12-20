@@ -31,6 +31,7 @@ function row(
     creator_may_review: false,
     open_accept_vote_proposal_id: null as unknown as string,
     project_requires_contributor_governance: false,
+    pre_handshake_conversation_id: null as unknown as string,
     ...overrides,
   };
 }

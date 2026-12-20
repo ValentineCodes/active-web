@@ -452,8 +452,21 @@ select throws_ok(
 select pg_temp.act_as_owner() as _ \gset
 update public.profiles
 set avatar_path = '55555555-5555-5555-5555-555555555555/avatar.jpg',
-    avatar_captured_in_app = true
+    avatar_captured_in_app = false
 where id = '55555555-5555-5555-5555-555555555555'::uuid;
+
+select pg_temp.act_as('55555555-5555-5555-5555-555555555555') as _ \gset
+select lives_ok(
+  format(
+    $$select respond_to_request(%L, null, null, 6.5000, 3.3800, now() + interval '7 days')$$,
+    :'request_id'
+  ),
+  'respond_to_request accepts avatar_path without avatar_captured_in_app'
+);
+
+delete from public.request_responses
+where request_id = :'request_id'::uuid
+  and responder_id = '55555555-5555-5555-5555-555555555555'::uuid;
 
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222') as _ \gset
 select respond_to_request(

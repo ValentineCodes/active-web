@@ -32,6 +32,10 @@ import { InlineError } from '@/components/ui/StateView';
 import { REQUEST_MAX_LIFETIME_HOURS } from '@/features/domain/model';
 import { myRequestActivityBadge } from '@/features/requests/activity-list';
 import { useOpenPreHandshakeConversation } from '@/features/requests/conversation-api';
+import {
+  conversationUnreadFromMap,
+  useConversationUnreadByIdMap,
+} from '@/features/requests/conversation-inbox-api';
 import { isRequestEditable } from '@/features/requests/edit-eligibility';
 import { partitionRequestResponsesForRequester } from '@/features/requests/request-response-sections';
 import {
@@ -129,6 +133,7 @@ export function RequestDetailPage() {
   const acceptResponse = useAcceptResponse(id);
   const declineResponse = useDeclineResponse(id);
   const openPreHandshakeChat = useOpenPreHandshakeConversation();
+  const unreadByConversationId = useConversationUnreadByIdMap();
   const viewerUserId = useUserId();
   const ownerOverflow = usePostOverflowActions({
     entity: 'request',
@@ -484,6 +489,10 @@ export function RequestDetailPage() {
           openPreHandshakeChat.isPending &&
           openPreHandshakeChat.variables === response.response_id
         }
+        discussUnreadCount={conversationUnreadFromMap(
+          unreadByConversationId,
+          response.pre_handshake_conversation_id,
+        )}
       />
     );
   };

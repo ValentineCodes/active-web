@@ -39,7 +39,7 @@ export function messageBubbleShellClassName({
       CONVERSATION_BUBBLE_SHELL_RADIUS,
       isOutgoing
         ? cn(CONVERSATION_BUBBLE_SHELL_TAIL_OUTGOING, 'bg-active')
-        : cn(CONVERSATION_BUBBLE_SHELL_TAIL_INCOMING, 'border border-hairline bg-elevated'),
+        : cn(CONVERSATION_BUBBLE_SHELL_TAIL_INCOMING, 'border-hairline bg-elevated border'),
     );
   }
 

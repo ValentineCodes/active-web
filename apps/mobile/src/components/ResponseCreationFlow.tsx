@@ -49,7 +49,6 @@ type ResponseCreationFlowProps = {
   initialMessage: string;
   initialProposedDeliveryDurationValue?: number | null;
   initialProposedDeliveryDurationUnit?: DeliveryDurationUnit | null;
-  needsPhotoStep: boolean;
   isUpdate: boolean;
   submitting: boolean;
   submitError: unknown;
@@ -229,7 +228,6 @@ export function ResponseCreationFlow({
   initialMessage,
   initialProposedDeliveryDurationValue,
   initialProposedDeliveryDurationUnit,
-  needsPhotoStep,
   isUpdate,
   submitting,
   submitError,
@@ -262,11 +260,12 @@ export function ResponseCreationFlow({
     }),
   );
 
+  const photoReady = hasProfilePhotoReady(profile.data);
+  const needsPhotoStep = !profile.isPending && !photoReady;
   const stepCount = needsPhotoStep ? 4 : 3;
   const offerStep = needsPhotoStep ? 1 : 0;
   const messageStep = needsPhotoStep ? 2 : 1;
   const deliveryStep = needsPhotoStep ? 3 : 2;
-  const photoReady = hasProfilePhotoReady(profile.data);
 
   const requesterOffer = request.offered_amount;
   if (requesterOffer === null) {

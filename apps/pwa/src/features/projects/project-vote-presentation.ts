@@ -91,11 +91,7 @@ export function findOpenReleasePaymentVoteInList(
   );
 }
 
-/**
- * Pass threshold for creator finalize actions — uses effective tally (non-voters count as yes),
- * same as `is_passing_threshold` on list_open_project_vote_proposals and finalize RPCs.
- * Cast-only yes/no weights from the list are for the bar UI only.
- */
+/** Cast-ballot pass preview (abstentions do not count as yes). */
 export function projectVoteEffectiveTallyPassesThreshold(input: {
   is_passing_threshold?: boolean | null;
   yes_weight_kobo?: unknown;
@@ -111,6 +107,8 @@ export function projectReleasePaymentOwnerActions(
     | Pick<
         ProjectVoteDecisionRow,
         | 'kind'
+        | 'proposal_status'
+        | 'awaiting_creator_execution'
         | 'is_passing_threshold'
         | 'yes_weight_kobo'
         | 'no_weight_kobo'
@@ -132,9 +130,11 @@ export function projectReleasePaymentOwnerActions(
     vote.is_passing_threshold != null
       ? Boolean(vote.is_passing_threshold)
       : projectVoteEffectiveTallyPassesThreshold(vote);
+  const voteOpen = vote.proposal_status === 'open';
+  const voteFailed = vote.proposal_status === 'failed';
   return {
     passesThreshold,
-    showReleasePayment: passesThreshold,
-    showDeclinePayment: !passesThreshold,
+    showReleasePayment: Boolean(vote.awaiting_creator_execution),
+    showDeclinePayment: voteFailed || (voteOpen && !passesThreshold),
   };
 }

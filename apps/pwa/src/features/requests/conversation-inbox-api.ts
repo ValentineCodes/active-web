@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHasSession } from '@/features/auth/use-user-id';
@@ -84,6 +84,36 @@ export function useConversationInboxUnreadCount() {
     },
     refetchOnMount: 'always',
   });
+}
+
+/** Unread count for one thread (e.g. request pre-handshake / engagement chat FAB). */
+export function useConversationUnreadCount(conversationId: string | null | undefined) {
+  const enabled = useHasSession();
+  const inbox = useConversationInbox();
+  return useMemo(() => {
+    if (!enabled || !conversationId) return 0;
+    const row = inbox.data?.find((item) => item.conversationId === conversationId);
+    return row?.unreadCount ?? 0;
+  }, [conversationId, enabled, inbox.data]);
+}
+
+export function useConversationUnreadByIdMap() {
+  const inbox = useConversationInbox();
+  return useMemo(() => {
+    const map = new Map<string, number>();
+    for (const row of inbox.data ?? []) {
+      map.set(row.conversationId, row.unreadCount);
+    }
+    return map;
+  }, [inbox.data]);
+}
+
+export function conversationUnreadFromMap(
+  map: Map<string, number>,
+  conversationId: string | null | undefined,
+): number {
+  if (!conversationId) return 0;
+  return map.get(conversationId) ?? 0;
 }
 
 export async function markRequestConversationRead(conversationId: string): Promise<void> {
