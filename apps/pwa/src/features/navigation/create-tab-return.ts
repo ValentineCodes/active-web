@@ -1,4 +1,4 @@
-type TabPath = '/home' | '/search' | '/notifications';
+type TabPath = '/home' | '/search' | '/messages' | '/notifications';
 
 let lastTab: TabPath = '/home';
 let pendingReturnAfterComposer = false;
@@ -9,6 +9,10 @@ export function noteActiveTabPath(pathname: string) {
   }
   if (pathname === '/search' || pathname.startsWith('/search/')) {
     lastTab = '/search';
+    return;
+  }
+  if (pathname === '/messages' || pathname.startsWith('/messages/')) {
+    lastTab = '/messages';
     return;
   }
   if (pathname === '/notifications' || pathname.startsWith('/notifications/')) {
