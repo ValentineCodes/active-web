@@ -92,7 +92,7 @@ function MediaViewerStackedItem({
         <img
           src={mediaUri}
           alt={item.accessibilityLabel ?? ''}
-          className="block h-auto w-full object-contain"
+          className="mx-auto block h-auto w-full object-contain"
           decoding="async"
         />
       ) : (
@@ -100,7 +100,7 @@ function MediaViewerStackedItem({
           src={mediaUri}
           controls
           playsInline
-          className="block w-full"
+          className="mx-auto block w-full object-contain"
           style={{ backgroundColor: VIDEO_BACKGROUND }}
           aria-label={item.accessibilityLabel ?? 'Video'}
         />
@@ -185,11 +185,11 @@ function MediaViewerBody({
       onPointerDown={(event) => event.stopPropagation()}
       onTouchStart={(event) => event.stopPropagation()}
     >
-      <div className="flex h-[52px] shrink-0 items-center justify-end px-4">
+      <div className="flex h-14 shrink-0 items-center justify-end border-b border-hairline bg-canvas px-4">
         <button
           type="button"
           onClick={onClose}
-          className="flex size-11 items-center justify-center rounded-full active:opacity-80"
+          className="flex size-11 items-center justify-center rounded-full bg-elevated text-ink ring-1 ring-hairline active:opacity-80"
           aria-label="Close"
         >
           <IonIcon icon={ionIcons.close} size={28} color="currentColor" />
@@ -198,7 +198,10 @@ function MediaViewerBody({
 
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
+        className={cn(
+          'min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]',
+          items.length === 1 && 'flex flex-col justify-center',
+        )}
         onTouchMove={(event) => event.stopPropagation()}
       >
         {items.map((item, index) => {

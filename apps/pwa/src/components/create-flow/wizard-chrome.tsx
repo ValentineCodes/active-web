@@ -5,7 +5,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import { MediaViewer } from '@/components/media/MediaViewer';
 import { IconButton } from '@/components/ui/IconButton';
 import { IonIcon } from '@/components/ui/IonIcon';
-import { ionIcons, type IonIconName } from '@/components/ui/ion-icons';
+import { ionIcons } from '@/components/ui/ion-icons';
 import { cn } from '@/lib/cn';
 import { useColors } from '@/theme/ThemeProvider';
 
@@ -115,35 +115,6 @@ export function WizardWhenPill({
   );
 }
 
-export function PhotoSourceButton({
-  icon,
-  label,
-  onClick,
-  disabled,
-}: {
-  icon: IonIconName;
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  const colors = useColors();
-
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="flex flex-1 flex-col items-center gap-3 rounded-2xl bg-surface px-4 py-6 active:opacity-90 disabled:opacity-50"
-    >
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-active/15">
-        <IonIcon icon={ionIcons[icon]} size={24} color={colors.active} />
-      </span>
-      <span className="text-base font-semibold text-ink">{label}</span>
-    </button>
-  );
-}
-
 export function useWizardStepFocus(
   step: number,
   focusStep: number,
@@ -187,26 +158,58 @@ export function useWizardStepFocus(
   }, [focusStep, ref, startDelayMs, step]);
 }
 
-export function WizardMediaRemoveButton({
-  accessibilityLabel,
-  onClick,
-  disabled,
+const wizardMediaOverlayIconButtonClass =
+  'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-canvas/95 shadow-sm ring-1 ring-hairline active:opacity-90 disabled:opacity-50 dark:bg-elevated/95';
+
+export function WizardMediaOverlayActions({
+  onBrowse,
+  browseAccessibilityLabel,
+  browseDisabled,
+  onRemove,
+  removeAccessibilityLabel,
+  removeDisabled,
 }: {
-  accessibilityLabel: string;
-  onClick: () => void;
-  disabled?: boolean;
+  onBrowse?: () => void;
+  browseAccessibilityLabel?: string;
+  browseDisabled?: boolean;
+  onRemove?: () => void;
+  removeAccessibilityLabel?: string;
+  removeDisabled?: boolean;
 }) {
   const colors = useColors();
+  if (!onBrowse && !onRemove) return null;
+
   return (
-    <button
-      type="button"
-      aria-label={accessibilityLabel}
-      disabled={disabled}
-      onClick={onClick}
-      className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-canvas/95 shadow-sm ring-1 ring-hairline active:opacity-90 disabled:opacity-50 dark:bg-elevated/95"
-    >
-      <IonIcon icon={ionIcons.close} size={22} color={colors.ink} />
-    </button>
+    <div className="absolute right-3 top-3 z-10 flex flex-row gap-3">
+      {onBrowse ? (
+        <button
+          type="button"
+          aria-label={browseAccessibilityLabel ?? 'Replace media'}
+          disabled={browseDisabled}
+          onClick={(event) => {
+            event.stopPropagation();
+            onBrowse();
+          }}
+          className={cn(wizardMediaOverlayIconButtonClass, 'rotate-45')}
+        >
+          <IonIcon icon={ionIcons['attach-outline']} size={22} color={colors.ink} />
+        </button>
+      ) : null}
+      {onRemove ? (
+        <button
+          type="button"
+          aria-label={removeAccessibilityLabel ?? 'Remove'}
+          disabled={removeDisabled}
+          onClick={(event) => {
+            event.stopPropagation();
+            onRemove();
+          }}
+          className={wizardMediaOverlayIconButtonClass}
+        >
+          <IonIcon icon={ionIcons.close} size={22} color={colors.ink} />
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -215,11 +218,15 @@ export function WizardPhotoPreview({
   alt,
   onRemove,
   removeDisabled,
+  onBrowse,
+  browseDisabled,
 }: {
   uri: string;
   alt: string;
   onRemove?: () => void;
   removeDisabled?: boolean;
+  onBrowse?: () => void;
+  browseDisabled?: boolean;
 }) {
   const [viewerOpen, setViewerOpen] = useState(false);
 
@@ -237,13 +244,14 @@ export function WizardPhotoPreview({
           className="absolute inset-0 z-[2] active:opacity-95"
           onClick={() => setViewerOpen(true)}
         />
-        {onRemove ? (
-          <WizardMediaRemoveButton
-            accessibilityLabel="Remove photo"
-            disabled={removeDisabled}
-            onClick={onRemove}
-          />
-        ) : null}
+        <WizardMediaOverlayActions
+          onBrowse={onBrowse}
+          browseAccessibilityLabel="Replace photo"
+          browseDisabled={browseDisabled}
+          onRemove={onRemove}
+          removeAccessibilityLabel="Remove photo"
+          removeDisabled={removeDisabled}
+        />
       </div>
       {viewerOpen ? (
         <MediaViewer
@@ -265,4 +273,28 @@ export function WizardPhotoPreview({
 
 export function isLocalAttachmentUri(uri: string) {
   return uri.startsWith('blob:') || uri.startsWith('data:');
+}
+
+export function WizardPostMediaPlaceholder({
+  onBrowse,
+  disabled,
+}: {
+  onBrowse: () => void;
+  disabled?: boolean;
+}) {
+  const colors = useColors();
+
+  return (
+    <button
+      type="button"
+      aria-label="Add photo or video"
+      disabled={disabled}
+      onClick={onBrowse}
+      className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl bg-surface active:opacity-90 disabled:opacity-50"
+    >
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-active/15">
+        <IonIcon icon={ionIcons['images-outline']} size={24} color={colors.active} />
+      </span>
+    </button>
+  );
 }

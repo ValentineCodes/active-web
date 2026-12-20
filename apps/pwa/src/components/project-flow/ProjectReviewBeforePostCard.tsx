@@ -1,7 +1,6 @@
 'use client';
 
-import { WizardPhotoPreview } from '@/components/create-flow/wizard-chrome';
-import { RequestPostVideoPreview } from '@/components/request-flow/RequestPostVideoPreview';
+import { WizardPostMediaSlot } from '@/components/request-flow/WizardPostMediaSlot';
 import { RequestTagsLine } from '@/components/request-flow/RequestTagsLine';
 import { MARKET } from '@/config';
 import { formatMoney } from '@/lib/format';
@@ -18,10 +17,12 @@ export function ProjectReviewBeforePostCard({
   previewUri,
   videoPreviewUri,
   videoPosterPreviewUri,
+  onBrowseMedia,
   onRemovePhoto,
   onRemoveVideo,
   removePhotoDisabled,
   removeVideoDisabled,
+  mediaLoading,
   reviewHeading = 'Review before creating',
 }: {
   title: string;
@@ -35,12 +36,15 @@ export function ProjectReviewBeforePostCard({
   previewUri?: string | null;
   videoPreviewUri?: string | null;
   videoPosterPreviewUri?: string | null;
+  onBrowseMedia: () => void;
   onRemovePhoto?: () => void;
   onRemoveVideo?: () => void;
   removePhotoDisabled?: boolean;
   removeVideoDisabled?: boolean;
+  mediaLoading?: boolean;
   reviewHeading?: string;
 }) {
+  const mediaDisabled = removePhotoDisabled || removeVideoDisabled;
   const budgetLabel = formatMoney(budgetMajor, MARKET.currency);
   const minTargetLabel = formatMoney(minTargetMajor, MARKET.currency);
   const minContributionLabel = formatMoney(minContributionMajor, MARKET.currency);
@@ -48,22 +52,17 @@ export function ProjectReviewBeforePostCard({
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-hairline bg-elevated p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-subtle">{reviewHeading}</p>
-      {previewUri ? (
-        <WizardPhotoPreview
-          uri={previewUri}
-          alt="Project photo"
-          onRemove={onRemovePhoto}
-          removeDisabled={removePhotoDisabled}
-        />
-      ) : null}
-      {videoPreviewUri ? (
-        <RequestPostVideoPreview
-          uri={videoPreviewUri}
-          posterUri={videoPosterPreviewUri}
-          onRemove={onRemoveVideo}
-          removeDisabled={removeVideoDisabled}
-        />
-      ) : null}
+      <WizardPostMediaSlot
+        photoUri={previewUri}
+        videoUri={videoPreviewUri}
+        videoPosterUri={videoPosterPreviewUri}
+        photoAlt="Project photo"
+        onBrowse={onBrowseMedia}
+        onRemovePhoto={onRemovePhoto}
+        onRemoveVideo={onRemoveVideo}
+        disabled={mediaDisabled}
+        loading={mediaLoading}
+      />
       <p className="truncate text-xl font-bold text-ink">{title}</p>
       {description ? (
         <p className="line-clamp-2 text-sm leading-5 text-muted">{description}</p>

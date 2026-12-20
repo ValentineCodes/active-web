@@ -33,13 +33,12 @@ import {
   type SavedLocation,
 } from '@/features/profile/saved-locations-api';
 import { isFundedOffer, summarizeRequestFunding } from '@/features/requests/funding';
+import { uploadRequestPhoto } from '@/features/requests/request-media';
 import {
-  chooseRequestPhotoFromLibrary,
-  takeRequestPhoto,
-  uploadRequestPhoto,
-} from '@/features/requests/request-media';
-import { LiveRequestPostVideoCapture } from '@/components/request-flow/LiveRequestPostVideoCapture';
-import { RequestPostMediaActions } from '@/components/request-flow/RequestPostMediaActions';
+  pickRequestPostMediaFile,
+  requestPostMediaFileIsVideo,
+  requestPostMediaFromFile,
+} from '@/features/requests/request-post-media-browse';
 import { RequestPostSubmitOverlay } from '@/components/request-flow/RequestPostSubmitOverlay';
 import {
   POST_SUBMIT_OVERLAY_IDLE,
@@ -47,9 +46,6 @@ import {
   type PostSubmitOverlayModel,
 } from '@/features/requests/post-submit-overlay';
 import {
-  canUseLivePostVideoRecorder,
-  chooseRequestPostVideoFromLibrary,
-  recordRequestPostVideo,
   uploadRequestPostVideo,
   type RequestPostVideoAsset,
 } from '@/features/requests/request-post-video';
@@ -285,7 +281,6 @@ export function RequestCreateWizard({
     useState<PostSubmitOverlayModel>(POST_SUBMIT_OVERLAY_IDLE);
   const [storedVideoCleared, setStoredVideoCleared] = useState(false);
   const [storedAttachmentCleared, setStoredAttachmentCleared] = useState(false);
-  const [videoRecorderOpen, setVideoRecorderOpen] = useState(false);
   const [videoLoading, setVideoLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
@@ -309,7 +304,6 @@ export function RequestCreateWizard({
 
   const abortWizardAndClose = useCallback(() => {
     setPostSubmitOverlay(POST_SUBMIT_OVERLAY_IDLE);
-    setVideoRecorderOpen(false);
     setLocationModalOpen(false);
     setLocationModalError(null);
     onClose();
@@ -524,35 +518,28 @@ export function RequestCreateWizard({
     (Boolean(attachmentUri) ||
       (isEdit && Boolean(existing.data?.attachment_path) && !storedAttachmentCleared));
 
-  const chooseVideo = async (source: 'camera' | 'library') => {
-    if (source === 'camera' && canUseLivePostVideoRecorder()) {
-      setVideoRecorderOpen(true);
-      return;
-    }
-    setVideoLoading(true);
-    try {
-      const asset =
-        source === 'camera' ? await recordRequestPostVideo() : await chooseRequestPostVideoFromLibrary();
-      if (!asset) return;
-      replaceVideoAsset(asset);
-    } catch (e) {
-      toast.warning(e instanceof Error ? e.message : 'Could not add a video.');
-    } finally {
-      setVideoLoading(false);
-    }
-  };
+  const browsePostMedia = async () => {
+    if (submitInFlight || videoLoading) return;
+    const file = await pickRequestPostMediaFile();
+    if (!file) return;
 
-  const choosePhoto = async (source: 'camera' | 'library') => {
+    const processingVideo = requestPostMediaFileIsVideo(file);
+    if (processingVideo) setVideoLoading(true);
     try {
-      const asset = source === 'camera' ? await takeRequestPhoto() : await chooseRequestPhotoFromLibrary();
-      if (!asset) return;
+      const picked = await requestPostMediaFromFile(file);
+      if (picked.kind === 'video') {
+        replaceVideoAsset(picked.asset);
+        return;
+      }
       clearVideo();
       if (attachmentUri && isLocalAttachmentUri(attachmentUri)) URL.revokeObjectURL(attachmentUri);
-      setAttachmentUri(asset.uri);
-      setAttachmentMimeType(asset.mimeType ?? null);
-      setAttachmentFile(asset.file ?? null);
+      setAttachmentUri(picked.asset.uri);
+      setAttachmentMimeType(picked.asset.mimeType ?? null);
+      setAttachmentFile(picked.asset.file ?? null);
     } catch (e) {
-      toast.warning(e instanceof Error ? e.message : 'Could not add a photo.');
+      toast.warning(e instanceof Error ? e.message : 'Could not add media.');
+    } finally {
+      if (processingVideo) setVideoLoading(false);
     }
   };
 
@@ -1023,16 +1010,8 @@ export function RequestCreateWizard({
             <div className="flex flex-col gap-3">
               <h2 className="text-3xl font-bold leading-9 text-ink">Add a photo or video?</h2>
               <p className="text-base text-muted">
-                Optional. One photo or short video (10 seconds max)
+                One photo or short video (10 seconds max)
               </p>
-              <RequestPostMediaActions
-                disabled={submitInFlight}
-                loading={videoLoading}
-                onTakePhoto={() => void choosePhoto('camera')}
-                onRecordVideo={() => void chooseVideo('camera')}
-                onChoosePhoto={() => void choosePhoto('library')}
-                onChooseVideo={() => void chooseVideo('library')}
-              />
             </div>
 
             <RequestReviewBeforePostCard
@@ -1058,10 +1037,12 @@ export function RequestCreateWizard({
                   ? (videoAsset?.posterUri ?? savedVideoPosterUrl.data ?? null)
                   : null
               }
+              onBrowseMedia={() => void browsePostMedia()}
               onRemovePhoto={clearAttachment}
               onRemoveVideo={clearVideo}
               removePhotoDisabled={submitInFlight}
               removeVideoDisabled={submitInFlight}
+              mediaLoading={videoLoading}
             />
 
             {REQUEST_REQUIRES_FUNDING && funding ? (
@@ -1083,16 +1064,6 @@ export function RequestCreateWizard({
         progressPercent={postSubmitOverlay.progressPercent}
         label={postSubmitOverlay.label}
       />
-
-      {videoRecorderOpen ? (
-        <LiveRequestPostVideoCapture
-          onClose={() => setVideoRecorderOpen(false)}
-          onCaptured={(asset) => {
-            replaceVideoAsset(asset);
-            setVideoRecorderOpen(false);
-          }}
-        />
-      ) : null}
 
       <RequestLocationModal
         open={locationModalOpen}

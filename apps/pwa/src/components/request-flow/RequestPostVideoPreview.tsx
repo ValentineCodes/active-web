@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { WizardMediaRemoveButton } from '@/components/create-flow/wizard-chrome';
+import { WizardMediaOverlayActions } from '@/components/create-flow/wizard-chrome';
 import { MediaViewer } from '@/components/media/MediaViewer';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
@@ -12,10 +12,20 @@ type Props = {
   posterUri?: string | null;
   onRemove?: () => void;
   removeDisabled?: boolean;
+  onBrowse?: () => void;
+  browseDisabled?: boolean;
   className?: string;
 };
 
-export function RequestPostVideoPreview({ uri, posterUri, onRemove, removeDisabled, className }: Props) {
+export function RequestPostVideoPreview({
+  uri,
+  posterUri,
+  onRemove,
+  removeDisabled,
+  onBrowse,
+  browseDisabled,
+  className,
+}: Props) {
   const [viewerOpen, setViewerOpen] = useState(false);
 
   return (
@@ -51,13 +61,14 @@ export function RequestPostVideoPreview({ uri, posterUri, onRemove, removeDisabl
             <IonIcon icon={ionIcons.play} size={28} color="#ffffff" />
           </span>
         </button>
-        {onRemove ? (
-          <WizardMediaRemoveButton
-            accessibilityLabel="Remove video"
-            disabled={removeDisabled}
-            onClick={onRemove}
-          />
-        ) : null}
+        <WizardMediaOverlayActions
+          onBrowse={onBrowse}
+          browseAccessibilityLabel="Replace video"
+          browseDisabled={browseDisabled}
+          onRemove={onRemove}
+          removeAccessibilityLabel="Remove video"
+          removeDisabled={removeDisabled}
+        />
       </div>
       {viewerOpen ? (
         <MediaViewer

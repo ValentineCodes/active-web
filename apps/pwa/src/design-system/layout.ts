@@ -33,6 +33,7 @@ export const zIndex = {
   sheet: 80,
   /** Confirm prompts above profile `VaulSheet` (z-100). */
   sheetElevated: 110,
-  mediaViewer: 120,
+  /** Above create wizards (`WizardHeader` uses z-140). */
+  mediaViewer: 150,
   header: 10,
 } as const;
