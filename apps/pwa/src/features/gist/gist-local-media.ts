@@ -1,10 +1,11 @@
 import { toast } from 'sonner';
 
-import { GIST_DRAFT_LIMITS } from '@/config/index';
+import { GIST_DRAFT_LIMITS, REQUEST_POST_VIDEO } from '@/config/index';
 import { gistImagesOverPickMessage } from '@/features/gist/gist-media-cap-messages';
-import { pickRequestPhotos, type RequestPhotoAsset } from '@/features/requests/request-media';
+import { type RequestPhotoAsset } from '@/features/requests/request-media';
 import {
-  chooseGistVideosFromLibrary,
+  buildGistComposerVideoAssetFromFile,
+  mapGistVideoPickerError,
   type RequestPostVideoAsset,
 } from '@/features/requests/request-post-video';
 import { createIdempotencyKey } from '@/lib/idempotency-key';
@@ -64,24 +65,131 @@ export function gistVideoSlotsRemaining(currentVideoCount: number) {
   return Math.max(0, GIST_DRAFT_LIMITS.maxVideos - currentVideoCount);
 }
 
-/** Library picker — multiple selection capped to remaining gist slots (up to {@link GIST_DRAFT_LIMITS.maxImages}). */
-export async function pickGistPhotosFromLibrary(currentImageCount: number): Promise<RequestPhotoAsset[]> {
-  const slotsLeft = gistImageSlotsRemaining(currentImageCount);
-  if (slotsLeft <= 0) return [];
-  return pickRequestPhotos(slotsLeft, {
-    maxPerPick: GIST_DRAFT_LIMITS.maxImages,
-    rejectOverSelection: true,
-    onSelectionOverCap: (_selectedCount, allowedCount) => {
-      toast.message(gistImagesOverPickMessage(allowedCount));
-    },
+const GIST_IMAGE_ACCEPT =
+  'image/jpeg,image/png,image/webp,image/heic,image/heif';
+
+function gistBrowseAccept(): string {
+  return `${GIST_IMAGE_ACCEPT},${REQUEST_POST_VIDEO.mimeTypes.join(',')},video/*,image/*`;
+}
+
+function photoAssetFromFile(file: File): RequestPhotoAsset {
+  return {
+    uri: URL.createObjectURL(file),
+    mimeType: file.type || null,
+    file,
+  };
+}
+
+function fileExtension(file: File): string | null {
+  return file.name.split('.').pop()?.toLowerCase() ?? null;
+}
+
+function isGistBrowseImageFile(file: File): boolean {
+  const mime = file.type?.split(';')[0]?.trim().toLowerCase() ?? '';
+  if (mime.startsWith('video/')) return false;
+  if (mime.startsWith('image/')) return true;
+  const ext = fileExtension(file);
+  return (
+    ext === 'jpg' ||
+    ext === 'jpeg' ||
+    ext === 'png' ||
+    ext === 'webp' ||
+    ext === 'heic' ||
+    ext === 'heif'
+  );
+}
+
+function isGistBrowseVideoFile(file: File): boolean {
+  const mime = file.type?.split(';')[0]?.trim().toLowerCase() ?? '';
+  if (mime.startsWith('image/')) return false;
+  if (mime.startsWith('video/')) return true;
+  const ext = fileExtension(file);
+  return (
+    ext === 'mp4' ||
+    ext === 'mov' ||
+    ext === 'qt' ||
+    ext === 'webm' ||
+    ext === '3gp' ||
+    ext === '3g2' ||
+    ext === 'm4v'
+  );
+}
+
+function pickGistBrowseFiles(maxCount: number): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = gistBrowseAccept();
+    input.multiple = maxCount > 1;
+    input.style.display = 'none';
+    document.body.appendChild(input);
+
+    const cleanup = () => {
+      input.removeEventListener('change', onChange);
+      input.remove();
+    };
+
+    const onChange = () => {
+      const files = input.files ? [...input.files] : [];
+      cleanup();
+      resolve(files);
+    };
+
+    input.addEventListener('change', onChange, { once: true });
+    input.click();
   });
 }
 
-/** Library picker — `multiple` when more than one video slot remains. */
-export async function pickGistVideosFromLibrary(
+export type GistComposerBrowseMedia = {
+  photos: RequestPhotoAsset[];
+  videos: RequestPostVideoAsset[];
+};
+
+/** System file picker for gist images and video (same gesture as chat composer browse). */
+export async function browseGistComposerMedia(
+  currentImageCount: number,
   currentVideoCount: number,
-): Promise<RequestPostVideoAsset[]> {
-  const slotsLeft = gistVideoSlotsRemaining(currentVideoCount);
-  if (slotsLeft <= 0) return [];
-  return chooseGistVideosFromLibrary(slotsLeft);
+): Promise<GistComposerBrowseMedia> {
+  const imageSlots = gistImageSlotsRemaining(currentImageCount);
+  const videoSlots = gistVideoSlotsRemaining(currentVideoCount);
+  if (imageSlots <= 0 && videoSlots <= 0) {
+    return { photos: [], videos: [] };
+  }
+
+  const maxPick = imageSlots + videoSlots;
+  let files = await pickGistBrowseFiles(maxPick);
+  if (files.length === 0) return { photos: [], videos: [] };
+
+  if (files.length > maxPick) {
+    toast.message(gistImagesOverPickMessage(maxPick));
+    files = files.slice(0, maxPick);
+  }
+
+  const photos: RequestPhotoAsset[] = [];
+  const videos: RequestPostVideoAsset[] = [];
+  let videoErrorMessage: string | null = null;
+
+  for (const file of files) {
+    if (isGistBrowseImageFile(file)) {
+      if (photos.length >= imageSlots) continue;
+      photos.push(photoAssetFromFile(file));
+      continue;
+    }
+    if (isGistBrowseVideoFile(file)) {
+      if (videoSlots <= 0 || videos.length >= videoSlots) continue;
+      try {
+        videos.push(await buildGistComposerVideoAssetFromFile(file));
+      } catch (error) {
+        videoErrorMessage = mapGistVideoPickerError(error);
+      }
+    }
+  }
+
+  if (videos.length === 0 && videoErrorMessage && photos.length === 0) {
+    toast.error(videoErrorMessage);
+  } else if (videoErrorMessage && videos.length === 0 && photos.length > 0) {
+    toast.message(videoErrorMessage);
+  }
+
+  return { photos, videos };
 }

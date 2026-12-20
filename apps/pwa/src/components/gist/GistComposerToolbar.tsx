@@ -2,14 +2,14 @@
 
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 import { toast } from 'sonner';
 
-import { GIST_DRAFT_LIMITS } from '@/config/index';
 import {
   gistImageAtCapMessage,
   gistVideoAtCapMessage,
 } from '@/features/gist/gist-media-cap-messages';
+import { GIST_DRAFT_LIMITS } from '@/config/index';
 import { countGistMedia } from '@/features/gist/document-schema';
 import {
   deleteGistBlockAt,
@@ -19,103 +19,22 @@ import {
 } from '@/features/gist/gist-editor-commands';
 import { focusGistEditorAfterPicker } from '@/features/gist/gist-editor-focus';
 import {
+  browseGistComposerMedia,
   gistImageSlotsRemaining,
   gistVideoSlotsRemaining,
-  pickGistPhotosFromLibrary,
-  pickGistVideosFromLibrary,
   registerGistLocalMedia,
   releaseGistLocalMedia,
 } from '@/features/gist/gist-local-media';
-import { chooseRequestPhotoFromLibrary, takeRequestPhoto } from '@/features/requests/request-media';
+import { chooseRequestPhotoFromLibrary } from '@/features/requests/request-media';
 import {
-  canUseLivePostVideoRecorder,
   captureVideoPosterUri,
   chooseGistVideoFromLibrary,
-  recordGistVideoFromCamera,
 } from '@/features/requests/request-post-video';
 import { GistEditorLinkSheet } from '@/components/gist/GistEditorLinkSheet';
 import { useGistEditorLinkSheet } from '@/features/gist/gist-editor-link';
 import { useGistFloatingToolbarBottomPx } from '@/features/gist/gist-floating-toolbar-layout';
 import { IconButton } from '@/components/ui/IconButton';
-import { IonIcon } from '@/components/ui/IonIcon';
-import { ionIcons, type IonIconName } from '@/components/ui/ion-icons';
-import { VaulSheet } from '@/components/ui/VaulSheet';
 import { cn } from '@/lib/cn';
-import { useColors } from '@/theme/ThemeProvider';
-
-function GistMediaSourceRow({
-  label,
-  icon,
-  onClick,
-}: {
-  label: string;
-  icon: IonIconName;
-  onClick: () => void;
-}) {
-  const colors = useColors();
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full flex-row items-center gap-4 rounded-2xl py-3 text-left active:opacity-80"
-    >
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-active-soft">
-        <IonIcon icon={ionIcons[icon]} size={22} color={colors.active} />
-      </span>
-      <span className="text-base font-semibold text-ink">{label}</span>
-    </button>
-  );
-}
-
-function GistMediaSourceSheet({
-  open,
-  onClose,
-  onTakePhoto,
-  onTakeVideo,
-  onChoosePhotos,
-  onChooseVideos,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onTakePhoto: () => void;
-  onTakeVideo: () => void;
-  onChoosePhotos: () => void;
-  onChooseVideos: () => void;
-}) {
-  const run = (action: () => void) => {
-    onClose();
-    action();
-  };
-
-  return (
-    <VaulSheet open={open} onClose={onClose} elevated>
-      <div className="relative flex flex-col gap-1 pb-2">
-        <div className="absolute right-0 top-0">
-          <IconButton icon="close" accessibilityLabel="Close" onClick={onClose} size={36} iconSize={22} />
-        </div>
-        <h2 className="pr-10 text-xl font-bold text-ink">Add media</h2>
-        <p className="mb-2 text-sm text-muted">Take a photo or video, or choose from your library.</p>
-        <GistMediaSourceRow icon="camera-outline" label="Take photo" onClick={() => run(onTakePhoto)} />
-        <GistMediaSourceRow
-          icon="videocam-outline"
-          label={GIST_DRAFT_LIMITS.maxVideos === 1 ? 'Take video' : 'Take videos'}
-          onClick={() => run(onTakeVideo)}
-        />
-        <p className="pt-2 text-sm font-medium text-muted">From library</p>
-        <GistMediaSourceRow
-          icon="images-outline"
-          label="Choose photos"
-          onClick={() => run(onChoosePhotos)}
-        />
-        <GistMediaSourceRow
-          icon="play-circle-outline"
-          label={GIST_DRAFT_LIMITS.maxVideos === 1 ? 'Choose video' : 'Choose videos'}
-          onClick={() => run(onChooseVideos)}
-        />
-      </div>
-    </VaulSheet>
-  );
-}
 
 export function useGistMediaInsertHandlers(
   editor: Editor | null,
@@ -268,71 +187,37 @@ export function useGistMediaInsertHandlers(
     [editor, scrollRootRef, toolbarRef],
   );
 
-  const pickImageFromLibrary = useCallback(async () => {
+  const browseGistMedia = useCallback(async () => {
     if (!editor) return;
-    const currentImages = countGistMedia(editor.getJSON()).images;
-    if (gistImageSlotsRemaining(currentImages) <= 0) {
+    const media = countGistMedia(editor.getJSON());
+    const imageSlots = gistImageSlotsRemaining(media.images);
+    const videoSlots = gistVideoSlotsRemaining(media.videos);
+    if (imageSlots <= 0 && videoSlots <= 0) {
       toast.message(gistImageAtCapMessage());
       return;
     }
-    const assets = await pickGistPhotosFromLibrary(currentImages);
-    if (assets.length === 0) return;
-    insertImageUris(assets.map((asset) => asset.uri));
-  }, [editor, insertImageUris]);
-
-  const pickImageFromCamera = useCallback(async () => {
-    if (!editor) return;
-    const currentImages = countGistMedia(editor.getJSON()).images;
-    if (gistImageSlotsRemaining(currentImages) <= 0) {
-      toast.message(gistImageAtCapMessage());
-      return;
-    }
-    const asset = await takeRequestPhoto();
-    if (!asset) return;
-    insertImageUris([asset.uri]);
-  }, [editor, insertImageUris]);
-
-  const pickVideoFromLibrary = useCallback(async () => {
-    if (!editor) return;
-    const currentVideos = countGistMedia(editor.getJSON()).videos;
-    if (gistVideoSlotsRemaining(currentVideos) <= 0) {
-      toast.message(gistVideoAtCapMessage());
-      return;
-    }
     try {
-      const assets = await pickGistVideosFromLibrary(currentVideos);
-      if (assets.length === 0) return;
-      await insertVideoAssets(assets);
+      const { photos, videos } = await browseGistComposerMedia(media.images, media.videos);
+      if (photos.length > 0) insertImageUris(photos.map((asset) => asset.uri));
+      if (videos.length > 0) {
+        await insertVideoAssets(
+          videos.map((asset) => ({
+            uri: asset.uri,
+            posterUri: asset.posterUri,
+            durationMs: asset.durationMs,
+          })),
+        );
+      }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not add the selected video.');
+      toast.error(error instanceof Error ? error.message : 'Could not add the selected media.');
     }
-  }, [editor, insertVideoAssets]);
-
-  const pickVideoFromCamera = useCallback(async () => {
-    if (!editor) return;
-    const currentVideos = countGistMedia(editor.getJSON()).videos;
-    if (gistVideoSlotsRemaining(currentVideos) <= 0) {
-      toast.message(gistVideoAtCapMessage());
-      return;
-    }
-    try {
-      const asset = await recordGistVideoFromCamera();
-      if (!asset) return;
-      await insertVideoAssets([asset]);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not add the selected video.');
-    }
-  }, [editor, insertVideoAssets]);
+  }, [editor, insertImageUris, insertVideoAssets]);
 
   return {
     beginReplaceImage,
     beginReplaceVideo,
     deleteAt,
-    pickImageFromLibrary,
-    pickImageFromCamera,
-    pickVideoFromLibrary,
-    pickVideoFromCamera,
-    canRecordVideo: canUseLivePostVideoRecorder(),
+    browseGistMedia,
   };
 }
 
@@ -345,10 +230,7 @@ export function GistComposerFloatingToolbar({
   canRedo,
   onUndo,
   onRedo,
-  onTakePhoto,
-  onTakeVideo,
-  onChoosePhotos,
-  onChooseVideos,
+  onBrowseMedia,
 }: {
   editor: Editor | null;
   toolbarRef: RefObject<HTMLDivElement | null>;
@@ -356,13 +238,9 @@ export function GistComposerFloatingToolbar({
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
-  onTakePhoto: () => void;
-  onTakeVideo: () => void;
-  onChoosePhotos: () => void;
-  onChooseVideos: () => void;
+  onBrowseMedia: () => void;
 }) {
   const bottomOffset = useGistFloatingToolbarBottomPx();
-  const [mediaSheetOpen, setMediaSheetOpen] = useState(false);
   const linkSheet = useGistEditorLinkSheet(editor);
   const formatScrollRef = useRef<HTMLDivElement>(null);
   const boldAnchorRef = useRef<HTMLSpanElement>(null);
@@ -449,7 +327,7 @@ export function GistComposerFloatingToolbar({
               iconSize={GIST_FLOATING_TOOLBAR_ICON_SIZE}
               iconClassName="rotate-45"
               accessibilityLabel="Add photo or video"
-              onClick={() => setMediaSheetOpen(true)}
+              onClick={onBrowseMedia}
             />
             <span ref={boldAnchorRef} className="inline-flex shrink-0">
               <IconButton
@@ -513,14 +391,6 @@ export function GistComposerFloatingToolbar({
         onApply={linkSheet.apply}
         onRemove={linkSheet.remove}
         onClearName={() => linkSheet.setName('')}
-      />
-      <GistMediaSourceSheet
-        open={mediaSheetOpen}
-        onClose={() => setMediaSheetOpen(false)}
-        onTakePhoto={onTakePhoto}
-        onTakeVideo={onTakeVideo}
-        onChoosePhotos={onChoosePhotos}
-        onChooseVideos={onChooseVideos}
       />
     </>
   );

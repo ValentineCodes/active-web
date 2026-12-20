@@ -281,10 +281,7 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
           canRedo={unifiedHistory.canRedo}
           onUndo={unifiedHistory.undo}
           onRedo={unifiedHistory.redo}
-          onTakePhoto={wrapPick(mediaHandlers.pickImageFromCamera)}
-          onTakeVideo={wrapPick(mediaHandlers.pickVideoFromCamera)}
-          onChoosePhotos={wrapPick(mediaHandlers.pickImageFromLibrary)}
-          onChooseVideos={wrapPick(mediaHandlers.pickVideoFromLibrary)}
+          onBrowseMedia={wrapPick(mediaHandlers.browseGistMedia)}
         />
 
         <div className="flex min-h-full flex-1 flex-col pb-28" onClick={handleBodySurfaceClick}>

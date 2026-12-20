@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import Link from '@/components/AppLink';
@@ -23,6 +23,7 @@ import { hasProviderCommitments, useAttendance } from '@/features/attendance/api
 import { useMyIdentityStatus } from '@/features/identity/api';
 import { useNotificationTagInterests } from '@/features/notifications/tag-interests';
 import { useMyProfile } from '@/features/profile/api';
+import { copyTextToClipboard, copyTextToClipboardSync } from '@/lib/copy-to-clipboard';
 import { formatPhoneDisplay } from '@/lib/format';
 import { toast } from 'sonner';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
@@ -49,6 +50,8 @@ export function ProfilePage() {
   const userId = useUserId();
   const [searchParams, setSearchParams] = useSearchParams();
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [phoneCopied, setPhoneCopied] = useState(false);
+  const phoneCopiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const profile = useMyProfile();
   const identityStatus = useMyIdentityStatus();
@@ -65,6 +68,32 @@ export function ProfilePage() {
   useEffect(() => {
     if (consumeProfileEditLivePhotoIntent()) setCaptureOpen(true);
   }, []);
+
+  useEffect(
+    () => () => {
+      if (phoneCopiedTimeoutRef.current) clearTimeout(phoneCopiedTimeoutRef.current);
+    },
+    [],
+  );
+
+  const acknowledgePhoneCopied = useCallback(() => {
+    setPhoneCopied(true);
+    if (phoneCopiedTimeoutRef.current) clearTimeout(phoneCopiedTimeoutRef.current);
+    phoneCopiedTimeoutRef.current = setTimeout(() => setPhoneCopied(false), 2000);
+  }, []);
+
+  const copyProfilePhone = useCallback(
+    (phone: string) => {
+      if (copyTextToClipboardSync(phone)) {
+        acknowledgePhoneCopied();
+        return;
+      }
+      void copyTextToClipboard(phone).then((copied) => {
+        if (copied) acknowledgePhoneCopied();
+      });
+    },
+    [acknowledgePhoneCopied],
+  );
 
   const onSelectTab = useCallback(
     (tab: ProfileHubTab) => {
@@ -142,13 +171,14 @@ export function ProfilePage() {
           {data.phone ? (
             <button
               type="button"
-              onClick={() => {
-                void navigator.clipboard.writeText(data.phone!);
-                toast.success('Phone number copied');
-              }}
+              onClick={() => copyProfilePhone(data.phone!)}
               className="inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 active:opacity-80"
             >
-              <IonIcon icon={ionIcons['copy-outline']} size={14} color={colors.active} />
+              <IonIcon
+                icon={phoneCopied ? ionIcons['checkmark-circle'] : ionIcons['copy-outline']}
+                size={14}
+                color={colors.active}
+              />
               <span className="text-sm font-medium text-muted">{formatPhoneDisplay(data.phone)}</span>
             </button>
           ) : null}

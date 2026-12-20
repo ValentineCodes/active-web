@@ -19,11 +19,13 @@ function browserLocalStorage(): Storage | null {
 
 export function readChatAttachmentAutoDownload(): boolean {
   const storage = browserLocalStorage();
-  if (!storage) return false;
+  if (!storage) return true;
   try {
-    return storage.getItem(STORAGE_KEY) === '1';
+    const stored = storage.getItem(STORAGE_KEY);
+    if (stored === null) return true;
+    return stored === '1';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -32,7 +34,7 @@ export function writeChatAttachmentAutoDownload(enabled: boolean): void {
   if (!storage) return;
   try {
     if (enabled) storage.setItem(STORAGE_KEY, '1');
-    else storage.removeItem(STORAGE_KEY);
+    else storage.setItem(STORAGE_KEY, '0');
     window.dispatchEvent(new Event('chat-attachment-auto-download'));
   } catch {
     // Ignore write failures.
@@ -53,7 +55,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 export function useChatAttachmentAutoDownloadPreference(): [boolean, (next: boolean) => void] {
-  const enabled = useSyncExternalStore(subscribe, readChatAttachmentAutoDownload, () => false);
+  const enabled = useSyncExternalStore(subscribe, readChatAttachmentAutoDownload, () => true);
   const setEnabled = useCallback((next: boolean) => writeChatAttachmentAutoDownload(next), []);
   return [enabled, setEnabled];
 }

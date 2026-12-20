@@ -27,11 +27,8 @@ export function ProfileGistCard({
         'shadow-card flex flex-row gap-3 rounded-2xl border border-hairline bg-elevated p-4 active:opacity-90',
       )}
     >
-      <div
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-surface ring-1 ring-hairline"
-        aria-hidden
-      >
-        <GistPostFeelGlyph feel={feel} size={24} />
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center" aria-hidden>
+        <GistPostFeelGlyph feel={feel} size={48} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className="line-clamp-2 text-lg font-bold leading-6 text-ink">{title}</p>
