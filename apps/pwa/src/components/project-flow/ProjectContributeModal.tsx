@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from '@/lib/navigation';
 
 import { InsufficientWalletSheet } from '@/components/request-flow/InsufficientWalletSheet';
-import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
+import { VaulSheet } from '@/components/ui/VaulSheet';
 import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
 import { MARKET } from '@/config';
 import { projectContributionAmountPresets } from '@/features/projects/project-contribute';
@@ -131,33 +131,16 @@ export function ProjectContributeModal({
 
   return (
     <>
-      <BottomSheet
+      <VaulSheet
         open={open}
         onClose={handleDismiss}
         dismissible={!contribute.isPending}
         className="max-h-[70dvh]"
-        footer={
-          <Button
-            label={contribute.isPending ? 'Contributing…' : 'Contribute'}
-            variant="active"
-            size="lg"
-            corner="2xl"
-            loading={contribute.isPending}
-            disabled={contribute.isPending}
-            onClick={submit}
-          />
-        }
       >
         <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-2xl font-bold text-ink">Contribute</h2>
-            <p className="text-base text-muted">
-              Add to the shared pool for {projectTitle.trim() || 'this project'}.
-            </p>
-          </div>
+          <h2 className="text-2xl font-bold text-ink">Contribute</h2>
 
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-semibold text-ink">Amount</p>
             <div className="rounded-2xl bg-surface px-5 py-4">
               <MoneyAmountInput
                 inputRef={inputRef}
@@ -214,12 +197,21 @@ export function ProjectContributeModal({
           {contribute.isError && !isInsufficientWalletBalanceError(contribute.error) ? (
             <p className="text-sm text-danger">{toUserMessage(contribute.error)}</p>
           ) : null}
+
+          <Button
+            label={contribute.isPending ? 'Contributing…' : 'Contribute'}
+            variant="active"
+            size="lg"
+            corner="2xl"
+            loading={contribute.isPending}
+            disabled={contribute.isPending}
+            onClick={submit}
+          />
         </div>
-      </BottomSheet>
+      </VaulSheet>
 
       <InsufficientWalletSheet
         open={insufficientWalletPrompt !== null}
-        message={insufficientWalletPrompt?.message ?? ''}
         onClose={() => setInsufficientWalletPrompt(null)}
         onAddMoney={() => {
           const prompt = insufficientWalletPrompt;

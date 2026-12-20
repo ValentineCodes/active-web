@@ -13,15 +13,16 @@ import { BottomSheetWindow } from '@/components/ui/BottomSheetWindow';
 import { Button } from '@/components/ui/Button';
 import { useColors } from '@/theme';
 
+const INSUFFICIENT_WALLET_CAPTION =
+  "You don't have enough money in your wallet";
+
 export function InsufficientWalletSheet({
   open,
   onClose,
-  message,
   onAddMoney,
 }: {
   open: boolean;
   onClose: () => void;
-  message: string;
   onAddMoney: () => void;
 }) {
   const colors = useColors();
@@ -59,8 +60,8 @@ export function InsufficientWalletSheet({
           </View>
 
           <View className="gap-2">
-            <Text className="text-2xl font-bold leading-8 text-ink">Oops!... You're Broke</Text>
-            <Text className="text-base leading-6 text-muted">{message}</Text>
+            <Text className="text-2xl font-bold leading-8 text-ink">You&apos;re Broke!</Text>
+            <Text className="text-base leading-6 text-muted">{INSUFFICIENT_WALLET_CAPTION}</Text>
           </View>
 
           <View className="flex-row gap-3">

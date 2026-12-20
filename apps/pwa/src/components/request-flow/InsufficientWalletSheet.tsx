@@ -1,30 +1,37 @@
 'use client';
 
-import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { IonIcon } from '@/components/ui/IonIcon';
+import { VaulSheet } from '@/components/ui/VaulSheet';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useColors } from '@/theme/ThemeProvider';
+
+const INSUFFICIENT_WALLET_CAPTION =
+  "You don't have enough money in your wallet";
 
 export function InsufficientWalletSheet({
   open,
   onClose,
-  message,
   onAddMoney,
 }: {
   open: boolean;
   onClose: () => void;
-  message: string;
   onAddMoney: () => void;
 }) {
   const colors = useColors();
 
   return (
-    <BottomSheet
-      open={open}
-      onClose={onClose}
-      elevated
-      footer={
+    <VaulSheet open={open} onClose={onClose} elevated>
+      <div className="flex flex-col gap-5">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-warning-soft">
+          <IonIcon icon={ionIcons['wallet-outline']} size={26} color={colors.warning} />
+        </span>
+
+        <div className="flex flex-col gap-2">
+          <h2 className="text-2xl font-bold leading-8 text-ink">You&apos;re Broke!</h2>
+          <p className="text-base leading-6 text-muted">{INSUFFICIENT_WALLET_CAPTION}</p>
+        </div>
+
         <div className="flex flex-row gap-3">
           <Button
             label="Not now"
@@ -43,17 +50,7 @@ export function InsufficientWalletSheet({
             onClick={onAddMoney}
           />
         </div>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-warning-soft">
-          <IonIcon icon={ionIcons['wallet-outline']} size={26} color={colors.warning} />
-        </span>
-        <div className="flex flex-col gap-2">
-          <h2 className="text-2xl font-bold leading-8 text-ink">Oops!... You&apos;re Broke</h2>
-          <p className="text-base leading-6 text-muted">{message}</p>
-        </div>
       </div>
-    </BottomSheet>
+    </VaulSheet>
   );
 }

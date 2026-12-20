@@ -161,8 +161,9 @@ export const ProjectContributeSheet = forwardRef<
     >
       <BottomSheetView style={{ flex: 1 }}>
         <KeyboardStickyFooter
+          footerClassName="bg-transparent"
           footer={
-            <View className="border-t border-hairline bg-elevated px-5 pt-3">
+            <View className="px-5 pt-3">
               <Button
                 label={contribute.isPending ? 'Contributing…' : 'Contribute'}
                 variant="active"
@@ -183,15 +184,9 @@ export const ProjectContributeSheet = forwardRef<
               gap: 20,
             }}
           >
-            <View className="gap-1">
-              <Text className="text-2xl font-bold text-ink">Contribute</Text>
-              <Text className="text-base text-muted" numberOfLines={2}>
-                Add to the shared pool for {projectTitle.trim() || 'this project'}.
-              </Text>
-            </View>
+            <Text className="text-2xl font-bold text-ink">Contribute</Text>
 
             <View className="gap-2">
-              <Text className="text-sm font-semibold text-ink">Amount</Text>
               <View className="rounded-2xl bg-surface px-5 py-4">
                 <MoneyAmountInput
                   accessibilityLabel="Contribution amount"

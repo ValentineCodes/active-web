@@ -32,10 +32,13 @@ export function KeyboardStickyFooter({
   children,
   footer,
   className,
+  footerClassName,
 }: {
   children: ReactNode;
   footer: ReactNode;
   className?: string;
+  /** Footer chrome behind `footer` (default matches wizard pages). */
+  footerClassName?: string;
 }) {
   const insets = useSafeAreaInsets();
   const frame = useSafeAreaFrame();
@@ -95,7 +98,7 @@ export function KeyboardStickyFooter({
     <View className={cn('flex-1', className)} style={{ paddingBottom: keyboardInset }}>
       <View className="min-h-0 flex-1">{children}</View>
       <View
-        className="bg-canvas"
+        className={cn('bg-canvas', footerClassName)}
         style={{
           flexShrink: 0,
           paddingBottom: footerSafePadding,

@@ -952,7 +952,6 @@ export default function RequestDetailScreen() {
 
       <InsufficientWalletSheet
         open={insufficientWalletPrompt !== null}
-        message={insufficientWalletPrompt?.message ?? ''}
         onClose={() => setInsufficientWalletPrompt(null)}
         onAddMoney={() => {
           const prompt = insufficientWalletPrompt;
