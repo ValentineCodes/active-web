@@ -103,6 +103,11 @@ export function notificationVisual(type: NotificationType): NotificationVisual {
         icon: 'checkmark-circle-outline',
         ...blue,
       };
+    case 'project_contribution_received':
+      return {
+        icon: 'cash-outline',
+        ...green,
+      };
     case 'response_not_selected':
       return {
         icon: 'close-circle-outline',
@@ -251,7 +256,7 @@ export function resolveNotificationHref(item: NotificationNavigationInput): stri
     return '/wallet';
   }
 
-  if (item.type === 'project_contributor_invited') {
+  if (item.type === 'project_contributor_invited' || item.type === 'project_contribution_received') {
     const projectId = item.metadata?.project_id;
     if (typeof projectId === 'string' && projectId.length > 0) {
       return `/project/${projectId}`;

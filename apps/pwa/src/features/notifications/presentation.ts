@@ -92,6 +92,8 @@ export function notificationVisual(
     case 'response_not_selected':
     case 'project_contributor_invited':
       return { icon: 'checkmark-circle', ...blue };
+    case 'project_contribution_received':
+      return { icon: 'notifications-outline', ...green, useNairaSymbol: true };
     case 'completion_requested':
       return { icon: 'checkmark-circle', ...purple };
     case 'payment_secured':

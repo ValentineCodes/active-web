@@ -11,8 +11,6 @@ type ProjectFundingCardProps = {
   budgetLabel: string;
   contributedLabel: string;
   progressPct: number;
-  minTargetLabel: string;
-  minTargetMet: boolean;
   whenLabel: string;
   locationLabel: string;
   fundingStatusLabel: string;
@@ -31,8 +29,6 @@ export function ProjectFundingCard({
   budgetLabel,
   contributedLabel,
   progressPct,
-  minTargetLabel,
-  minTargetMet,
   whenLabel,
   locationLabel,
   fundingStatusLabel,
@@ -50,7 +46,7 @@ export function ProjectFundingCard({
     <div className="shadow-card flex w-full shrink-0 flex-col gap-4 overflow-hidden rounded-2xl border border-hairline bg-elevated p-4">
       <div className="flex flex-row items-start justify-between gap-3">
         <div className="min-w-0 flex-1 gap-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Total budget</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Budget</p>
           <p className="text-3xl font-bold text-active">{budgetLabel}</p>
         </div>
         {onOpenContribute ? (
@@ -72,12 +68,8 @@ export function ProjectFundingCard({
           <div className="h-2 overflow-hidden rounded-full bg-hairline">
             <div className="h-full bg-active" style={{ width: `${progressPct}%` }} />
           </div>
-          <div className="flex flex-row items-center justify-between gap-2">
-            <p className="text-xs text-muted">
-              Min. target {minTargetLabel}
-              {minTargetMet ? ' · reached' : ''}
-            </p>
-            {onOpenInvite ? (
+          {onOpenInvite ? (
+            <div className="flex justify-end">
               <button
                 type="button"
                 onClick={onOpenInvite}
@@ -85,8 +77,8 @@ export function ProjectFundingCard({
               >
                 Invite
               </button>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

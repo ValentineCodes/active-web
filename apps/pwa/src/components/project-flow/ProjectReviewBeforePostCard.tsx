@@ -9,7 +9,6 @@ export function ProjectReviewBeforePostCard({
   title,
   description,
   budgetMajor,
-  minTargetMajor,
   minContributionMajor,
   deadlineLabel,
   locationLabel,
@@ -28,7 +27,6 @@ export function ProjectReviewBeforePostCard({
   title: string;
   description: string;
   budgetMajor: number;
-  minTargetMajor: number;
   minContributionMajor: number;
   deadlineLabel: string;
   locationLabel: string;
@@ -46,7 +44,6 @@ export function ProjectReviewBeforePostCard({
 }) {
   const mediaDisabled = removePhotoDisabled || removeVideoDisabled;
   const budgetLabel = formatMoney(budgetMajor, MARKET.currency);
-  const minTargetLabel = formatMoney(minTargetMajor, MARKET.currency);
   const minContributionLabel = formatMoney(minContributionMajor, MARKET.currency);
 
   return (
@@ -69,8 +66,6 @@ export function ProjectReviewBeforePostCard({
       ) : null}
       <div className="flex flex-row flex-wrap items-center gap-x-2 gap-y-1 pt-1">
         <span className="text-base font-bold text-active">{budgetLabel}</span>
-        <span className="text-sm text-muted">·</span>
-        <span className="text-sm text-muted">Min. target {minTargetLabel}</span>
         <span className="text-sm text-muted">·</span>
         <span className="text-sm text-muted">Min. contribution {minContributionLabel}</span>
         <span className="text-sm text-muted">·</span>

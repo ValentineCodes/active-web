@@ -135,11 +135,46 @@ export async function uploadProfilePhotoFromLibrary(
  * Single in-flight capture for the app — avoids duplicate camera prompts when several
  * surfaces check eligibility at once.
  */
+async function pickProfilePhotoSource(): Promise<'camera' | 'library' | null> {
+  const { ActionSheetIOS, Alert, Platform } = await import('react-native');
+
+  return new Promise((resolve) => {
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          options: ['Cancel', 'Take photo', 'Choose from library'],
+          cancelButtonIndex: 0,
+        },
+        (index) => {
+          if (index === 1) resolve('camera');
+          else if (index === 2) resolve('library');
+          else resolve(null);
+        },
+      );
+      return;
+    }
+
+    Alert.alert('Profile photo', undefined, [
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
+      { text: 'Take photo', onPress: () => resolve('camera') },
+      { text: 'Choose from library', onPress: () => resolve('library') },
+    ]);
+  });
+}
+
 export async function captureProfilePhotoInApp(
   userId: string,
   onProgress?: (fraction: number) => void,
 ): Promise<ProfilePhotoCaptureOutcome> {
-  const picked = await pickProfilePhotoFromCamera();
+  const source = await pickProfilePhotoSource();
+  if (!source) {
+    return { kind: 'cancelled' };
+  }
+
+  const picked =
+    source === 'camera'
+      ? await pickProfilePhotoFromCamera()
+      : await pickProfilePhotoFromLibrary();
   if (picked.kind === 'cancelled') {
     return { kind: 'cancelled' };
   }
@@ -147,6 +182,10 @@ export async function captureProfilePhotoInApp(
     return { kind: 'permission_denied', canAskAgain: picked.canAskAgain };
   }
 
-  await uploadProfilePhotoBytes(userId, picked.bytes, onProgress);
+  if (source === 'camera') {
+    await uploadProfilePhotoBytes(userId, picked.bytes, onProgress);
+  } else {
+    await uploadProfilePhotoFromLibrary(userId, picked.bytes, onProgress);
+  }
   return { kind: 'saved' };
 }

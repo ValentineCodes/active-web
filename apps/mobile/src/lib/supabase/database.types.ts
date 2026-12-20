@@ -728,24 +728,34 @@ export type Database = {
       }
       gist_group_message_emoji_reactions: {
         Row: {
+          conversation_id: string
           created_at: string
           emoji: string
           message_id: string
           user_id: string
         }
         Insert: {
+          conversation_id: string
           created_at?: string
           emoji: string
           message_id: string
           user_id: string
         }
         Update: {
+          conversation_id?: string
           created_at?: string
           emoji?: string
           message_id?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "gist_group_message_emoji_reactions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "gist_group_conversations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "gist_group_message_emoji_reactions_message_id_fkey"
             columns: ["message_id"]
@@ -2502,6 +2512,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "project_messages_reply_to_message_id_fkey"
+            columns: ["reply_to_message_id"]
+            isOneToOne: false
+            referencedRelation: "project_messages"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "project_messages_sender_id_fkey"
             columns: ["sender_id"]
             isOneToOne: false
@@ -2639,6 +2656,7 @@ export type Database = {
           assignment_terms_id: string | null
           closes_at: string
           created_at: string
+          executed_at: string | null
           id: string
           initiated_by: string
           kind: Database["public"]["Enums"]["project_vote_proposal_kind"]
@@ -2658,6 +2676,7 @@ export type Database = {
           assignment_terms_id?: string | null
           closes_at: string
           created_at?: string
+          executed_at?: string | null
           id?: string
           initiated_by: string
           kind: Database["public"]["Enums"]["project_vote_proposal_kind"]
@@ -2677,6 +2696,7 @@ export type Database = {
           assignment_terms_id?: string | null
           closes_at?: string
           created_at?: string
+          executed_at?: string | null
           id?: string
           initiated_by?: string
           kind?: Database["public"]["Enums"]["project_vote_proposal_kind"]
@@ -3278,6 +3298,13 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "request_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "request_messages_reply_to_message_id_fkey"
+            columns: ["reply_to_message_id"]
+            isOneToOne: false
+            referencedRelation: "request_messages"
             referencedColumns: ["id"]
           },
           {
@@ -4126,6 +4153,32 @@ export type Database = {
         }
         Relationships: []
       }
+      user_message_conversation_inbox_hidden: {
+        Row: {
+          conversation_id: string
+          hidden_at: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          hidden_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          hidden_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_message_conversation_inbox_hidden_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_nin_secrets: {
         Row: {
           ciphertext: string
@@ -4856,8 +4909,20 @@ export type Database = {
       }
     }
     Functions: {
+      _close_due_project_vote_proposals_for_project: {
+        Args: { p_project_id: string }
+        Returns: undefined
+      }
       _finalize_accept_project_worker_response: {
         Args: { p_assignment_id: string; p_creator_id: string }
+        Returns: undefined
+      }
+      _notify_project_creator_external_contribution: {
+        Args: { p_contribution_id: string }
+        Returns: undefined
+      }
+      _notify_project_vote_contributor_needed: {
+        Args: { p_contributor_id: string; p_proposal_id: string }
         Returns: undefined
       }
       _notify_project_vote_opened: {
@@ -5413,6 +5478,10 @@ export type Database = {
         Args: { p_project_id: string }
         Returns: undefined
       }
+      assert_project_funding_deadline_timestamptz: {
+        Args: { p_deadline: string }
+        Returns: undefined
+      }
       assert_request_media_draft_path: {
         Args: { p_path: string; p_user_id: string }
         Returns: undefined
@@ -5523,6 +5592,29 @@ export type Database = {
           viewer_reaction: Database["public"]["Enums"]["gist_viewer_reaction"]
         }[]
       }
+      browse_home_feed: {
+        Args: {
+          p_cursor_distance_m?: number
+          p_cursor_id?: string
+          p_cursor_kind?: string
+          p_cursor_posted_at?: string
+          p_include_gists?: boolean
+          p_include_projects?: boolean
+          p_include_requests?: boolean
+          p_latitude?: number
+          p_limit?: number
+          p_longitude?: number
+          p_service_labels?: string[]
+          p_sort?: string
+        }
+        Returns: {
+          distance_m: number
+          entity_id: string
+          feed_kind: string
+          payload: Json
+          posted_at: string
+        }[]
+      }
       browse_nearby_gists: {
         Args: {
           p_latitude: number
@@ -5601,29 +5693,6 @@ export type Database = {
           video_duration_ms: number
           video_path: string
           video_poster_path: string
-        }[]
-      }
-      browse_home_feed: {
-        Args: {
-          p_cursor_distance_m?: number
-          p_cursor_id?: string
-          p_cursor_kind?: string
-          p_cursor_posted_at?: string
-          p_include_gists?: boolean
-          p_include_projects?: boolean
-          p_include_requests?: boolean
-          p_latitude?: number
-          p_limit?: number
-          p_longitude?: number
-          p_service_labels?: string[]
-          p_sort?: string
-        }
-        Returns: {
-          distance_m: number
-          entity_id: string
-          feed_kind: string
-          payload: Json
-          posted_at: string
         }[]
       }
       browse_open_projects: {
@@ -5778,6 +5847,10 @@ export type Database = {
         Args: { p_contribution_id: string }
         Returns: undefined
       }
+      clear_message_conversation_inbox_hidden: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
       clear_user_attendance:
         | { Args: { p_user_id: string }; Returns: undefined }
         | {
@@ -5791,6 +5864,10 @@ export type Database = {
       close_due_project_vote_proposals: {
         Args: { p_limit?: number }
         Returns: number
+      }
+      close_request_conversation: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
       }
       complete_project_assignment_submission: {
         Args: { p_message_id: string }
@@ -5999,6 +6076,25 @@ export type Database = {
         }
         Returns: string
       }
+      create_project_for_tests: {
+        Args: {
+          p_attachment_path?: string
+          p_budget_total_major?: number
+          p_description?: string
+          p_funding_deadline_local_date?: string
+          p_funding_deadline_local_time?: string
+          p_funding_timezone?: string
+          p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
+          p_latitude?: number
+          p_location_label?: string
+          p_longitude?: number
+          p_min_contribution_major?: number
+          p_min_funding_target_major?: number
+          p_tag_ids?: string[]
+          p_title: string
+        }
+        Returns: string
+      }
       create_request:
         | {
             Args: {
@@ -6039,10 +6135,6 @@ export type Database = {
             Returns: string
           }
       crown_tier_for_points: { Args: { p_points: number }; Returns: string }
-      close_request_conversation: {
-        Args: { p_conversation_id: string }
-        Returns: undefined
-      }
       decline_response: {
         Args: { p_reason?: string; p_response_id: string }
         Returns: undefined
@@ -6161,6 +6253,10 @@ export type Database = {
       }
       evaluate_project_funding_status: {
         Args: { p_project_id: string }
+        Returns: undefined
+      }
+      execute_project_vote_proposal: {
+        Args: { p_proposal_id: string }
         Returns: undefined
       }
       expire_due_requests: { Args: { p_limit?: number }; Returns: number }
@@ -6598,6 +6694,10 @@ export type Database = {
         Args: { p_gist_id: string; p_user_id: string }
         Returns: Database["public"]["Enums"]["gist_chat_viewer_membership"]
       }
+      gist_group_activate_member_for_send: {
+        Args: { p_conversation_id: string; p_user_id: string }
+        Returns: undefined
+      }
       gist_group_active_member: {
         Args: { p_conversation_id: string; p_user_id: string }
         Returns: boolean
@@ -6607,6 +6707,10 @@ export type Database = {
         Returns: string
       }
       gist_group_conversation_is_accessible: {
+        Args: { p_conversation_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      gist_group_conversation_is_previewable: {
         Args: { p_conversation_id: string; p_user_id: string }
         Returns: boolean
       }
@@ -6639,6 +6743,10 @@ export type Database = {
       guest_can_read_marketplace_media: {
         Args: { p_name: string }
         Returns: boolean
+      }
+      hide_message_conversation_from_inbox: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
       }
       increase_project_budget: {
         Args: { p_new_budget_total_major: number; p_project_id: string }
@@ -6875,6 +6983,7 @@ export type Database = {
         Args: { p_project_id: string }
         Returns: {
           assignment_id: string
+          awaiting_creator_execution: boolean
           closes_at: string
           compensation_total_kobo: number
           is_passing_threshold: boolean
@@ -6883,6 +6992,7 @@ export type Database = {
           milestone_id: string
           no_weight_kobo: number
           proposal_id: string
+          proposal_status: Database["public"]["Enums"]["project_vote_proposal_status"]
           proposed_delivery_at: string
           total_weight_kobo: number
           viewer_ballot: boolean
@@ -6961,6 +7071,16 @@ export type Database = {
         Returns: {
           display_name: string
           user_id: string
+        }[]
+      }
+      list_project_refund_contributions: {
+        Args: { p_project_id: string }
+        Returns: {
+          amount_kobo: number
+          contribution_id: string
+          eligible_refund_kobo: number
+          refunded_kobo: number
+          reserved_kobo: number
         }[]
       }
       list_project_responses: {
@@ -7117,6 +7237,10 @@ export type Database = {
       matching_request_notification_body: {
         Args: { p_recipient_id: string; p_request_id: string }
         Returns: string
+      }
+      message_conversation_inbox_hide_allowed: {
+        Args: { p_conversation_id: string; p_user_id: string }
+        Returns: boolean
       }
       milestone_items_sum_matches_total: {
         Args: { p_items: Json; p_total_major: number }
@@ -7347,6 +7471,7 @@ export type Database = {
         Returns: string
       }
       project_funding_default_period_interval: { Args: never; Returns: string }
+      project_funding_min_future_interval: { Args: never; Returns: string }
       project_funding_min_period_interval: { Args: never; Returns: string }
       project_funding_period_interval: { Args: never; Returns: string }
       project_group_conversation_for_project: {
@@ -7373,6 +7498,11 @@ export type Database = {
         Args: { p_name: string; p_user_id: string }
         Returns: boolean
       }
+      project_message_quote_body_excerpt: {
+        Args: { p_body: string }
+        Returns: string
+      }
+      project_min_contribution_kobo: { Args: never; Returns: number }
       project_paid_out_total_kobo: {
         Args: { p_project_id: string }
         Returns: number
@@ -7400,10 +7530,26 @@ export type Database = {
           yes_weight_kobo: number
         }[]
       }
+      project_vote_default_window_interval: { Args: never; Returns: string }
       project_vote_effective_actor: { Args: never; Returns: string }
+      project_vote_proposal_closes_at: {
+        Args: {
+          p_kind: Database["public"]["Enums"]["project_vote_proposal_kind"]
+          p_project_id: string
+        }
+        Returns: string
+      }
       project_vote_proposal_is_finalizing: { Args: never; Returns: boolean }
+      project_vote_refresh_proposal_total_weight: {
+        Args: { p_proposal_id: string }
+        Returns: undefined
+      }
       project_vote_snapshot_proposal: {
         Args: { p_proposal_id: string }
+        Returns: undefined
+      }
+      project_vote_sync_contributor_open_votes: {
+        Args: { p_contributor_id: string; p_project_id: string }
         Returns: undefined
       }
       project_worker_response_awaiting_creator_review: {
@@ -7495,10 +7641,6 @@ export type Database = {
         Args: { p_gist_id: string; p_user_id: string }
         Returns: undefined
       }
-      reopen_request_conversation: {
-        Args: { p_conversation_id: string }
-        Returns: undefined
-      }
       reject_project_worker_response: {
         Args: { p_assignment_id: string; p_reason?: string }
         Returns: undefined
@@ -7522,6 +7664,11 @@ export type Database = {
       release_provider: { Args: { p_provider_id: string }; Returns: undefined }
       remove_gist_chat_member: {
         Args: { p_gist_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      reopen_gist_chat: { Args: { p_gist_id: string }; Returns: undefined }
+      reopen_request_conversation: {
+        Args: { p_conversation_id: string }
         Returns: undefined
       }
       replace_milestone_proposal_items: {
@@ -7626,6 +7773,10 @@ export type Database = {
       request_message_attachments_for_row: {
         Args: { p_message_id: string }
         Returns: Json
+      }
+      request_message_quote_body_excerpt: {
+        Args: { p_body: string; p_message_id: string }
+        Returns: string
       }
       request_message_system_insert_allowed: { Args: never; Returns: boolean }
       request_message_visible_to_viewer: {
@@ -7887,10 +8038,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      reopen_gist_chat: {
-        Args: { p_gist_id: string }
-        Returns: undefined
-      }
       set_gist_chat_pinned_message: {
         Args: { p_gist_id: string; p_message_id: string }
         Returns: undefined
@@ -8029,29 +8176,50 @@ export type Database = {
         Returns: boolean
       }
       unblock_user: { Args: { p_blocked_id: string }; Returns: undefined }
-      update_project: {
-        Args: {
-          p_attachment_path?: string
-          p_budget_total_major?: number
-          p_description?: string
-          p_funding_deadline_local_date?: string
-          p_funding_deadline_local_time?: string
-          p_funding_timezone?: string
-          p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
-          p_latitude?: number
-          p_location_label?: string
-          p_longitude?: number
-          p_min_contribution_major?: number
-          p_min_funding_target_major?: number
-          p_project_id: string
-          p_tag_ids?: string[]
-          p_title: string
-          p_video_duration_ms?: number
-          p_video_path?: string
-          p_video_poster_path?: string
-        }
-        Returns: undefined
-      }
+      update_project:
+        | {
+            Args: {
+              p_attachment_path?: string
+              p_budget_total_major?: number
+              p_description?: string
+              p_funding_deadline_local_date?: string
+              p_funding_deadline_local_time?: string
+              p_funding_timezone?: string
+              p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
+              p_latitude?: number
+              p_location_label?: string
+              p_longitude?: number
+              p_min_contribution_major?: number
+              p_min_funding_target_major?: number
+              p_project_id: string
+              p_tag_ids?: string[]
+              p_title: string
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_attachment_path?: string
+              p_budget_total_major?: number
+              p_description?: string
+              p_funding_deadline_local_date?: string
+              p_funding_deadline_local_time?: string
+              p_funding_timezone?: string
+              p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
+              p_latitude?: number
+              p_location_label?: string
+              p_longitude?: number
+              p_min_contribution_major?: number
+              p_min_funding_target_major?: number
+              p_project_id: string
+              p_tag_ids?: string[]
+              p_title: string
+              p_video_duration_ms?: number
+              p_video_path?: string
+              p_video_poster_path?: string
+            }
+            Returns: undefined
+          }
       update_request: {
         Args: {
           p_attachment_path?: string
@@ -8129,11 +8297,7 @@ export type Database = {
         Returns: boolean
       }
       validate_project_budget_kobo: {
-        Args: {
-          p_budget_total_kobo: number
-          p_min_contribution_kobo: number
-          p_min_funding_target_kobo: number
-        }
+        Args: { p_budget_total_kobo: number; p_min_contribution_kobo: number }
         Returns: undefined
       }
       validate_proposal_matches_total: {
@@ -8393,6 +8557,7 @@ export type Database = {
         | "project_vote_failed"
         | "gist_chat_member_blocked"
         | "gist_chat_member_unblocked"
+        | "project_contribution_received"
       payment_lock_bucket: "locked" | "pending"
       payment_lock_status: "active" | "released" | "refunded"
       payment_status:
@@ -8735,6 +8900,7 @@ export const Constants = {
         "project_vote_failed",
         "gist_chat_member_blocked",
         "gist_chat_member_unblocked",
+        "project_contribution_received",
       ],
       payment_lock_bucket: ["locked", "pending"],
       payment_lock_status: ["active", "released", "refunded"],

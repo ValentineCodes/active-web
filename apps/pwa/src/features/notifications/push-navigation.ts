@@ -106,7 +106,7 @@ export function resolveNotificationHref(item: NotificationNavigationInput): stri
     return '/wallet';
   }
 
-  if (item.type === 'project_contributor_invited') {
+  if (item.type === 'project_contributor_invited' || item.type === 'project_contribution_received') {
     const projectId = item.metadata?.project_id;
     if (typeof projectId === 'string' && projectId.length > 0) {
       return `/project/${projectId}`;

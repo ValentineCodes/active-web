@@ -46,7 +46,6 @@ export function useCreateProject() {
       title: string;
       description: string;
       budgetTotalMajor: number;
-      minFundingTargetMajor: number;
       minContributionMajor: number;
       fundingDeadlineDate: Date;
       fundingDeadlineTime?: Date | null;
@@ -79,7 +78,6 @@ export function useCreateProject() {
         p_title: input.title.trim(),
         p_description: trimmedDescription,
         p_budget_total_major: input.budgetTotalMajor,
-        p_min_funding_target_major: input.minFundingTargetMajor,
         p_min_contribution_major: input.minContributionMajor,
         p_funding_deadline_local_date: localDateIso(input.fundingDeadlineDate),
         p_funding_timezone: REQUEST_EXPIRY_TIMEZONE,
@@ -127,7 +125,6 @@ export function useUpdateProject(projectId: string) {
       title: string;
       description: string;
       budgetTotalMajor: number;
-      minFundingTargetMajor: number;
       minContributionMajor: number;
       fundingDeadlineDate: Date;
       fundingDeadlineTime?: Date | null;
@@ -160,7 +157,6 @@ export function useUpdateProject(projectId: string) {
         p_title: input.title.trim(),
         p_description: trimmedDescription,
         p_budget_total_major: input.budgetTotalMajor,
-        p_min_funding_target_major: input.minFundingTargetMajor,
         p_min_contribution_major: input.minContributionMajor,
         p_funding_deadline_local_date: localDateIso(input.fundingDeadlineDate),
         p_funding_timezone: REQUEST_EXPIRY_TIMEZONE,

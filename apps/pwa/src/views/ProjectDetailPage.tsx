@@ -13,6 +13,7 @@ import { ProjectDecisionsPanel } from '@/components/project-flow/ProjectDecision
 import { ProjectResponsesPanel } from '@/components/project-flow/ProjectResponsesPanel';
 import { ProjectDetailTabs, type ProjectDetailTab } from '@/components/project-flow/ProjectDetailTabs';
 import { ProjectFundingCard } from '@/components/project-flow/ProjectFundingCard';
+import { ProjectRefundsPanel } from '@/components/project-flow/ProjectRefundsPanel';
 import { ProjectResponseTabPanel } from '@/components/project-flow/ProjectResponseTabPanel';
 import { ProjectWorkerWorkPanel } from '@/components/project-flow/ProjectWorkerWorkPanel';
 import { RequestPostMediaSection } from '@/components/request-flow/RequestPostMediaSection';
@@ -77,6 +78,7 @@ import {
 } from '@/lib/format';
 import { useRouteParam } from '@/lib/route-param';
 import { toast } from 'sonner';
+import { useProjectRefundContributions } from '@/features/projects/project-refunds-api';
 import { useOpenProjectVotes } from '@/features/projects/project-vote-api';
 import { projectViewerMaySeeDecisionsTab } from '@/features/projects/project-vote-presentation';
 import { useOpenOverflowReportFromQuery } from '@/features/social/use-open-overflow-report-from-query';
@@ -93,10 +95,9 @@ function koboToMajor(kobo: number) {
   return kobo / 100;
 }
 
-function fundingProgress(contributed: number, budget: number, minTarget: number) {
+function fundingProgress(contributed: number, budget: number) {
   const pctBudget = budget > 0 ? Math.min(100, Math.round((contributed / budget) * 100)) : 0;
-  const metMin = contributed >= minTarget;
-  return { pctBudget, metMin };
+  return { pctBudget };
 }
 
 export function ProjectDetailPage() {
@@ -178,12 +179,29 @@ export function ProjectDetailPage() {
     maySeeDecisions && hasSession && (openVotes.data?.length ?? 0) > 0,
   );
 
+  const fundingUnsuccessfulForRefunds = Boolean(
+    detail &&
+      isProjectFundingUnsuccessfulView({
+        status: detail.status,
+        funding_status: detail.funding_status,
+      }),
+  );
+  const projectRefunds = useProjectRefundContributions(hasSession && detail ? id : undefined);
+  const showRefundsTab = Boolean(
+    hasSession &&
+      (fundingUnsuccessfulForRefunds ||
+        (projectRefunds.data?.some((row) => row.eligible_refund_kobo > 0) ?? false)),
+  );
+
   useEffect(() => {
     const tabParam = search.get('tab');
     if (tabParam === 'decisions' && showDecisionsTab) {
       setTab('decisions');
     }
-  }, [search, showDecisionsTab]);
+    if (tabParam === 'refunds' && showRefundsTab) {
+      setTab('refunds');
+    }
+  }, [search, showDecisionsTab, showRefundsTab]);
 
   useEffect(() => {
     if (!detail || defaultTabSet.current) return;
@@ -208,15 +226,14 @@ export function ProjectDetailPage() {
     if (!showDecisionsTab && tab === 'decisions') {
       setTab(showAssignmentsTabFromData ? 'responses' : 'activity');
     }
-  }, [showAssignmentsTabFromData, showDecisionsTab, showResponseTab, showWorkerWorkTab, tab]);
+    if (!showRefundsTab && tab === 'refunds') {
+      setTab(showAssignmentsTabFromData ? 'responses' : 'activity');
+    }
+  }, [showAssignmentsTabFromData, showDecisionsTab, showRefundsTab, showResponseTab, showWorkerWorkTab, tab]);
 
   const progress = useMemo(() => {
     if (!detail) return null;
-    return fundingProgress(
-      detail.contributed_total_kobo,
-      detail.budget_total_kobo,
-      detail.min_funding_target_kobo,
-    );
+    return fundingProgress(detail.contributed_total_kobo, detail.budget_total_kobo);
   }, [detail]);
 
   const canContribute = Boolean(hasSession && detail && projectViewerMayContribute(detail));
@@ -506,11 +523,6 @@ export function ProjectDetailPage() {
                   MARKET.currency,
                 )}
                 progressPct={progress.pctBudget}
-                minTargetLabel={formatMoney(
-                  koboToMajor(detail.min_funding_target_kobo),
-                  MARKET.currency,
-                )}
-                minTargetMet={progress.metMin}
                 whenLabel={
                   detail.funding_deadline_at
                     ? formatDetailDeadlineRelative(detail.funding_deadline_at)
@@ -574,6 +586,7 @@ export function ProjectDetailPage() {
               showResponse={showResponseTab}
               showWorkerWork={showWorkerWorkTab}
               showDecisions={showDecisionsTab}
+              showRefunds={showRefundsTab}
             />
 
             <div className="flex flex-col gap-3 pb-2">
@@ -614,7 +627,14 @@ export function ProjectDetailPage() {
                 />
               ) : null}
               {tab === 'decisions' && showDecisionsTab ? (
-                <ProjectDecisionsPanel projectId={id} decisions={openVotes} />
+                <ProjectDecisionsPanel
+                  projectId={id}
+                  decisions={openVotes}
+                  fundingFullyFunded={detail.funding_status === 'fully_funded'}
+                />
+              ) : null}
+              {tab === 'refunds' && showRefundsTab ? (
+                <ProjectRefundsPanel projectId={id} refunds={projectRefunds} />
               ) : null}
               {tab === 'activity' ? (
                 !hasSession && activity.isPending && activity.fetchStatus === 'idle' ? (

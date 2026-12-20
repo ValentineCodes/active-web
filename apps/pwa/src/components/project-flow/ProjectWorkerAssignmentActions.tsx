@@ -82,7 +82,7 @@ export function ProjectWorkerAssignmentActions({
     <div className="flex flex-col gap-3">
       {canCommence ? (
         <Button
-          label={start.isPending ? 'Starting…' : 'Commence work'}
+          label={start.isPending ? 'Starting…' : 'Start work'}
           variant="active"
           size="lg"
           corner="2xl"

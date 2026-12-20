@@ -48,7 +48,7 @@ select pg_temp.make_user('b2222222-2222-2222-2222-222222222222', 'Reserve Contri
 select pg_temp.act_as('b1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok($$select public.start_premium_trial()$$, 'premium trial');
 
-select public.create_project(
+select public.create_project_for_tests(
   'Reservation pool',
   null,
   null,
@@ -77,13 +77,22 @@ select pg_temp.act_as('b2222222-2222-2222-2222-222222222222') as _ \gset
 select public.contribute_to_project(
   :'project_id'::uuid,
   6000,
-  'reserve-contrib'
+  'reserve-contrib-a'
 ) as contribution_id \gset
+
+select lives_ok(
+  format(
+    'select public.contribute_to_project(%L::uuid, 4000, %L)',
+    :'project_id',
+    'reserve-contrib-b'
+  ),
+  'second contribution reaches full budget'
+);
 
 select pg_temp.act_as('b1111111-1111-1111-1111-111111111111') as _ \gset
 select throws_ok(
   format(
-    'select public.reserve_project_pool_kobo(%L::uuid, 7000, %L)',
+    'select public.reserve_project_pool_kobo(%L::uuid, 11000, %L)',
     :'project_id',
     'over-reserve'
   ),
@@ -99,14 +108,14 @@ select public.reserve_project_pool_kobo(
 ) as reservation_id \gset
 
 select is(
-  (select reserved_total_kobo from public.get_project(:'project_id'::uuid)),
+  (select pool_reserved_total_kobo from public.get_project(:'project_id'::uuid)),
   200000::bigint,
   'pool reserved total updated'
 );
 
 select throws_ok(
   format(
-    'select public.reserve_project_pool_kobo(%L::uuid, 5000, %L)',
+    'select public.reserve_project_pool_kobo(%L::uuid, 9000, %L)',
     :'project_id',
     'over-reserve-2'
   ),
@@ -146,9 +155,9 @@ select lives_ok(
 );
 
 select is(
-  (select reserved_total_kobo from public.get_project(:'project_id'::uuid)),
+  (select pool_reserved_total_kobo from public.get_project(:'project_id'::uuid)),
   300000::bigint,
-  'reserved total decreased after release'
+  'pool reserved total decreased after release'
 );
 
 select pg_temp.act_as('b2222222-2222-2222-2222-222222222222') as _ \gset
@@ -178,9 +187,9 @@ select throws_ok(
     'select public.claim_project_contribution_refund(%L::uuid)',
     :'contribution_id'
   ),
-  'P0001',
+  '55000',
   null,
-  'refund RPC blocked by UD-19'
+  'refund blocked while funding is still open'
 );
 
 select * from finish();

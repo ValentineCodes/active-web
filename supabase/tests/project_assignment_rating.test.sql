@@ -48,7 +48,7 @@ select pg_temp.make_user('e2222222-2222-2222-2222-222222222222', 'Rate Worker', 
 select pg_temp.act_as('e1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok($$select public.start_premium_trial()$$, 'premium');
 
-select public.create_project(
+select public.create_project_for_tests(
   'Rating project',
   null,
   null,

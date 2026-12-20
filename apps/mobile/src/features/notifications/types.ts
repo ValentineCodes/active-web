@@ -56,4 +56,5 @@ export const NOTIFICATION_TYPES = [
   'funds_released_after_resolution',
   'rate_experience',
   'project_contributor_invited',
+  'project_contribution_received',
 ] as const satisfies readonly NotificationType[];

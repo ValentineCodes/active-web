@@ -16,7 +16,7 @@ export function projectDetailBadge(input: {
   if (input.funding_status === 'open') {
     return { label: 'Funding open', tone: 'active' };
   }
-  if (input.funding_status === 'target_met' || input.funding_status === 'fully_funded') {
+  if (input.funding_status === 'fully_funded') {
     return { label: fundingStatusLabel(input.funding_status), tone: 'brand' };
   }
   if (input.funding_status === 'unsuccessful') {

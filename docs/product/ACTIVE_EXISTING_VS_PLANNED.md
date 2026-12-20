@@ -62,7 +62,7 @@ Status key: **IMP** implemented · **PART** partial · **PLN** planned · **MOD*
 | Paystack deposit | **IMP** | Edge functions, `deposit_transactions` |
 | Withdrawal + NIN gate | **IMP** | `wallet_withdrawals`, admin settlement |
 | One `payment_locks` per Request | **IMP** | UNIQUE `request_id` |
-| Project funding pool + three config fields | **SPEC** | Total budget, min funding target, minimum contribution |
+| Project funding pool + config fields | **SPEC** | Total budget, minimum contribution (default ₦100), funding deadline; full budget gate for assign |
 | Assignment gate (no assign before min target) | **SPEC** | — |
 | Per-contribution refundable balance / reservations | **SPEC** | Allocation **UNRESOLVED** (UD-19) |
 | Contributor refunds (manual claim) | **SPEC** | — |

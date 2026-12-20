@@ -149,7 +149,7 @@ export default function ProjectAssignmentScreen() {
 
         {row.viewer_is_worker && row.status === 'accepted' && row.reservation_secured ? (
           <Button
-            label={start.isPending ? 'Starting…' : 'Commence work'}
+            label={start.isPending ? 'Starting…' : 'Start work'}
             onPress={() =>
               start.mutate(row.assignment_id, {
                 onSuccess: () => showAppToast('Work commenced', { type: 'success' }),

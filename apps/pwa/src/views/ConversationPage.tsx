@@ -9,7 +9,7 @@ import {
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { LiveProfilePhotoCapture } from '@/components/profile/LiveProfilePhotoCapture';
+import { ProfilePhotoPickerSheet } from '@/components/profile/ProfilePhotoPickerSheet';
 import { ProfilePhotoCaptureContent } from '@/components/profile/ProfilePhotoCaptureContent';
 import {
   ConversationComposer,
@@ -56,7 +56,6 @@ import { cn } from '@/lib/cn';
 import { useRouteParam } from '@/lib/route-param';
 import { useOptionalContextualAuth } from '@/features/auth/ContextualAuthProvider';
 import { useOptionalUserId } from '@/features/auth/use-user-id';
-import { uploadLiveProfilePhoto } from '@/features/profile/capture-live-profile-photo';
 import { useChatSendGate } from '@/features/profile/use-chat-send-gate';
 import { shouldShowChatDaySeparatorChronological } from '@/features/requests/chat-day-separators';
 import { useConversationMessageListScroll } from '@/features/requests/conversation-message-list-scroll';
@@ -1595,14 +1594,13 @@ export function ConversationPage() {
       />
 
       {captureOpen && userId ? (
-        <LiveProfilePhotoCapture
+        <ProfilePhotoPickerSheet
+          open={captureOpen}
           onClose={() => setCaptureOpen(false)}
-          onCaptured={(bytes) => {
-            void (async () => {
-              await uploadLiveProfilePhoto(userId, bytes);
-              setCaptureOpen(false);
-              await resumePendingSend();
-            })();
+          userId={userId}
+          onSaved={async () => {
+            await profile.refetch();
+            await resumePendingSend();
           }}
         />
       ) : null}

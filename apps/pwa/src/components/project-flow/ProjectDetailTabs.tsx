@@ -4,16 +4,27 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { cn } from '@/lib/cn';
 
-export type ProjectDetailTab = 'response' | 'work' | 'responses' | 'decisions' | 'activity';
+export type ProjectDetailTab =
+  | 'response'
+  | 'work'
+  | 'responses'
+  | 'decisions'
+  | 'refunds'
+  | 'activity';
 
 const INDICATOR_WIDTH = 28;
 
 const DECISIONS_TAB = { id: 'decisions' as const, label: 'Decisions' };
+const REFUNDS_TAB = { id: 'refunds' as const, label: 'Refunds' };
 
-function managerTabs(showDecisions: boolean): { id: ProjectDetailTab; label: string }[] {
+function managerTabs(
+  showDecisions: boolean,
+  showRefunds: boolean,
+): { id: ProjectDetailTab; label: string }[] {
   return [
     { id: 'responses', label: 'Responses' },
     ...(showDecisions ? [DECISIONS_TAB] : []),
+    ...(showRefunds ? [REFUNDS_TAB] : []),
     { id: 'activity', label: 'Activity' },
   ];
 }
@@ -29,14 +40,23 @@ const WORKER_WORK_TABS: { id: ProjectDetailTab; label: string }[] = [
 ];
 
 /** Funded contributors who are also workers still need Decisions beside their primary tabs. */
-function withOptionalDecisionsTab(
+function withOptionalProjectTabs(
   tabs: { id: ProjectDetailTab; label: string }[],
   showDecisions: boolean,
+  showRefunds: boolean,
 ): { id: ProjectDetailTab; label: string }[] {
-  if (!showDecisions || tabs.some((tab) => tab.id === 'decisions')) return tabs;
-  const activityIndex = tabs.findIndex((tab) => tab.id === 'activity');
-  const at = activityIndex >= 0 ? activityIndex : tabs.length;
-  return [...tabs.slice(0, at), DECISIONS_TAB, ...tabs.slice(at)];
+  let next = tabs;
+  if (showDecisions && !next.some((tab) => tab.id === 'decisions')) {
+    const activityIndex = next.findIndex((tab) => tab.id === 'activity');
+    const at = activityIndex >= 0 ? activityIndex : next.length;
+    next = [...next.slice(0, at), DECISIONS_TAB, ...next.slice(at)];
+  }
+  if (showRefunds && !next.some((tab) => tab.id === 'refunds')) {
+    const activityIndex = next.findIndex((tab) => tab.id === 'activity');
+    const at = activityIndex >= 0 ? activityIndex : next.length;
+    next = [...next.slice(0, at), REFUNDS_TAB, ...next.slice(at)];
+  }
+  return next;
 }
 
 export function ProjectDetailTabs({
@@ -46,6 +66,7 @@ export function ProjectDetailTabs({
   showResponse,
   showWorkerWork,
   showDecisions,
+  showRefunds,
 }: {
   active: ProjectDetailTab;
   onChange: (tab: ProjectDetailTab) => void;
@@ -53,17 +74,20 @@ export function ProjectDetailTabs({
   showResponse: boolean;
   showWorkerWork?: boolean;
   showDecisions?: boolean;
+  showRefunds?: boolean;
 }) {
   const baseTabs = showWorkerWork
     ? WORKER_WORK_TABS
     : showResponse
       ? WORKER_TABS
       : showAssignments
-        ? managerTabs(Boolean(showDecisions))
-        : managerTabs(Boolean(showDecisions)).filter((tab) => tab.id !== 'responses');
+        ? managerTabs(Boolean(showDecisions), Boolean(showRefunds))
+        : managerTabs(Boolean(showDecisions), Boolean(showRefunds)).filter(
+            (tab) => tab.id !== 'responses',
+          );
 
   const visibleTabs = showWorkerWork || showResponse
-    ? withOptionalDecisionsTab(baseTabs, Boolean(showDecisions))
+    ? withOptionalProjectTabs(baseTabs, Boolean(showDecisions), Boolean(showRefunds))
     : baseTabs;
 
   const containerRef = useRef<HTMLDivElement>(null);

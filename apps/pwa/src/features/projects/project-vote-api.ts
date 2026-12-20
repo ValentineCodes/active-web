@@ -121,12 +121,12 @@ function invalidateVoteAndResponseQueries(
   void queryClient.invalidateQueries({ queryKey: queryKeys.projectResponses(projectId) });
 }
 
-export function useFinalizePassingProjectVoteProposal(projectId: string) {
+export function useExecuteProjectVoteProposal(projectId: string) {
   const queryClient = useQueryClient();
   const pid = projectId.trim();
   return useMutation({
     mutationFn: async (input: { proposalId: string; assignmentId: string }) => {
-      const { error } = await supabase.rpc('finalize_open_project_vote_proposal_if_passing', {
+      const { error } = await supabase.rpc('execute_project_vote_proposal', {
         p_proposal_id: input.proposalId,
       });
       if (error) throw error;
@@ -135,6 +135,11 @@ export function useFinalizePassingProjectVoteProposal(projectId: string) {
       invalidateVoteQueries(queryClient, pid, input.assignmentId);
     },
   });
+}
+
+/** @deprecated Use {@link useExecuteProjectVoteProposal} */
+export function useFinalizePassingProjectVoteProposal(projectId: string) {
+  return useExecuteProjectVoteProposal(projectId);
 }
 
 export function useRejectWorkerForFailingOpenVote(projectId: string) {

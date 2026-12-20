@@ -10,7 +10,6 @@ export type ReuseProjectSeed = {
   title: string;
   description: string | null;
   budgetTotalMajor: number;
-  minFundingTargetMajor: number;
   minContributionMajor: number;
   fundingVisibility: FundingVisibility;
   latitude: number;
@@ -66,7 +65,6 @@ export function reuseProjectSeedFromRow(row: ReuseSourceRow): ReuseProjectSeed |
     title: row.title,
     description: row.description,
     budgetTotalMajor: row.budget_total_kobo / 100,
-    minFundingTargetMajor: row.min_funding_target_kobo / 100,
     minContributionMajor: row.min_contribution_kobo / 100,
     fundingVisibility: 'public',
     latitude: row.latitude,

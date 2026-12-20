@@ -4,14 +4,13 @@ import { useRouter } from '@/lib/navigation';
 import { useEffect, useState } from 'react';
 
 import { ProfileEditFormSkeleton } from '@/components/ui/content-skeletons';
-import { LiveProfilePhotoCapture } from '@/components/profile/LiveProfilePhotoCapture';
+import { ProfilePhotoPickerSheet } from '@/components/profile/ProfilePhotoPickerSheet';
 import { Avatar } from '@/components/ui/Avatar';
 import { ActiveBarButton } from '@/components/ui/ActiveBarButton';
 import { Screen } from '@/components/ui/Screen';
 import { InlineError } from '@/components/ui/StateView';
 import { TextAreaField, TextField } from '@/components/ui/TextField';
 import { useUserId } from '@/features/auth/use-user-id';
-import { uploadLiveProfilePhoto } from '@/features/profile/capture-live-profile-photo';
 import { resumePendingAction } from '@/features/auth/pending-action-resume';
 import { useMyProfile, useSaveProfile } from '@/features/profile/api';
 
@@ -104,14 +103,12 @@ export function OnboardingPage() {
       </Screen>
 
       {captureOpen ? (
-        <LiveProfilePhotoCapture
+        <ProfilePhotoPickerSheet
+          open={captureOpen}
           onClose={() => setCaptureOpen(false)}
-          onCaptured={(bytes) => {
-            void (async () => {
-              await uploadLiveProfilePhoto(userId, bytes);
-              setCaptureOpen(false);
-              await profile.refetch();
-            })();
+          userId={userId}
+          onSaved={async () => {
+            await profile.refetch();
           }}
         />
       ) : null}

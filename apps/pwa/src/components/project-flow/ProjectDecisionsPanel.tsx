@@ -11,13 +11,15 @@ import { SkeletonBlock } from '@/components/ui/Skeleton';
 import { MARKET } from '@/config';
 import {
   useCastProjectVoteBallot,
-  useFinalizePassingProjectVoteProposal,
+  useExecuteProjectVoteProposal,
   useRejectSubmissionForFailingOpenReleaseVote,
   useRejectWorkerForFailingOpenVote,
 } from '@/features/projects/project-vote-api';
+import { ProjectVoteConfirmSheet } from '@/components/project-flow/ProjectVoteConfirmSheet';
+import { ProjectVoteRejectWorkerSheet } from '@/components/project-flow/ProjectVoteRejectWorkerSheet';
+import { RequestCallout } from '@/components/request-flow/RequestCallout';
 import {
   projectVoteCastStatusLine,
-  projectVoteChangeMindConfirmMessage,
   projectVoteDecisionAmountMajor,
   projectVoteDecisionKindLabel,
   projectVoteWeightPercents,
@@ -26,6 +28,35 @@ import {
 import { formatDeadlineRelativePlain, formatMoney } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { toast } from 'sonner';
+
+function projectDecisionsPanelCallouts(
+  rows: ProjectVoteDecisionRow[],
+  fundingFullyFunded: boolean,
+): { voteClosesAt: string | null; showAssignFundingNotice: boolean } {
+  let voteClosesAt: string | null = null;
+  let showAssignFundingNotice = false;
+
+  for (const row of rows) {
+    const voteOpen = row.proposal_status === 'open';
+    if (voteOpen && row.closes_at) {
+      if (voteClosesAt == null || row.closes_at < voteClosesAt) {
+        voteClosesAt = row.closes_at;
+      }
+    }
+
+    if (fundingFullyFunded || !row.viewer_is_creator || row.kind !== 'accept_worker_response') {
+      continue;
+    }
+
+    const passingNow = row.is_passing_threshold;
+    const creatorMayExecute = row.awaiting_creator_execution;
+    if (creatorMayExecute || (voteOpen && passingNow)) {
+      showAssignFundingNotice = true;
+    }
+  }
+
+  return { voteClosesAt, showAssignFundingNotice };
+}
 
 function VoteWeightBar({ yesPct, noPct }: { yesPct: number; noPct: number }) {
   return (
@@ -58,45 +89,64 @@ function VoteWeightBar({ yesPct, noPct }: { yesPct: number; noPct: number }) {
 function DecisionCard({
   row,
   projectId,
+  fundingFullyFunded,
   onVoted,
 }: {
   row: ProjectVoteDecisionRow;
   projectId: string;
+  fundingFullyFunded: boolean;
   onVoted: () => void;
 }) {
   const cast = useCastProjectVoteBallot(projectId, row.proposal_id);
-  const finalizePassing = useFinalizePassingProjectVoteProposal(projectId);
+  const executeVote = useExecuteProjectVoteProposal(projectId);
   const rejectWorker = useRejectWorkerForFailingOpenVote(projectId);
   const rejectReleasePayment = useRejectSubmissionForFailingOpenReleaseVote(projectId);
-  const [changeMindOpen, setChangeMindOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingVote, setPendingVote] = useState<boolean | null>(null);
   const [rejectConfirmOpen, setRejectConfirmOpen] = useState(false);
   const [declinePaymentConfirmOpen, setDeclinePaymentConfirmOpen] = useState(false);
   const weights = projectVoteWeightPercents(row.yes_weight_kobo, row.no_weight_kobo);
   const castLine = projectVoteCastStatusLine(row.viewer_ballot);
-  const hasCastBallot = row.viewer_ballot === true || row.viewer_ballot === false;
   const amountMajor = projectVoteDecisionAmountMajor(row.compensation_total_kobo);
   const kindLabel = projectVoteDecisionKindLabel(row.kind);
+  const voteOpen = row.proposal_status === 'open';
+  const creatorMayExecute = row.awaiting_creator_execution;
+  const passingNow = row.is_passing_threshold;
   const showCreatorAcceptActions =
     row.viewer_is_creator && row.kind === 'accept_worker_response';
-  const showAssignWorker = showCreatorAcceptActions && row.is_passing_threshold;
-  const showRejectWorker = showCreatorAcceptActions && !row.is_passing_threshold;
+  const showAssignWorker =
+    showCreatorAcceptActions && (creatorMayExecute || (voteOpen && passingNow));
+  const showRejectWorker =
+    showCreatorAcceptActions &&
+    (row.proposal_status === 'failed' || (voteOpen && !passingNow));
   const showCreatorReleaseActions = row.viewer_is_creator && row.kind === 'release_payment';
-  const showReleasePayment = showCreatorReleaseActions && row.is_passing_threshold;
-  const showDeclinePayment = showCreatorReleaseActions && !row.is_passing_threshold;
+  const showReleasePayment =
+    showCreatorReleaseActions && (creatorMayExecute || (voteOpen && passingNow));
+  const showDeclinePayment =
+    showCreatorReleaseActions &&
+    (row.proposal_status === 'failed' || (voteOpen && !passingNow));
+  const assignBlockedByFunding =
+    showAssignWorker && row.kind === 'accept_worker_response' && !fundingFullyFunded;
 
   const submit = (vote: boolean) => {
     cast.mutate(vote, {
       onSuccess: () => {
         toast.success(vote ? 'Vote recorded: yes' : 'Vote recorded: no');
-        setChangeMindOpen(false);
+        setConfirmOpen(false);
+        setPendingVote(null);
         onVoted();
       },
       onError: (error) => toast.error(toUserMessage(error)),
     });
   };
 
+  const openConfirm = (vote: boolean) => {
+    setPendingVote(vote);
+    setConfirmOpen(true);
+  };
+
   const assignWorker = () => {
-    finalizePassing.mutate(
+    executeVote.mutate(
       { proposalId: row.proposal_id, assignmentId: row.assignment_id },
       {
         onSuccess: () => {
@@ -109,7 +159,7 @@ function DecisionCard({
   };
 
   const releasePayment = () => {
-    finalizePassing.mutate(
+    executeVote.mutate(
       { proposalId: row.proposal_id, assignmentId: row.assignment_id },
       {
         onSuccess: () => {
@@ -153,8 +203,6 @@ function DecisionCard({
     ? formatDeadlineRelativePlain(row.proposed_delivery_at)
     : null;
 
-  const oppositeVote = row.viewer_ballot === true ? false : true;
-
   return (
     <article className="shadow-card flex flex-col gap-4 rounded-2xl border border-hairline bg-elevated p-4">
       <div className="flex flex-col gap-3">
@@ -180,21 +228,28 @@ function DecisionCard({
       ) : null}
 
       <div className="flex flex-col gap-2 border-t border-hairline pt-4">
-        <Badge label="Vote" tone="warning" />
+        <Badge label={voteOpen ? 'Vote' : 'Vote closed'} tone="warning" />
         <VoteWeightBar yesPct={weights.yesPct} noPct={weights.noPct} />
-        <p className="text-xs leading-relaxed text-muted">
-          Closes {formatDeadlineRelativePlain(row.closes_at)}. Contributors who do not vote count as yes.
-        </p>
+        {!voteOpen ? (
+          <p className="text-xs leading-relaxed text-muted">
+            {creatorMayExecute
+              ? 'Vote passed. Complete this action when you are ready.'
+              : 'This vote is closed.'}
+          </p>
+        ) : null}
       </div>
 
       {showAssignWorker ? (
-        <Button
-          label={finalizePassing.isPending ? 'Assigning…' : 'Assign worker'}
-          size="md"
-          corner="2xl"
-          loading={finalizePassing.isPending}
-          onClick={() => assignWorker()}
-        />
+        <>
+          <Button
+            label={executeVote.isPending ? 'Assigning…' : 'Assign worker'}
+            size="md"
+            corner="2xl"
+            loading={executeVote.isPending}
+            disabled={assignBlockedByFunding}
+            onClick={() => assignWorker()}
+          />
+        </>
       ) : null}
 
       {showRejectWorker ? (
@@ -209,10 +264,10 @@ function DecisionCard({
 
       {showReleasePayment ? (
         <Button
-          label={finalizePassing.isPending ? 'Releasing…' : 'Release payment'}
+          label={executeVote.isPending ? 'Releasing…' : 'Release payment'}
           size="md"
           corner="2xl"
-          loading={finalizePassing.isPending}
+          loading={executeVote.isPending}
           onClick={() => releasePayment()}
         />
       ) : null}
@@ -228,27 +283,16 @@ function DecisionCard({
       ) : null}
 
       {castLine ? (
-        <div className="flex flex-col gap-2">
-          <p className="rounded-xl bg-surface-muted px-3 py-2.5 text-sm font-medium text-ink">{castLine}</p>
-          {hasCastBallot ? (
-            <Button
-              label="I change my mind"
-              variant="secondary"
-              size="md"
-              corner="2xl"
-              onClick={() => setChangeMindOpen(true)}
-            />
-          ) : null}
-        </div>
-      ) : row.viewer_may_vote ? (
+        <p className="rounded-xl bg-surface-muted px-3 py-2.5 text-sm font-medium text-ink">{castLine}</p>
+      ) : voteOpen && row.viewer_may_vote ? (
         <div className="flex gap-2 pt-1">
           <Button
-            label={cast.isPending ? 'Saving…' : 'Yes'}
+            label="Yes"
             size="md"
             corner="2xl"
             className="flex-1"
-            loading={cast.isPending}
-            onClick={() => submit(true)}
+            disabled={cast.isPending}
+            onClick={() => openConfirm(true)}
           />
           <Button
             label="No"
@@ -256,8 +300,8 @@ function DecisionCard({
             size="md"
             corner="2xl"
             className="flex-1"
-            loading={cast.isPending}
-            onClick={() => submit(false)}
+            disabled={cast.isPending}
+            onClick={() => openConfirm(false)}
           />
         </div>
       ) : null}
@@ -294,68 +338,27 @@ function DecisionCard({
         </p>
       </BottomSheet>
 
-      <BottomSheet
+      <ProjectVoteRejectWorkerSheet
         open={rejectConfirmOpen}
-        title="Reject worker"
         onClose={() => setRejectConfirmOpen(false)}
-        dismissible={!rejectWorker.isPending}
-        footer={
-          <div className="flex flex-col gap-2">
-            <Button
-              label={rejectWorker.isPending ? 'Rejecting…' : 'Reject worker'}
-              variant="danger"
-              size="lg"
-              corner="2xl"
-              loading={rejectWorker.isPending}
-              onClick={() => confirmRejectWorker()}
-            />
-            <Button
-              label="Cancel"
-              variant="secondary"
-              size="lg"
-              corner="2xl"
-              disabled={rejectWorker.isPending}
-              onClick={() => setRejectConfirmOpen(false)}
-            />
-          </div>
-        }
-      >
-        <p className="text-base leading-relaxed text-ink">
-          Contributor votes are against approving this worker. Reject them and close this vote?
-        </p>
-      </BottomSheet>
+        workerDisplayName={row.worker_display_name?.trim() || 'Worker'}
+        pending={rejectWorker.isPending}
+        onConfirm={() => confirmRejectWorker()}
+      />
 
-      <BottomSheet
-        open={changeMindOpen}
-        title="Change your vote"
-        onClose={() => setChangeMindOpen(false)}
-        dismissible={!cast.isPending}
-        footer={
-          <div className="flex flex-col gap-2">
-            <Button
-              label={cast.isPending ? 'Saving…' : 'Confirm'}
-              size="lg"
-              corner="2xl"
-              loading={cast.isPending}
-              onClick={() => submit(oppositeVote)}
-            />
-            <Button
-              label="Cancel"
-              variant="secondary"
-              size="lg"
-              corner="2xl"
-              disabled={cast.isPending}
-              onClick={() => setChangeMindOpen(false)}
-            />
-          </div>
-        }
-      >
-        <p className="text-base leading-relaxed text-ink">
-          {hasCastBallot
-            ? projectVoteChangeMindConfirmMessage(row.viewer_ballot === true)
-            : null}
-        </p>
-      </BottomSheet>
+      {pendingVote !== null ? (
+        <ProjectVoteConfirmSheet
+          open={confirmOpen}
+          onClose={() => {
+            setConfirmOpen(false);
+            setPendingVote(null);
+          }}
+          pendingVote={pendingVote}
+          row={row}
+          pending={cast.isPending}
+          onConfirm={() => submit(pendingVote)}
+        />
+      ) : null}
     </article>
   );
 }
@@ -363,9 +366,11 @@ function DecisionCard({
 export function ProjectDecisionsPanel({
   projectId,
   decisions,
+  fundingFullyFunded,
 }: {
   projectId: string;
   decisions: UseQueryResult<ProjectVoteDecisionRow[]>;
+  fundingFullyFunded: boolean;
 }) {
   if (decisions.isPending) {
     return <SkeletonBlock className="h-40 w-full rounded-2xl" />;
@@ -383,17 +388,43 @@ export function ProjectDecisionsPanel({
     );
   }
 
+  const { voteClosesAt, showAssignFundingNotice } = projectDecisionsPanelCallouts(
+    decisions.data,
+    fundingFullyFunded,
+  );
+  const showDecisionsInfo = voteClosesAt != null || showAssignFundingNotice;
+
   return (
-    <ul className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
+      {showDecisionsInfo ? (
+        <RequestCallout tone="info" title="Note">
+          <div className="flex flex-col gap-2">
+            {voteClosesAt ? (
+              <p className="text-sm leading-relaxed text-ink">
+                Vote by {formatDeadlineRelativePlain(voteClosesAt)}. Contributors who do not vote
+                count as yes.
+              </p>
+            ) : null}
+            {showAssignFundingNotice ? (
+              <p className="text-sm leading-relaxed text-ink">
+                Fully fund the project budget before you can assign a worker.
+              </p>
+            ) : null}
+          </div>
+        </RequestCallout>
+      ) : null}
+      <ul className="flex flex-col gap-4">
       {decisions.data.map((row) => (
         <li key={row.proposal_id}>
           <DecisionCard
             row={row}
             projectId={projectId}
+            fundingFullyFunded={fundingFullyFunded}
             onVoted={() => void decisions.refetch()}
           />
         </li>
       ))}
-    </ul>
+      </ul>
+    </div>
   );
 }

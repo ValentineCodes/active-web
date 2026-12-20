@@ -1,4 +1,3 @@
-import { assertLiveCameraProfilePhotoSource } from '@/features/profile/profile-photo-policy';
 import {
   cameraEnvironmentErrorMessage,
   evaluateCameraEnvironment,
@@ -79,8 +78,6 @@ export async function openUserFacingCameraStream(): Promise<MediaStream> {
  * Live camera capture only — must not be used for gallery/file uploads.
  */
 export async function uploadLiveProfilePhoto(userId: string, jpegBytes: Uint8Array): Promise<void> {
-  assertLiveCameraProfilePhotoSource('live_camera');
-
   const path = `${userId}/avatar.jpg`;
   await uploadPrivateObject(AVATAR_BUCKET, path, jpegBytes, 'image/jpeg', undefined, { upsert: true });
 

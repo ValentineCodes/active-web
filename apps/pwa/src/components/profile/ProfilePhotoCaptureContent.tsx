@@ -11,15 +11,15 @@ export function profilePhotoCaptureCopy(variant: ProfilePhotoCaptureVariant): {
 } {
   if (variant === 'chat') {
     return {
-      title: 'Take a moment before you chat',
-      description: 'Take your profile photo using your camera to start messaging on Active.',
+      title: 'Add a profile photo',
+      description: 'Take a photo or choose one from your library before you message on Active.',
     };
   }
 
   return {
     title: 'Add a profile photo',
     description:
-      'People see your photo when you respond. Take one now with your camera — it only takes a moment.',
+      'People see your photo when you respond. Take one now or pick from your library.',
   };
 }
 

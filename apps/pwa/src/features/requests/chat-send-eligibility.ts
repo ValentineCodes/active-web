@@ -15,15 +15,10 @@ type MessageConversationKind = Database['public']['Enums']['message_conversation
  */
 
 export function hasProfilePhotoReady(
-  profile:
-    | {
-        avatar_path: string | null;
-        avatar_captured_in_app: boolean;
-      }
-    | null
-    | undefined,
+  profile: { avatar_path: string | null } | null | undefined,
 ) {
-  return Boolean(profile?.avatar_path && profile.avatar_captured_in_app);
+  const path = profile?.avatar_path?.trim();
+  return Boolean(path);
 }
 
 export const CHAT_PROFILE_PHOTO_REQUIRED_USER_MESSAGE =

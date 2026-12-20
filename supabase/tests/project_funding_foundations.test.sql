@@ -48,7 +48,7 @@ select pg_temp.make_user('a3333333-3333-3333-3333-333333333333', 'Contributor B'
 
 select pg_temp.act_as('a1111111-1111-1111-1111-111111111111') as _ \gset
 select throws_ok(
-  $$select public.create_project(
+  $$select public.create_project_for_tests(
     'My collab',
     'Desc',
     null,
@@ -70,26 +70,19 @@ select lives_ok($$select public.start_premium_trial()$$, 'start premium trial');
 select throws_ok($$select public.start_premium_trial()$$, '55000', null, 'trial once per account');
 
 select throws_ok(
-  $$select public.create_project(
-    'Too soon',
-    null,
-    null,
-    '{}'::uuid[],
-    'public'::public.project_funding_visibility,
-    10000,
-    5000,
-    1000,
-    current_date,
-    null,
-    'Africa/Lagos', 6.5244, 3.3792, 'Lagos, Nigeria'
-  )$$,
-  '55000',
+  $$select public.assert_project_funding_deadline_timestamptz(now() + interval '2 minutes')$$,
+  '22023',
   null,
-  'deadline below minimum one-day period'
+  'deadline within five minutes is rejected'
+);
+
+select lives_ok(
+  $$select public.assert_project_funding_deadline_timestamptz(now() + interval '6 hours')$$,
+  'six-hour deadline passes request-style floor'
 );
 
 select throws_ok(
-  $$select public.create_project(
+  $$select public.create_project_for_tests(
     'Too late',
     null,
     null,
@@ -107,7 +100,7 @@ select throws_ok(
   'deadline exceeds thirty-day maximum'
 );
 
-select public.create_project(
+select public.create_project_for_tests(
   'Community build',
   'Pool test project.',
   null,
@@ -214,18 +207,11 @@ select lives_ok(
   'contribution reaches minimum target'
 );
 
-select ok(
-  (
-    select funding_status::text = 'target_met'
-       and min_target_reached_at is not null
-    from public.get_project(:'project_id'::uuid)
-  ),
-  'minimum funding target reached'
-);
-
-select lives_ok(
+select throws_ok(
   format('select public.assert_project_assignments_allowed(%L::uuid)', :'project_id'),
-  'assignments allowed after target met'
+  '55000',
+  null,
+  'assignments blocked until fully funded'
 );
 
 select throws_ok(
@@ -290,6 +276,11 @@ select ok(
   'fully funded when budget is filled'
 );
 
+select lives_ok(
+  format('select public.assert_project_assignments_allowed(%L::uuid)', :'project_id'),
+  'assignments allowed after fully funded'
+);
+
 select throws_ok(
   format(
     'select public.contribute_to_project(%L::uuid, 1000, %L)',
@@ -303,7 +294,7 @@ select throws_ok(
 
 -- Serial pool locking prevents over-allocation between contributors
 select pg_temp.act_as('a1111111-1111-1111-1111-111111111111') as _ \gset
-select public.create_project(
+select public.create_project_for_tests(
   'Race pool',
   null,
   null,
@@ -367,7 +358,7 @@ select throws_ok(
 -- Lazy unsuccessful funding -------------------------------------------------------------
 
 select pg_temp.act_as('a1111111-1111-1111-1111-111111111111') as _ \gset
-select public.create_project(
+select public.create_project_for_tests(
   'Fail funding',
   null,
   null,
@@ -433,14 +424,12 @@ select throws_ok(
 
 select pg_temp.act_as('a2222222-2222-2222-2222-222222222222') as _ \gset
 
-select throws_ok(
+select lives_ok(
   format(
     'select public.claim_project_contribution_refund(%L::uuid)',
     :'fail_contribution_id'
   ),
-  'P0001',
-  null,
-  'refund RPC blocked until UD-19'
+  'contributor claims refund after unsuccessful funding'
 );
 
 select * from finish();

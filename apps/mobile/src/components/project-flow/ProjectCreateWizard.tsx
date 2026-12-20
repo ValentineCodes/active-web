@@ -47,9 +47,10 @@ import {
 import {
   defaultFutureExpiryDate,
   expirySummaryLabel,
-  localDateIso,
+  validateRequestExpiryChoice,
   type RequestExpiryMode,
 } from '@/features/requests/request-expiry';
+import { resolveProjectFundingDeadlineRpcInput } from '@/features/projects/project-funding-expiry';
 import {
   chooseRequestPhotoFromLibrary,
   takeRequestPhoto,
@@ -378,16 +379,13 @@ export function ProjectCreateWizard({
     trimmedTitle.length >= CREATE_TITLE_LIMITS.min && trimmedTitle.length <= CREATE_TITLE_LIMITS.max,
     description.length <= DESCRIPTION_LIMITS.max,
     fundingValidationMessage(budget, minTarget, minContribution) === null,
-    fundingMode === 'today' || fundingDeadlineAt.getTime() > Date.now(),
+    validateRequestExpiryChoice(fundingMode, fundingDeadlineAt) === null,
     true,
     true,
   ];
 
   const isLastStep = step === STEP_COUNT - 1;
   const canCreate = entitlements.data?.can_create_projects ?? false;
-  const effectiveFundingDeadline =
-    fundingMode === 'today' ? defaultFutureExpiryDate() : fundingDeadlineAt;
-
   useEffect(() => {
     if (!isEdit || !existing.data || seededEditRef.current || !tagsQuery.data) return;
     const row = existing.data;
@@ -441,6 +439,13 @@ export function ProjectCreateWizard({
         return;
       }
       setFieldErrors((c) => ({ ...c, funding: null }));
+    }
+    if (step === 3) {
+      const expiryMessage = validateRequestExpiryChoice(fundingMode, fundingDeadlineAt);
+      if (expiryMessage) {
+        setFieldErrors((c) => ({ ...c, funding: expiryMessage }));
+        return;
+      }
     }
     setStep((s) => Math.min(s + 1, STEP_COUNT - 1));
   };
@@ -557,7 +562,20 @@ export function ProjectCreateWizard({
     setError(null);
     setPosition(_postPosition);
     setAreaLabel(locationLabel);
-    const fundingDate = effectiveFundingDeadline;
+
+    let fundingDeadlineRpc: Awaited<ReturnType<typeof resolveProjectFundingDeadlineRpcInput>>;
+    try {
+      fundingDeadlineRpc = await resolveProjectFundingDeadlineRpcInput({
+        mode: fundingMode,
+        futureAt: fundingDeadlineAt,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Choose a valid funding deadline.';
+      setFieldErrors((c) => ({ ...c, funding: message }));
+      setStep(3);
+      setLocationModalError(message);
+      return false;
+    }
 
     try {
       const uploadedPath = await uploadAttachmentIfNeeded();
@@ -573,8 +591,8 @@ export function ProjectCreateWizard({
         budgetTotalMajor: parsedBudget,
         minFundingTargetMajor: parsedMinTarget,
         minContributionMajor: parsedMinContribution,
-        fundingDeadlineDate: new Date(`${localDateIso(fundingDate)}T12:00:00`),
-        fundingDeadlineTime: fundingMode === 'future' ? fundingDeadlineAt : null,
+        fundingDeadlineDate: fundingDeadlineRpc.fundingDeadlineDate,
+        fundingDeadlineTime: fundingDeadlineRpc.fundingDeadlineTime,
         tags,
         attachmentPath,
         videoPath: uploadedVideo?.videoPath ?? (isEdit && !videoAsset ? undefined : null),
@@ -695,6 +713,13 @@ export function ProjectCreateWizard({
       return;
     }
 
+    const expiryMessage = validateRequestExpiryChoice(fundingMode, fundingDeadlineAt);
+    if (expiryMessage) {
+      setFieldErrors((c) => ({ ...c, funding: expiryMessage }));
+      setStep(3);
+      return;
+    }
+
     const label = areaLabel.trim();
     if (position && label.length >= 2) {
       void submitProject(position, label);
@@ -724,8 +749,8 @@ export function ProjectCreateWizard({
     videoUploading ||
     locationModalLoading;
   const deadlineLabel = expirySummaryLabel(
-    fundingMode === 'today' ? 'future' : fundingMode,
-    effectiveFundingDeadline,
+    fundingMode,
+    fundingMode === 'today' ? new Date() : fundingDeadlineAt,
   );
   const reviewLocation = areaLabel.trim() || 'My location';
 

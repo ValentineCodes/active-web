@@ -83,7 +83,7 @@ select public.set_username('guest_req_user');
 
 select lives_ok($$select public.start_premium_trial()$$, 'premium for public project');
 
-select public.create_project(
+select public.create_project_for_tests(
   'Public guest project',
   'Fund me',
   null,
@@ -100,7 +100,7 @@ select public.create_project(
   'Lagos, Nigeria'
 ) as public_project_id \gset
 
-select public.create_project(
+select public.create_project_for_tests(
   'Invite only guest project',
   'Private',
   null,

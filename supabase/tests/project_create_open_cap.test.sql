@@ -43,7 +43,7 @@ declare
   i integer;
 begin
   for i in 1..5 loop
-    perform public.create_project(
+    perform public.create_project_for_tests(
       format('Cap project %s', i),
       'Open cap fixture.',
       null,
@@ -67,7 +67,7 @@ select is(
 );
 
 select throws_ok(
-  $$select public.create_project(
+  $$select public.create_project_for_tests(
     'Sixth project',
   null,
   null,

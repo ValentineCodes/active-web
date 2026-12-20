@@ -22,6 +22,9 @@ export const DESCRIPTION_LIMITS = { min: 0, max: 1000 } as const;
 export const REQUEST_REQUIRES_FUNDING = true;
 export const SERVICE_FEE_RATE = 0.1;
 
+/** Default floor for project backer contributions (matches server `project_min_contribution_kobo`). */
+export const PROJECT_MIN_CONTRIBUTION_MAJOR = 100;
+
 export const WALLET = {
   addMoneyAmounts: [1000, 5000, 10_000, 20_000] as const,
   depositMinMajor: 100,

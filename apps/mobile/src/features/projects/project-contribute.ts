@@ -9,7 +9,7 @@ type ProjectContributeEligibility = {
   funding_visibility: Database['public']['Enums']['project_funding_visibility'];
 };
 
-const OPEN_FUNDING: ProjectFundingStatus[] = ['open', 'target_met'];
+const OPEN_FUNDING: ProjectFundingStatus[] = ['open'];
 
 /** Remaining pool capacity in whole naira (matches server budget − contributed check). */
 export function projectContributionRemainingMajor(

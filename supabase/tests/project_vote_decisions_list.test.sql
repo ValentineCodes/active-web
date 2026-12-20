@@ -40,7 +40,7 @@ select pg_temp.make_user('f3333333-3333-3333-3333-333333333333', 'List Backer', 
 select pg_temp.act_as('f1111111-1111-1111-1111-111111111111') as _ \gset
 select public.start_premium_trial() as _ \gset
 
-select public.create_project(
+select public.create_project_for_tests(
   'List votes project',
   'Decisions tab list',
   null,

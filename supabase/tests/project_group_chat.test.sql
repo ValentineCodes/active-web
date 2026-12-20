@@ -49,7 +49,7 @@ select pg_temp.make_user('e3333333-3333-3333-3333-333333333333', 'Group Stranger
 select pg_temp.act_as('e1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok($$select public.start_premium_trial()$$, 'premium creator');
 
-select public.create_project(
+select public.create_project_for_tests(
   'Group chat project',
   'Membership test',
   null,
@@ -88,8 +88,8 @@ select lives_ok(
 
 select pg_temp.act_as('e1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok(
-  format('select public.contribute_to_project(%L::uuid, 6000, %L)', :'group_project_id', 'group-min-pool'),
-  'meet funding target'
+  format('select public.contribute_to_project(%L::uuid, 15000, %L)', :'group_project_id', 'group-full-pool'),
+  'fully fund project pool'
 );
 
 select pg_temp.act_as_owner() as _ \gset
@@ -111,7 +111,7 @@ select public.respond_to_project(
   'pending response',
   4000,
   5,
-  'day'::public.delivery_duration_unit
+  'days'::public.delivery_duration_unit
 ) as pending_assignment_id \gset
 
 select is(
@@ -141,6 +141,20 @@ select ok(
   'worker added after acceptance'
 );
 
+select pg_temp.act_as_owner() as _ \gset
+select ok(
+  exists (
+    SELECT 1
+    FROM public.project_group_messages m
+    JOIN public.project_group_conversations c ON c.id = m.conversation_id
+    WHERE c.project_id = :'group_project_id'::uuid
+      AND m.message_type = 'system'::public.conversation_message_type
+      AND m.body = 'Group Worker has been assigned.'
+      AND m.metadata ->> 'lifecycle_key' = format('assignment_accepted:%s', :'pending_assignment_id')
+  ),
+  'group chat shows worker assigned announcement'
+);
+
 select pg_temp.act_as('e3333333-3333-3333-3333-333333333333') as _ \gset
 select throws_ok(
   format('select public.send_request_message(%L::uuid, %L)', 
@@ -160,6 +174,19 @@ select lives_ok(
     'Welcome to the team'
   ),
   'creator can send group message'
+);
+
+select ok(
+  exists (
+    SELECT 1
+    FROM public.list_request_messages(
+      public.project_group_conversation_for_project(:'group_project_id'::uuid, 'e1111111-1111-1111-1111-111111111111'::uuid),
+      20
+    ) listed
+    WHERE listed.body = 'Welcome to the team'
+      AND listed.sender_id = 'e1111111-1111-1111-1111-111111111111'::uuid
+  ),
+  'list_request_messages returns sent project group message'
 );
 
 select pg_temp.act_as('e2222222-2222-2222-2222-222222222222') as _ \gset

@@ -358,11 +358,11 @@ Fields (settled unless marked **UNRESOLVED**):
 - Optional media.
 - **Project visibility** — **creator-controlled** at creation (**settled**); who can see the Project under each supported mode (**UNRESOLVED** — UD-01). Distinct from **funding visibility** (§7.8).
 - **Funding visibility** — who may contribute (see §7.8; separate from Project visibility).
-- **Total Project budget** — maximum contributions accepted (no overfunding).
-- **Minimum funding target** — minimum **total** pool balance before assignments can be created or accepted (≤ total budget; separate setting).
-- **Minimum contribution** — smallest amount an individual funder may contribute.
+- **Total Project budget** — maximum contributions accepted (no overfunding); **full budget** must be raised before workers may be **assigned** (§7.2).
+- **Minimum contribution** — smallest amount an individual funder may contribute; **default ₦100**; creator may set a **higher** minimum (never below ₦100).
 - **Funding deadline** — distinct from Project completion deadline (see §7.3).
-- Multiple Workers via assignments; collaborative contributions (**PLANNED** — assignments gated on minimum funding target, §7.2).
+- Multiple Workers via assignments; collaborative contributions (**PLANNED** — assignment/reservation gated on full budget, §7.2).
+- **Creator edit** while funding is open and deadline in the future: allowed only with **no worker responses** and **no external contributors** (creator-only funding does not block edit).
 
 ### 6.2 Assignments
 
@@ -389,12 +389,16 @@ When **any non-creator** has net positive contributions in the project pool, con
 **Roles**
 
 - **Creator** — initiates vote proposals (accept/release), negotiates, rejects responses, and votes only with their **contribution weight** (not creator authority).
-- **Contributors** — cast yes/no ballots weighted by `sum(amount_kobo - refunded_kobo)` per contributor at proposal open.
+- **Contributors** — cast yes/no ballots weighted by net contribution per contributor. The electorate is contributors with positive net weight **at vote open**, **plus** anyone who gains positive net weight **before close** (late joiners). Each contributor’s snapshot weight is their **current net weight when they contribute during an open vote** (updated on each of their contributions while the vote stays open; others’ weights stay as at open until they contribute again). **At most one ballot per proposal**; ballots **cannot be changed** after they are cast.
 
 **Voting rules**
 
-- **24-hour** window; **no ballot counts as yes** at close.
+- Default **24-hour** window; **no ballot counts as yes** at close.
+- For **accept worker** votes while **`funding_status` is `open`**, the vote closes at the earlier of **24 hours** and **`funding_deadline_at`** (e.g. 12 hours left to fund → 12-hour vote).
+- **Release payment** votes use the full **24-hour** window (not capped by the funding deadline).
+- When funding becomes **unsuccessful** at the deadline, **open votes for that Project close first** (tally only), then funding status is evaluated.
 - **Pass** when weighted yes ≥ weighted no (ties pass).
+- **Votes advise; creator executes** — closing a vote records **passed** or **failed** only; the creator must tap **Assign worker** / **Release funds** (or **Reject worker** / **Reject submission**) to take effect. No automatic assign or payout on vote close.
 - Notifications: **in-app inbox + push** (no email in MVP).
 - **Not in scope:** contributor votes on `reserve_project_assignment_compensation` for creator-proposed assignments (only the two triggers above).
 
@@ -404,40 +408,36 @@ When **any non-creator** has net positive contributions in the project pool, con
 
 ### 7.1 Funding configuration (settled)
 
-Every Project has **three separate monetary settings** (do not conflate):
+Every Project has **budget**, **minimum contribution**, and **funding deadline** (do not conflate budget with per-funder minimum):
 
-| Setting                    | Meaning                                                                                                          |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Total Project budget**   | Full amount required for the Project; stop accepting contributions when fully funded (**no overfunding**).       |
-| **Minimum funding target** | Minimum **total** contributions required before **assignments may be created or accepted** (creator-configured). |
-| **Minimum contribution**   | Smallest amount an individual funder may contribute (creator-configured; separate from target and budget).       |
+| Setting                  | Meaning                                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| **Total Project budget** | Full amount required for the Project; stop accepting contributions when fully funded (**no overfunding**). |
+| **Minimum contribution** | Smallest amount an individual funder may contribute; **default ₦100**; creator may raise, not lower.      |
 
 Additional rules:
 
 - Shared **funding pool**; contributors do not earmark funds to specific Workers — creator allocates to assignments.
-- Reaching the minimum target **unlocks** assignment creation and acceptance; it does **not** require the full budget to be funded.
-- Contributions may continue after the minimum target until the total budget is full.
+- **Worker responses** and **contributor votes** may occur while funding is open; **assigning** a worker (accept + reserve) requires the Project to be **fully funded**.
 - Creator may **increase** total budget subject to existing commitments; **cannot reduce** budget below **committed** compensation (reservations + accepted terms).
 - Only the **Project creator** may **invite** contributors (in either funding visibility mode).
+- **No funding extensions** — missed deadline closes the raise (§7.4).
+- **Creator inbox + push** on each new **external** contribution (not self-contributions): body *“{name} contributed ₦{amount} to your project”*.
 
 ### 7.2 Assignment gate and commencement (settled)
 
-Preserve three separate concepts:
-
-| Concept | Meaning |
-|---------|---------|
-| **Minimum funding target** | Unlocks **creating** and **accepting** assignments |
-| **Secured assignment compensation** | Full agreed compensation **reserved** for that assignment |
-| **Assignment start** | Worker **commences** work only after their compensation is secured and Project commencement rules are met |
+| Concept                             | Meaning                                                                 |
+| ----------------------------------- | ----------------------------------------------------------------------- |
+| **Fully funded**                    | Pool reached **total Project budget** — unlocks **accepting** workers (assign + reserve) |
+| **Secured assignment compensation** | Full agreed compensation **reserved** for that assignment               |
+| **Assignment start**                | Worker **commences** work only after compensation is secured            |
 
 Rules:
 
-- **Assignments cannot be created or accepted** until the **minimum funding target** is reached.
-- **Early commencement cannot bypass** the minimum funding target.
-- After the minimum target is met, assignments may be created and accepted.
-- **Workers may commence independently** per assignment once **that assignment’s** compensation is fully secured and applicable commencement conditions are met (multiple Workers need not start together).
-- **Early commencement** (creator setting, if offered): after the minimum target is met, a Worker may **start** before the **entire** Project budget is funded if **that Worker’s** full agreed compensation is **secured** (reserved). Early commencement **never** bypasses the minimum funding target.
-- When early commencement is **disabled**, additional rules are **UNRESOLVED** (UD-20).
+- **Workers may respond** and **contributor votes** may run before the Project is fully funded.
+- **Accepting a worker response** (creator or post-vote execute) and **worker accept** of creator offers require **`fully_funded`** and successful **reservation** from the pool.
+- Creator may **create** assignment offers pre-fund; **accept** paths remain gated on full budget.
+- **Workers may commence independently** per assignment once **that assignment’s** compensation is fully secured.
 - Full agreed compensation for an assignment must be **reserved** before that Worker **starts** that assignment.
 - **Never** reserve more than available unreserved pool funds; **never** double-reserve the same funds.
 - Use **separate** pool and `project_assignment_reservations` tables — **do not** use `payment_locks.request_id` UNIQUE.
@@ -448,8 +448,8 @@ This is the **funding** deadline, **not** the Project completion deadline.
 
 | Rule          | Detail                                                                                                                      |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Period limits | Minimum **1 day**, maximum **30 days**, default **7 days** from open                                                        |
-| Date choice   | Creator chooses **Today** or a **Future date** (same pattern as Request expiry)                                             |
+| Period limits | Minimum **5 minutes** (match Requests), maximum **30 days** from post time                                                     |
+| Date choice   | Creator chooses **Today** or a **Future date** (same pattern as Request expiry — **Today** = end of selected calendar day) |
 | Default time  | **11:59 PM** on the selected date in creator timezone                                                                       |
 | Time override | Creator may set a different time if the resulting instant is **in the future**                                              |
 | While open    | Creator may **shorten** the deadline; **cannot extend** after funding opens                                                 |
@@ -460,13 +460,13 @@ Evaluate **Funding Unsuccessful** lazily on access/interaction after the deadlin
 
 ### 7.4 Funding unsuccessful (settled)
 
-If the funding deadline passes **before** the minimum funding target is reached:
+If the funding deadline passes **before** the Project is **fully funded**:
 
 - Project status becomes **Funding Unsuccessful**.
-- **New contributions** and **new assignments** are blocked.
+- **New contributions** and **new worker assignments** (accept/reserve) are blocked.
 - **Existing accepted assignments** and **secured Worker compensation** (reservations) must **not** be invalidated.
-- **No automatic refunds**; each contributor may **independently claim** eligible refunds to their Active wallet.
-- Refunds: **full** eligible amount, **no platform fee**, **atomic**, **idempotent**, once per contribution, no creator approval.
+- **No automatic refunds**; each contributor may **independently claim** eligible refunds from the Project **Refunds** tab to their Active wallet.
+- Refunds: **full** eligible amount, **no platform fee**, **atomic**, **idempotent**, once per contribution slice, no creator approval.
 - Contributors **cannot** withdraw amounts already **reserved** for Worker compensation.
 
 ### 7.5 Shared-pool accounting (settled requirement)

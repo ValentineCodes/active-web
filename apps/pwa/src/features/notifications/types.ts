@@ -33,6 +33,7 @@ export const NOTIFICATION_TYPES = [
   'funds_released_after_resolution',
   'rate_experience',
   'project_contributor_invited',
+  'project_contribution_received',
   'project_vote_requested',
   'project_vote_passed',
   'project_vote_failed',

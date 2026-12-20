@@ -52,8 +52,12 @@ export function projectVoteCastStatusLine(ballot: boolean | null | undefined) {
   return null;
 }
 
-export function projectVoteChangeMindConfirmMessage(currentVote: boolean) {
-  return currentVote ? 'Do you want to vote no?' : 'Do you want to vote yes?';
+export function projectVoteBallotLabel(vote: boolean) {
+  return vote ? 'Yes' : 'No';
+}
+
+export function projectVoteConfirmTitle() {
+  return 'Confirm your vote';
 }
 
 /** Creator or pool contributor (same gate as responses list); server filters funded weight for voting. */

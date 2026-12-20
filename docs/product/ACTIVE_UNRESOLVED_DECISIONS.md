@@ -45,9 +45,9 @@ Only **genuine** open product choices or **verification** tasks. **Settled** dec
 |--|--|
 | **Question** | How is each contributor’s **refundable balance** computed after **partial** reservation from the shared pool (proportional method, order, kobo remainder)? |
 | **Why** | Spec requires per-contribution eligible balance; prohibits full refund when funds are reserved — implementation needs a defined algorithm. |
-| **Blocks** | **Phase 6** (refund RPC correctness), **Phase 6 gate** in roadmap |
-| **Resolve** | Before Phase 6 coding starts |
-| **Notes** | Technical options exist; product must approve formula/rounding. |
+| **Blocks** | **General** refund path when reservations exist |
+| **Resolve** | Before partial-refund / mid-project refund scenarios |
+| **Notes** | **Phase 1 shipped:** Funding Unsuccessful with **no reservations** — refund `amount_kobo - reserved_kobo - refunded_kobo` (typically full contribution). Partial allocation + rounding for reserved pools remains **UNRESOLVED**. |
 
 ### UD-04 — Unused funds after partial Project completion
 

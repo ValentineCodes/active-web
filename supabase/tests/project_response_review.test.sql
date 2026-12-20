@@ -50,7 +50,7 @@ select pg_temp.make_user('d4444444-4444-4444-4444-444444444444', 'Stranger', '+2
 select pg_temp.act_as('d1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok($$select public.start_premium_trial()$$, 'premium creator');
 
-select public.create_project(
+select public.create_project_for_tests(
   'Response review project',
   'Review flow test',
   null,

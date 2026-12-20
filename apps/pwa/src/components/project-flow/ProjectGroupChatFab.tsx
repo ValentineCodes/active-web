@@ -4,6 +4,11 @@ import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useColors } from '@/theme/ThemeProvider';
 
+function fabUnreadBadgeLabel(count: number): string {
+  if (count > 99) return '99+';
+  return String(count);
+}
+
 export function ProjectGroupChatFab({
   onPress,
   unreadCount = 0,
@@ -14,11 +19,16 @@ export function ProjectGroupChatFab({
   accessibilityLabel?: string;
 }) {
   const colors = useColors();
+  const unread = unreadCount > 0 ? unreadCount : 0;
+  const label =
+    unread > 0
+      ? `${accessibilityLabel}, ${unread === 1 ? '1 unread message' : `${unread} unread messages`}`
+      : accessibilityLabel;
 
   return (
     <button
       type="button"
-      aria-label={accessibilityLabel}
+      aria-label={label}
       onClick={onPress}
       className="absolute right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border border-hairline bg-active shadow-card active:opacity-90"
       style={{
@@ -26,11 +36,13 @@ export function ProjectGroupChatFab({
       }}
     >
       <IonIcon icon={ionIcons['chatbubble-outline']} size={26} color={colors.onBrand} />
-      {unreadCount > 0 ? (
+      {unread > 0 ? (
         <span
           aria-hidden
-          className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-active bg-danger"
-        />
+          className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full border-2 border-canvas bg-danger px-1 text-[10px] font-bold leading-none text-white shadow-sm"
+        >
+          {fabUnreadBadgeLabel(unread)}
+        </span>
       ) : null}
     </button>
   );

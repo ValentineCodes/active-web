@@ -36,13 +36,14 @@ import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
 import { Screen } from '@/components/ui/Screen';
 import { WizardScreenSkeleton } from '@/components/ui/content-skeletons';
 import { InlineError } from '@/components/ui/StateView';
-import { CREATE_TITLE_LIMITS, DESCRIPTION_LIMITS, MARKET } from '@/config';
+import { CREATE_TITLE_LIMITS, DESCRIPTION_LIMITS, MARKET, PROJECT_MIN_CONTRIBUTION_MAJOR } from '@/config';
 import {
   defaultFutureExpiryDate,
   expirySummaryLabel,
-  localDateIso,
+  validateRequestExpiryChoice,
   type RequestExpiryMode,
 } from '@/features/requests/request-expiry-core';
+import { resolveProjectFundingDeadlineRpcInput } from '@/features/projects/project-funding-expiry';
 import { uploadRequestPhoto } from '@/features/requests/request-media';
 import {
   pickRequestPostMediaFile,
@@ -107,22 +108,19 @@ function parseMajor(value: string): number | null {
   return Number.isNaN(parsed) ? null : parsed;
 }
 
-function fundingValidationMessage(
-  budget: string,
-  minTarget: string,
-  minContribution: string,
-): string | null {
+function fundingValidationMessage(budget: string, minContribution: string): string | null {
   const b = parseMajor(budget);
-  const t = parseMajor(minTarget);
   const c = parseMajor(minContribution);
-  if (b === null || t === null || c === null) {
-    return 'Enter budget, minimum funding target, and minimum contribution.';
+  if (b === null || c === null) {
+    return 'Enter budget and minimum contribution.';
   }
-  if (b <= 0 || t <= 0 || c <= 0) {
+  if (b <= 0 || c <= 0) {
     return 'Amounts must be greater than zero.';
   }
-  if (t > b) return 'Minimum target cannot exceed total budget.';
-  if (c > t) return 'Minimum contribution cannot exceed minimum target.';
+  if (c < PROJECT_MIN_CONTRIBUTION_MAJOR) {
+    return `Minimum contribution is at least ₦${PROJECT_MIN_CONTRIBUTION_MAJOR}.`;
+  }
+  if (c > b) return 'Minimum contribution cannot exceed total budget.';
   return null;
 }
 
@@ -160,8 +158,7 @@ export function ProjectCreateWizard({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [budget, setBudget] = useState('');
-  const [minTarget, setMinTarget] = useState('');
-  const [minContribution, setMinContribution] = useState('');
+  const [minContribution, setMinContribution] = useState(String(PROJECT_MIN_CONTRIBUTION_MAJOR));
   const [fundingMode, setFundingMode] = useState<RequestExpiryMode>('today');
   const [fundingDeadlineAt, setFundingDeadlineAt] = useState(defaultFutureExpiryDate());
   const [tags, setTags] = useState<RequestTag[]>([]);
@@ -217,7 +214,6 @@ export function ProjectCreateWizard({
     setTitle(row.title ?? '');
     setDescription(row.description ?? '');
     setBudget(String(row.budget_total_kobo / 100));
-    setMinTarget(String(row.min_funding_target_kobo / 100));
     setMinContribution(String(row.min_contribution_kobo / 100));
     if (row.funding_deadline_at) {
       const deadline = new Date(row.funding_deadline_at);
@@ -242,7 +238,6 @@ export function ProjectCreateWizard({
     setTitle(reuseSeed.title);
     setDescription(reuseSeed.description ?? '');
     setBudget(String(reuseSeed.budgetTotalMajor));
-    setMinTarget(String(reuseSeed.minFundingTargetMajor));
     setMinContribution(String(reuseSeed.minContributionMajor));
     setPosition({ latitude: reuseSeed.latitude, longitude: reuseSeed.longitude });
     setAreaLabel(reuseSeed.locationLabel);
@@ -256,23 +251,19 @@ export function ProjectCreateWizard({
 
   const trimmedTitle = title.trim();
   const parsedBudget = parseMajor(budget);
-  const parsedMinTarget = parseMajor(minTarget);
   const parsedMinContribution = parseMajor(minContribution);
 
   const stepValid = [
     trimmedTitle.length >= CREATE_TITLE_LIMITS.min && trimmedTitle.length <= CREATE_TITLE_LIMITS.max,
     description.length <= DESCRIPTION_LIMITS.max,
-    fundingValidationMessage(budget, minTarget, minContribution) === null,
-    fundingMode === 'today' || fundingDeadlineAt.getTime() > Date.now(),
+    fundingValidationMessage(budget, minContribution) === null,
+    validateRequestExpiryChoice(fundingMode, fundingDeadlineAt) === null,
     true,
     true,
   ];
 
   const isLastStep = step === STEP_COUNT - 1;
   const canCreate = entitlements.data?.can_create_projects ?? false;
-  const effectiveFundingDeadline =
-    fundingMode === 'today' ? defaultFutureExpiryDate() : fundingDeadlineAt;
-
   const goBack = () => setStep((s) => Math.max(0, s - 1));
 
   const goNext = () => {
@@ -294,12 +285,19 @@ export function ProjectCreateWizard({
       setFieldErrors((c) => ({ ...c, description: null }));
     }
     if (step === 2) {
-      const message = fundingValidationMessage(budget, minTarget, minContribution);
+      const message = fundingValidationMessage(budget, minContribution);
       if (message) {
         setFieldErrors((c) => ({ ...c, funding: message }));
         return;
       }
       setFieldErrors((c) => ({ ...c, funding: null }));
+    }
+    if (step === 3) {
+      const expiryMessage = validateRequestExpiryChoice(fundingMode, fundingDeadlineAt);
+      if (expiryMessage) {
+        setFieldErrors((c) => ({ ...c, funding: expiryMessage }));
+        return;
+      }
     }
     setStep((s) => Math.min(s + 1, STEP_COUNT - 1));
   };
@@ -421,8 +419,8 @@ export function ProjectCreateWizard({
   };
 
   const submitProject = async (_postPosition: Position, locationLabel: string): Promise<boolean> => {
-    const fundingMessage = fundingValidationMessage(budget, minTarget, minContribution);
-    if (fundingMessage || parsedBudget === null || parsedMinTarget === null || parsedMinContribution === null) {
+    const fundingMessage = fundingValidationMessage(budget, minContribution);
+    if (fundingMessage || parsedBudget === null || parsedMinContribution === null) {
       setFieldErrors((c) => ({ ...c, funding: fundingMessage }));
       setStep(2);
       setLocationModalError('Check your funding amounts and try again.');
@@ -437,7 +435,20 @@ export function ProjectCreateWizard({
     setError(null);
     setPosition(_postPosition);
     setAreaLabel(locationLabel);
-    const fundingDate = effectiveFundingDeadline;
+
+    let fundingDeadlineRpc: Awaited<ReturnType<typeof resolveProjectFundingDeadlineRpcInput>>;
+    try {
+      fundingDeadlineRpc = await resolveProjectFundingDeadlineRpcInput({
+        mode: fundingMode,
+        futureAt: fundingDeadlineAt,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Choose a valid funding deadline.';
+      setFieldErrors((c) => ({ ...c, funding: message }));
+      setStep(3);
+      setLocationModalError(message);
+      return false;
+    }
 
     try {
       const uploadedPath = await uploadAttachmentIfNeeded();
@@ -463,10 +474,9 @@ export function ProjectCreateWizard({
         title: trimmedTitle,
         description,
         budgetTotalMajor: parsedBudget,
-        minFundingTargetMajor: parsedMinTarget,
         minContributionMajor: parsedMinContribution,
-        fundingDeadlineDate: new Date(`${localDateIso(fundingDate)}T12:00:00`),
-        fundingDeadlineTime: fundingMode === 'future' ? fundingDeadlineAt : null,
+        fundingDeadlineDate: fundingDeadlineRpc.fundingDeadlineDate,
+        fundingDeadlineTime: fundingDeadlineRpc.fundingDeadlineTime,
         tags,
         attachmentPath,
         ...(uploadedVideo
@@ -586,10 +596,17 @@ export function ProjectCreateWizard({
   };
 
   const handleCreatePress = () => {
-    const fundingMessage = fundingValidationMessage(budget, minTarget, minContribution);
-    if (fundingMessage || parsedBudget === null || parsedMinTarget === null || parsedMinContribution === null) {
+    const fundingMessage = fundingValidationMessage(budget, minContribution);
+    if (fundingMessage || parsedBudget === null || parsedMinContribution === null) {
       setFieldErrors((c) => ({ ...c, funding: fundingMessage }));
       setStep(2);
+      return;
+    }
+
+    const expiryMessage = validateRequestExpiryChoice(fundingMode, fundingDeadlineAt);
+    if (expiryMessage) {
+      setFieldErrors((c) => ({ ...c, funding: expiryMessage }));
+      setStep(3);
       return;
     }
 
@@ -608,8 +625,8 @@ export function ProjectCreateWizard({
   };
 
   const deadlineLabel = expirySummaryLabel(
-    fundingMode === 'today' ? 'future' : fundingMode,
-    effectiveFundingDeadline,
+    fundingMode,
+    fundingMode === 'today' ? new Date() : fundingDeadlineAt,
   );
   const reviewLocation = areaLabel.trim() || 'My location';
 
@@ -705,8 +722,8 @@ export function ProjectCreateWizard({
 
           {step === 2 ? (
             <div className="flex flex-col gap-4">
-              <h2 className="text-3xl font-bold leading-9 text-ink">Funding targets</h2>
-              <p className="text-base text-muted">Set your budget and contribution limits.</p>
+              <h2 className="text-3xl font-bold leading-9 text-ink">Funding</h2>
+              <p className="text-base text-muted">Set your total budget and the minimum per contributor.</p>
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-semibold text-ink">Total budget</p>
                 <div className="rounded-2xl bg-surface px-5 py-4">
@@ -723,26 +740,22 @@ export function ProjectCreateWizard({
                 </div>
               </div>
               <div className="flex flex-col gap-2">
-                <p className="text-sm font-semibold text-ink">Minimum funding target</p>
-                <div className="rounded-2xl bg-surface px-5 py-4">
-                  <MoneyAmountInput
-                    accessibilityLabel="Minimum funding target"
-                    value={minTarget}
-                    onChangeText={(text) => {
-                      setMinTarget(text.replace(/[^\d]/g, ''));
-                      setFieldErrors((c) => ({ ...c, funding: null }));
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="flex flex-col gap-2">
                 <p className="text-sm font-semibold text-ink">Minimum contribution</p>
+                <p className="text-sm text-muted">
+                  Default ₦{PROJECT_MIN_CONTRIBUTION_MAJOR} per contributor; you can set a higher minimum.
+                </p>
                 <div className="rounded-2xl bg-surface px-5 py-4">
                   <MoneyAmountInput
                     accessibilityLabel="Minimum contribution"
                     value={minContribution}
                     onChangeText={(text) => {
-                      setMinContribution(text.replace(/[^\d]/g, ''));
+                      const digits = text.replace(/[^\d]/g, '');
+                      if (digits === '') {
+                        setMinContribution(String(PROJECT_MIN_CONTRIBUTION_MAJOR));
+                        setFieldErrors((c) => ({ ...c, funding: null }));
+                        return;
+                      }
+                      setMinContribution(digits);
                       setFieldErrors((c) => ({ ...c, funding: null }));
                     }}
                   />
@@ -810,12 +823,11 @@ export function ProjectCreateWizard({
                 </p>
               </div>
 
-              {parsedBudget !== null && parsedMinTarget !== null && parsedMinContribution !== null ? (
+              {parsedBudget !== null && parsedMinContribution !== null ? (
                 <ProjectReviewBeforePostCard
                   title={trimmedTitle}
                   description={description.trim()}
                   budgetMajor={parsedBudget}
-                  minTargetMajor={parsedMinTarget}
                   minContributionMajor={parsedMinContribution}
                   deadlineLabel={deadlineLabel}
                   locationLabel={reviewLocation}

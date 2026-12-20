@@ -59,6 +59,7 @@ export const queryKeys = {
     ['project-assignment-milestones', assignmentId] as const,
   projectResponses: (projectId: string) => ['project-responses', projectId] as const,
   projectOpenVotes: (projectId: string) => ['project-open-votes', projectId] as const,
+  projectRefunds: (projectId: string) => ['project-refunds', projectId] as const,
   projectVoteProposal: (proposalId: string) => ['project-vote-proposal', proposalId] as const,
   projectContributions: (projectId: string) => ['project-contributions', projectId] as const,
   projectContributorInvitations: (projectId: string) =>

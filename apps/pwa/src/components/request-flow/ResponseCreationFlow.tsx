@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 
 import { MilestonePlanEditor } from '@/components/request-flow/MilestonePlanEditor';
 import { ProposedDeliveryPicker } from '@/components/request-flow/ProposedDeliveryPicker';
-import { LiveProfilePhotoCapture } from '@/components/profile/LiveProfilePhotoCapture';
+import { ProfilePhotoPickerSheet } from '@/components/profile/ProfilePhotoPickerSheet';
 import { ProfilePhotoCaptureContent } from '@/components/profile/ProfilePhotoCaptureContent';
 import { KeyboardStickyFooter } from '@/components/layout/KeyboardStickyFooter';
 import { Button } from '@/components/ui/Button';
@@ -15,7 +15,6 @@ import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
 import { InlineError } from '@/components/ui/StateView';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useUserId } from '@/features/auth/use-user-id';
-import { uploadLiveProfilePhoto } from '@/features/profile/capture-live-profile-photo';
 import { hasProfilePhotoReady, useMyProfile } from '@/features/profile/api';
 import {
   type DeliveryDurationUnit,
@@ -383,7 +382,7 @@ export function ResponseCreationFlow({
           <div className="flex flex-col gap-3 p-5">
             {needsPhotoStep && step === 0 ? (
               <Button
-                label={photoReady ? 'Continue' : 'Take profile photo'}
+                label={photoReady ? 'Continue' : 'Add profile photo'}
                 size="lg"
                 variant={photoReady ? 'active' : 'secondary'}
                 onClick={() => {
@@ -528,25 +527,15 @@ export function ResponseCreationFlow({
       </KeyboardStickyFooter>
 
       {captureOpen && userId ? (
-        <div className="fixed inset-0 z-[210] flex flex-col bg-canvas">
-          <LiveProfilePhotoCapture
-            onClose={() => setCaptureOpen(false)}
-            onCaptured={(bytes) => {
-              void (async () => {
-                try {
-                  await uploadLiveProfilePhoto(userId, bytes);
-                  setCaptureOpen(false);
-                  await profile.refetch();
-                  toast.success('Profile updated');
-                } catch (err) {
-                  setCaptureError(
-                    err instanceof Error ? err : new Error('Could not save the photo.'),
-                  );
-                }
-              })();
-            }}
-          />
-        </div>
+        <ProfilePhotoPickerSheet
+          open={captureOpen}
+          onClose={() => setCaptureOpen(false)}
+          userId={userId}
+          onSaved={async () => {
+            await profile.refetch();
+            toast.success('Profile updated');
+          }}
+        />
       ) : null}
     </>
   );

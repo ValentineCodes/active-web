@@ -10,10 +10,9 @@ import { ProfileHubActivityList } from '@/components/profile/ProfileHubActivityL
 import { ProfileStickyTabs, type ProfileHubTab } from '@/components/profile/ProfileStickyTabs';
 import { IdentityVerifiedBadge } from '@/components/profile/IdentityVerifiedBadge';
 import { AvatarWithViewer } from '@/components/profile/AvatarWithViewer';
-import { LiveProfilePhotoCapture } from '@/components/profile/LiveProfilePhotoCapture';
+import { ProfilePhotoPickerSheet } from '@/components/profile/ProfilePhotoPickerSheet';
 import { ProfilePageHeaderActions } from '@/components/profile/ProfilePageHeaderActions';
 import { useUserId } from '@/features/auth/use-user-id';
-import { uploadLiveProfilePhoto } from '@/features/profile/capture-live-profile-photo';
 import { consumeProfileEditLivePhotoIntent } from '@/features/profile/profile-edit-intent';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
@@ -202,21 +201,13 @@ export function ProfilePage() {
       </Screen>
 
       {captureOpen ? (
-        <LiveProfilePhotoCapture
+        <ProfilePhotoPickerSheet
+          open={captureOpen}
           onClose={() => setCaptureOpen(false)}
-          onCaptured={(bytes) => {
-            void (async () => {
-              try {
-                await uploadLiveProfilePhoto(userId, bytes);
-                await profile.refetch();
-                toast.success('Profile updated');
-                setCaptureOpen(false);
-              } catch (error) {
-                toast.warning(
-                  error instanceof Error ? error.message : 'Could not update profile photo.',
-                );
-              }
-            })();
+          userId={userId}
+          onSaved={async () => {
+            await profile.refetch();
+            toast.success('Profile updated');
           }}
         />
       ) : null}

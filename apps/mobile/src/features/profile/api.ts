@@ -70,9 +70,7 @@ export function useSaveProfile() {
 }
 
 /**
- * Profile photos for responding must be captured in-app (camera only). Storage policies key write
- * access off the `<user_id>/` prefix, and confirm_avatar_capture marks the capture as valid.
- *
+ * Profile avatar via camera or photo library (`confirm_avatar_capture` / `confirm_avatar_library`).
  * Resolves to `false` when the picker is dismissed, which is not a failure.
  */
 export function useCaptureProfilePhoto() {

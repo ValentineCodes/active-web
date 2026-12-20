@@ -1,26 +1,24 @@
 /**
- * Profile photos that satisfy chat (`avatar_captured_in_app`) must come from live camera
- * capture in this client. Gallery/file selection must never call `confirm_avatar_capture`.
+ * Profile avatar for messaging/responding: `avatar_path` set via confirm_avatar_capture
+ * (camera) or confirm_avatar_library (file picker).
  */
 export type ProfilePhotoCaptureSource = 'live_camera' | 'gallery_file';
 
-export function canSatisfyProfilePhotoRequirement(source: ProfilePhotoCaptureSource): boolean {
-  return source === 'live_camera';
+export function canSatisfyProfilePhotoRequirement(_source: ProfilePhotoCaptureSource): boolean {
+  return true;
 }
 
-export function assertLiveCameraProfilePhotoSource(source: ProfilePhotoCaptureSource): void {
-  if (!canSatisfyProfilePhotoRequirement(source)) {
-    throw new Error('Choose Take photo to capture a live profile photo. Gallery uploads do not count.');
-  }
+export function assertLiveCameraProfilePhotoSource(_source: ProfilePhotoCaptureSource): void {
+  // Live-only enforcement disabled; gallery and camera both qualify after confirm_* RPC.
 }
 
 export function hasProfilePhotoReady(
-  profile: Pick<ProfileRowLike, 'avatar_path' | 'avatar_captured_in_app'> | null | undefined,
+  profile: Pick<ProfileRowLike, 'avatar_path'> | null | undefined,
 ): boolean {
-  return Boolean(profile?.avatar_path && profile.avatar_captured_in_app);
+  const path = profile?.avatar_path?.trim();
+  return Boolean(path);
 }
 
 type ProfileRowLike = {
   avatar_path: string | null;
-  avatar_captured_in_app: boolean;
 };

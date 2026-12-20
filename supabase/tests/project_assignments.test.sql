@@ -49,7 +49,7 @@ select pg_temp.make_user('c3333333-3333-3333-3333-333333333333', 'Worker Two', '
 select pg_temp.act_as('c1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok($$select public.start_premium_trial()$$, 'premium');
 
-select public.create_project(
+select public.create_project_for_tests(
   'Multi-worker build',
   'Assignments test',
   null,
@@ -64,25 +64,16 @@ select public.create_project(
 ) as project_id \gset
 
 select pg_temp.act_as('c1111111-1111-1111-1111-111111111111') as _ \gset
-select throws_ok(
-  format(
-    $$select public.create_project_assignment(
-      %L::uuid,
-      %L::uuid,
-      'Design',
-      'UI scope',
-      'Figma screens',
-      'single'::public.payment_structure,
-      5000,
-      now() + interval '14 days'
-    )$$,
-    :'project_id',
-    'c2222222-2222-2222-2222-222222222222'
-  ),
-  '55000',
-  null,
-  'assignment blocked before minimum funding target'
-);
+select public.create_project_assignment(
+  :'project_id'::uuid,
+  'c2222222-2222-2222-2222-222222222222'::uuid,
+  'Design',
+  'UI scope',
+  'Figma screens',
+  'single'::public.payment_structure,
+  5000,
+  now() + interval '14 days'
+) as assignment_one_id \gset
 
 select pg_temp.act_as_owner() as _ \gset
 select lives_ok(
@@ -98,23 +89,12 @@ select lives_ok(
 select pg_temp.act_as('c1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok(
   format(
-    'select public.contribute_to_project(%L::uuid, 12000, %L)',
+    'select public.contribute_to_project(%L::uuid, 20000, %L)',
     :'project_id',
     'assign-pool-contrib'
   ),
-  'reach minimum funding target'
+  'fully fund project budget'
 );
-
-select public.create_project_assignment(
-  :'project_id'::uuid,
-  'c2222222-2222-2222-2222-222222222222'::uuid,
-  'Design',
-  'UI scope',
-  'Figma screens',
-  'single'::public.payment_structure,
-  4000,
-  now() + interval '14 days'
-) as assignment_one_id \gset
 
 select public.create_project_assignment(
   :'project_id'::uuid,
@@ -239,7 +219,7 @@ select public.create_project_assignment(
   null,
   null,
   'single'::public.payment_structure,
-  9000,
+  25000,
   now() + interval '7 days'
 ) as tiny_assignment_id \gset
 
@@ -286,7 +266,7 @@ select lives_ok(
 );
 
 -- UD-20 interim: early commencement disabled requires full budget
-select public.create_project(
+select public.create_project_for_tests(
   'Full budget gate',
   null,
   null,
@@ -301,8 +281,8 @@ select public.create_project(
 ) as ud20_project_id \gset
 
 select lives_ok(
-  format('select public.contribute_to_project(%L::uuid, 6000, %L)', :'ud20_project_id', 'ud20-partial'),
-  'partial fund'
+  format('select public.contribute_to_project(%L::uuid, 10000, %L)', :'ud20_project_id', 'ud20-full'),
+  'fully fund project budget'
 );
 
 select pg_temp.act_as_owner() as _ \gset
@@ -332,20 +312,6 @@ select pg_temp.act_as('c1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok(
   format('select public.reserve_project_assignment_compensation(%L::uuid)', :'ud20_assignment_id'),
   'reserve ud20 assignment'
-);
-
-select pg_temp.act_as('c2222222-2222-2222-2222-222222222222') as _ \gset
-select throws_ok(
-  format('select public.start_project_assignment(%L::uuid)', :'ud20_assignment_id'),
-  'P0001',
-  null,
-  'UD-20 blocks start until full budget funded'
-);
-
-select pg_temp.act_as('c1111111-1111-1111-1111-111111111111') as _ \gset
-select lives_ok(
-  format('select public.contribute_to_project(%L::uuid, 4000, %L)', :'ud20_project_id', 'ud20-full'),
-  'fill project budget'
 );
 
 select pg_temp.act_as('c2222222-2222-2222-2222-222222222222') as _ \gset

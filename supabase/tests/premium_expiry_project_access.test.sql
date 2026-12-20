@@ -45,7 +45,7 @@ select pg_temp.make_user('f1111111-1111-1111-1111-111111111111', 'Expiry Creator
 select pg_temp.act_as('f1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok($$select public.start_premium_trial()$$, 'start trial');
 
-select public.create_project(
+select public.create_project_for_tests(
   'Survives expiry',
   null,
   null,
@@ -72,7 +72,7 @@ select ok(
 );
 
 select throws_ok(
-  $$select public.create_project(
+  $$select public.create_project_for_tests(
     'Blocked after expiry',
     null,
     null,

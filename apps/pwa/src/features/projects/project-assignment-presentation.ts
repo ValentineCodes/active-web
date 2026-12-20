@@ -153,6 +153,8 @@ export function releasePaymentVoteFromProposalDetail(
     viewer_is_creator: proposal.viewer_is_creator,
     viewer_is_funded_contributor: proposal.viewer_weight_kobo != null,
     is_passing_threshold: passesThreshold,
+    proposal_status: 'open',
+    awaiting_creator_execution: false,
   };
 }
 

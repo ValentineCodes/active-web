@@ -82,12 +82,18 @@ export function toUserMessage(error: unknown): string {
         }
         return 'This action is unavailable until the latest database migrations are applied.';
       }
+      if (code === 'PGRST203') {
+        return 'This action is temporarily unavailable. Apply the latest database migrations, then try again.';
+      }
       if (INTENTIONAL_ERROR_CODES.has(code)) {
         if (message.toLowerCase().includes('insufficient wallet balance')) {
           return 'You don\u2019t have enough available money in your wallet. Deposit funds, then try accepting again.';
         }
         if (message.toLowerCase().includes('insufficient available balance')) {
           return 'You don\u2019t have enough available money for this action.';
+        }
+        if (message.toLowerCase().includes('ballot already cast')) {
+          return 'You already voted on this proposal. Votes are final and cannot be changed.';
         }
         return message;
       }

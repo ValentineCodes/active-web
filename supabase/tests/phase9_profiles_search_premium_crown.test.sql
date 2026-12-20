@@ -86,7 +86,7 @@ select is(
   'trial not started yet'
 );
 
-select throws_ok($$select public.create_project(
+select throws_ok($$select public.create_project_for_tests(
   'Blocked',
   null,
   null,

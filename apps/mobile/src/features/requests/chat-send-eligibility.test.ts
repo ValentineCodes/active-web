@@ -10,13 +10,10 @@ import {
 
 assert.equal(hasProfilePhotoReady(null), false);
 assert.equal(
-  hasProfilePhotoReady({ avatar_path: 'user/avatar.jpg', avatar_captured_in_app: false }),
-  false,
-);
-assert.equal(
-  hasProfilePhotoReady({ avatar_path: 'user/avatar.jpg', avatar_captured_in_app: true }),
+  hasProfilePhotoReady({ avatar_path: 'user/avatar.jpg' }),
   true,
 );
+assert.equal(hasProfilePhotoReady({ avatar_path: '  ' }), false);
 
 assert.equal(
   isServerChatProfilePhotoRequiredError({

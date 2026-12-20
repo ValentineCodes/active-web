@@ -39,7 +39,7 @@ select pg_temp.make_user('e2222222-2222-2222-2222-222222222222', 'Worker', '+234
 select pg_temp.act_as('e1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok($$select public.start_premium_trial()$$, 'premium');
 
-select public.create_project(
+select public.create_project_for_tests(
   'Editable project',
   'desc',
   null,
@@ -102,7 +102,7 @@ select throws_ok(
   'cancelled project row is deleted'
 );
 
-select public.create_project(
+select public.create_project_for_tests(
   'Blocked project',
   'desc',
   null,

@@ -389,7 +389,7 @@ export function ResponseCreationFlow({
                   ? 'Continue'
                   : capturePhoto.isPending
                     ? 'Opening camera…'
-                    : 'Take profile photo'
+                    : 'Add profile photo'
               }
               size="lg"
               variant={photoReady ? 'active' : 'secondary'}
