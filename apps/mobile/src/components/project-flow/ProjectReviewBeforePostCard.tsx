@@ -69,13 +69,9 @@ export function ProjectReviewBeforePostCard({
         />
       ) : null}
       {videoPreviewUri ? <ReviewVideoPreview uri={videoPreviewUri} /> : null}
-      <Text className="text-xl font-bold text-ink" numberOfLines={1}>
-        {title}
-      </Text>
+      <Text className="text-xl font-bold leading-7 text-ink">{title}</Text>
       {description ? (
-        <Text className="text-sm leading-5 text-muted" numberOfLines={2}>
-          {description}
-        </Text>
+        <Text className="text-sm leading-5 text-muted">{description}</Text>
       ) : null}
       <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1 pt-1">
         <Text className="text-base font-bold text-active">{budgetLabel}</Text>

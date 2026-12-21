@@ -54,9 +54,9 @@ export function RequestReviewBeforePostCard({
         disabled={mediaDisabled}
         loading={mediaLoading}
       />
-      <p className="truncate text-xl font-bold text-ink">{title}</p>
+      <p className="break-words text-xl font-bold leading-7 text-ink">{title}</p>
       {description ? (
-        <p className="line-clamp-2 text-sm leading-5 text-muted">{description}</p>
+        <p className="whitespace-pre-wrap break-words text-sm leading-5 text-muted">{description}</p>
       ) : null}
       <div className="flex flex-row flex-wrap items-center gap-x-2 gap-y-1 pt-1">
         {amountLabel ? <span className="text-base font-bold text-active">{amountLabel}</span> : null}
