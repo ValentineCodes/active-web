@@ -1,8 +1,8 @@
 'use client';
 
+import { GiveMoneyIcon } from '@/components/project-flow/GiveMoneyIcon';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { ProjectBudgetBreakdown } from '@/components/project-flow/ProjectBudgetBreakdown';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useColors } from '@/theme/ThemeProvider';
@@ -50,13 +50,14 @@ export function ProjectFundingCard({
           <p className="text-3xl font-bold text-active">{budgetLabel}</p>
         </div>
         {onOpenContribute ? (
-          <Button
-            label="Contribute"
-            variant="active"
-            size="md"
-            className="!w-auto shrink-0"
+          <button
+            type="button"
+            aria-label="Contribute"
             onClick={onOpenContribute}
-          />
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-active text-on-brand active:opacity-90"
+          >
+            <GiveMoneyIcon />
+          </button>
         ) : (
           <Badge label={fundingStatusLabel.replaceAll('_', ' ')} tone={statusTone} dot={false} />
         )}

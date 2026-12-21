@@ -99,8 +99,69 @@
   animation: respond-cta-enter 0.58s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
+@keyframes contribute-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes contribute-success-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.75rem) scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes contribute-mark-in {
+  from {
+    transform: scale(0) rotate(-8deg);
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes contribute-spark-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@utility animate-contribute-scrim {
+  animation: contribute-scrim-in 0.28s ease-out both;
+}
+
+@utility animate-contribute-success {
+  animation: contribute-success-in 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@utility animate-contribute-mark {
+  transform-origin: center;
+  animation: contribute-mark-in 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s both;
+}
+
+@utility animate-contribute-spark {
+  animation: contribute-spark-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-respond-cta {
+  .animate-respond-cta,
+  .animate-contribute-scrim,
+  .animate-contribute-success,
+  .animate-contribute-mark,
+  .animate-contribute-spark {
     animation: none;
   }
 }

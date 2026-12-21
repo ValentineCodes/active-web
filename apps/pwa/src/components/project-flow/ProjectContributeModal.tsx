@@ -33,6 +33,7 @@ type Props = {
   minContributionMajor: number;
   maxContributionMajor: number;
   onClose: () => void;
+  onContributed?: (amountMajor: number) => void;
   autoSubmitAmountMajor?: number | null;
   onAutoSubmitHandled?: () => void;
 };
@@ -44,6 +45,7 @@ export function ProjectContributeModal({
   minContributionMajor,
   maxContributionMajor,
   onClose,
+  onContributed,
   autoSubmitAmountMajor = null,
   onAutoSubmitHandled,
 }: Props) {
@@ -108,7 +110,7 @@ export function ProjectContributeModal({
           onSuccess: () => {
             setAmount('');
             onClose();
-            toast.success('Contribution recorded');
+            onContributed?.(major);
           },
           onError: (error) => {
             if (isInsufficientWalletBalanceError(error)) {
@@ -125,6 +127,7 @@ export function ProjectContributeModal({
       maxContributionMajor,
       minContributionMajor,
       onClose,
+      onContributed,
       openInsufficientWalletFlow,
       projectId,
       wallet.data,

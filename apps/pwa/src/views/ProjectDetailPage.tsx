@@ -6,6 +6,7 @@ import {
   type PersonProfilePreview,
 } from '@/components/profile/PersonProfileSheet';
 import { ProjectContributeModal } from '@/components/project-flow/ProjectContributeModal';
+import { ProjectContributeSuccessOverlay } from '@/components/project-flow/ProjectContributeSuccessOverlay';
 import { ProjectInviteContributorsModal } from '@/components/project-flow/ProjectInviteContributorsModal';
 import { ProjectGroupChatFab } from '@/components/project-flow/ProjectGroupChatFab';
 import { ProjectActivityPanel } from '@/components/project-flow/ProjectDetailTabPanels';
@@ -121,6 +122,7 @@ export function ProjectDetailPage() {
   const walletContributeResumeConsumed = useRef(false);
   const [tab, setTab] = useState<ProjectDetailTab>('activity');
   const [contributeOpen, setContributeOpen] = useState(false);
+  const [contributionThanks, setContributionThanks] = useState<number | null>(null);
   const [autoSubmitContributeMajor, setAutoSubmitContributeMajor] = useState<number | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [creatorProfilePreview, setCreatorProfilePreview] = useState<PersonProfilePreview | null>(
@@ -712,6 +714,7 @@ export function ProjectDetailPage() {
           detail.contributed_total_kobo,
         )}
         onClose={() => setContributeOpen(false)}
+        onContributed={setContributionThanks}
         autoSubmitAmountMajor={autoSubmitContributeMajor}
         onAutoSubmitHandled={() => setAutoSubmitContributeMajor(null)}
       />
@@ -727,6 +730,16 @@ export function ProjectDetailPage() {
       {respondCta && nearEnd ? (
         <ScrollEndRespondButton label={respondCta.label} onClick={respondCta.onClick} />
       ) : null}
+
+      <ProjectContributeSuccessOverlay
+        open={contributionThanks !== null}
+        amountLabel={
+          contributionThanks === null ? '' : formatMoney(contributionThanks, MARKET.currency)
+        }
+        projectTitle={detail.title}
+        fromCreator={detail.viewer_is_creator}
+        onContinue={() => setContributionThanks(null)}
+      />
 
       {workerPreHandshakeConversationId ? (
         <ProjectGroupChatFab
