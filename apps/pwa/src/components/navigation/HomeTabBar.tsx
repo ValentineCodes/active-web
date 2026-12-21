@@ -242,7 +242,7 @@ export function HomeTabBar() {
               isActive={messagesActive}
               slotRef={assignTabSlotRef(slotRefs, 3)}
               iconOutline={ionIcons['chatbubbles-outline']}
-              iconSelected={ionIcons['chatbubbles-outline']}
+              iconSelected={ionIcons.chatbubbles}
               badge={messagesBadge}
               activeColor={activeColor}
               inactiveColor={inactiveColor}
@@ -257,7 +257,7 @@ export function HomeTabBar() {
             >
               <TabBarSlot>
                 <IonIcon
-                  icon={ionIcons['chatbubbles-outline']}
+                  icon={messagesActive ? ionIcons.chatbubbles : ionIcons['chatbubbles-outline']}
                   size={24}
                   color={messagesActive ? activeColor : inactiveColor}
                 />
