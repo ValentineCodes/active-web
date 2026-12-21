@@ -32,6 +32,7 @@ import { ConversationHeader } from '@/components/conversation/ConversationHeader
 import { GistChatCloseConfirmModal } from '@/components/conversation/GistChatCloseConfirmModal';
 import { GistChatLeaveConfirmModal } from '@/components/conversation/GistChatLeaveConfirmModal';
 import { MessageConversationHideConfirmModal } from '@/components/conversation/MessageConversationHideConfirmModal';
+import { GistGroupEmptyChat } from '@/components/conversation/GistGroupEmptyChat';
 import { GistChatMemberHeaderMenu } from '@/components/conversation/GistChatMemberHeaderMenu';
 import { GistChatOwnerHeaderMenu } from '@/components/conversation/GistChatOwnerHeaderMenu';
 import { ProjectChatHeaderMenu } from '@/components/conversation/ProjectChatHeaderMenu';
@@ -1331,7 +1332,16 @@ export function ConversationPage() {
           <p className="py-2 text-center text-xs text-muted">Loading older messages…</p>
         ) : null}
         {messages.isPending && visibleRows.length === 0 ? <ConversationMessagesSkeleton /> : null}
-        <div ref={messagesContentRef} className="flex flex-col gap-2">
+        {isGistGroupChat && !messages.isPending && visibleRows.length === 0 ? (
+          <GistGroupEmptyChat />
+        ) : null}
+        <div
+          ref={messagesContentRef}
+          className={cn(
+            'flex flex-col gap-2',
+            isGistGroupChat && !messages.isPending && visibleRows.length === 0 && 'hidden',
+          )}
+        >
           {visibleRows.map((message, index) => {
             if (isGistGroupChat && locallyHiddenMessageIds.has(message.id)) return null;
             const blockedSenderMessage =

@@ -16,6 +16,7 @@ import type { GroupChatThreadActions } from '@/components/conversation/group-cha
 import { PersonProfileBottomSheet } from '@/components/PersonProfileBottomSheet';
 import { ReportIssueModal } from '@/components/ReportIssueModal';
 import { ConversationHeader } from '@/components/conversation/ConversationHeader';
+import { GistGroupEmptyChat } from '@/components/conversation/GistGroupEmptyChat';
 import { ProjectChatHeaderMenu } from '@/components/conversation/ProjectChatHeaderMenu';
 import { RequestChatHeaderMenu } from '@/components/conversation/RequestChatHeaderMenu';
 import { ConversationDateSeparator } from '@/components/conversation/ConversationDateSeparator';
@@ -835,15 +836,19 @@ export default function ConversationScreen() {
             onEndReached={loadOlder}
             onEndReachedThreshold={0.3}
             ListEmptyComponent={
-              <View className="items-center px-6">
-                <Text className="text-center text-base text-muted">
-                  {messagingEnabled
-                    ? 'Coordinate timing, location, and any last details for this request.'
-                    : awaitingRequesterMessage
-                      ? 'They will message you here when they want to discuss this request.'
-                      : 'No messages in this conversation yet.'}
-                </Text>
-              </View>
+              conversationKind === 'gist_group' ? (
+                <GistGroupEmptyChat />
+              ) : (
+                <View className="items-center px-6">
+                  <Text className="text-center text-base text-muted">
+                    {messagingEnabled
+                      ? 'Coordinate timing, location, and any last details for this request.'
+                      : awaitingRequesterMessage
+                        ? 'They will message you here when they want to discuss this request.'
+                        : 'No messages in this conversation yet.'}
+                  </Text>
+                </View>
+              )
             }
             ListFooterComponent={listFooter}
             renderItem={renderMessage}
