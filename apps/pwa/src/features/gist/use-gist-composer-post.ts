@@ -50,6 +50,8 @@ export function useGistComposerPost({
   const [areaLabel, setAreaLabel] = useState('');
   const [postSubmitOverlay, setPostSubmitOverlay] =
     useState<PostSubmitOverlayModel>(POST_SUBMIT_OVERLAY_IDLE);
+  const submitLockRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const pendingFeelRef = useRef<GistPostFeel | null>(null);
   const gistVideoUploadAbortRef = useRef<AbortController | null>(null);
@@ -59,10 +61,23 @@ export function useGistComposerPost({
     setPostSubmitOverlay(POST_SUBMIT_OVERLAY_IDLE);
   }, []);
 
+  const acquireSubmitLock = useCallback(() => {
+    if (submitLockRef.current) return false;
+    submitLockRef.current = true;
+    setSubmitting(true);
+    return true;
+  }, []);
+
+  const releaseSubmitLock = useCallback(() => {
+    submitLockRef.current = false;
+    setSubmitting(false);
+  }, []);
+
   const finishPostWithLocation = useCallback(
     async (postPosition: Position, locationLabel: string, feel: GistPostFeel) => {
       if (!editor || !userId) {
         toast.error('Sign in to post a gist.');
+        releaseSubmitLock();
         return false;
       }
 
@@ -83,12 +98,15 @@ export function useGistComposerPost({
         setLocationModalOpen(false);
         setLocationModalError(null);
         onPosted();
-      } else if (outcome === 'failed') {
+        return true;
+      }
+      if (outcome === 'failed') {
         setLocationModalError('Could not post this gist. Try again.');
       }
-      return outcome === 'posted';
+      releaseSubmitLock();
+      return false;
     },
-    [editor, onPosted, profile.data?.avatar_path, profile.data?.display_name, queryClient, title, userId],
+    [editor, onPosted, profile.data?.avatar_path, profile.data?.display_name, queryClient, releaseSubmitLock, title, userId],
   );
 
   const beginLocationStep = useCallback(
@@ -100,19 +118,21 @@ export function useGistComposerPost({
       pendingFeelRef.current = feel;
       const label = areaLabel.trim();
       if (position && label.length >= 2) {
+        if (!acquireSubmitLock()) return;
         void finishPostWithLocation(position, label, feel);
         return;
       }
       setLocationModalError(null);
       setLocationModalOpen(true);
     },
-    [areaLabel, finishPostWithLocation, position, userId],
+    [acquireSubmitLock, areaLabel, finishPostWithLocation, position, userId],
   );
 
   const selectSavedPlaceForPost = useCallback(
     (place: SavedLocation) => {
       const feel = pendingFeelRef.current;
       if (!feel) return;
+      if (!acquireSubmitLock()) return;
       setLocationModalError(null);
       void touchSavedLocation
         .mutateAsync(place.saved_location_id)
@@ -123,14 +143,16 @@ export function useGistComposerPost({
           setLocationModalError(
             err instanceof Error ? err.message : 'Could not use this saved place.',
           );
+          releaseSubmitLock();
         });
     },
-    [finishPostWithLocation, touchSavedLocation],
+    [acquireSubmitLock, finishPostWithLocation, releaseSubmitLock, touchSavedLocation],
   );
 
   const shareLocationForPost = useCallback(() => {
     const feel = pendingFeelRef.current;
     if (!feel) return;
+    if (!acquireSubmitLock()) return;
     setLocationModalError(null);
     const positionRequest = requestPosition({ fresh: true });
 
@@ -142,6 +164,7 @@ export function useGistComposerPost({
           setLocationModalError(
             positionErrorMessage(result, 'Turn it on in browser settings to post this gist.'),
           );
+          releaseSubmitLock();
           return;
         }
 
@@ -151,6 +174,7 @@ export function useGistComposerPost({
           setLocationModalError(
             'We got your position but could not name the area. Try again or pick a saved place.',
           );
+          releaseSubmitLock();
           return;
         }
 
@@ -169,9 +193,10 @@ export function useGistComposerPost({
         }
       } catch {
         setLocationModalError('Could not get your location. Try again.');
+        releaseSubmitLock();
       }
     })();
-  }, [finishPostWithLocation, saveLocationForFuture, upsertSavedLocation]);
+  }, [acquireSubmitLock, finishPostWithLocation, releaseSubmitLock, saveLocationForFuture, upsertSavedLocation]);
 
   const closeLocationModal = useCallback(() => {
     setLocationModalOpen(false);
@@ -191,6 +216,7 @@ export function useGistComposerPost({
     closeLocationModal,
     postSubmitOverlay,
     postInFlight: postSubmitOverlay.open,
+    submitting,
     cancelGistVideoUpload,
   };
 }

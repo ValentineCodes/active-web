@@ -77,9 +77,9 @@ import {
 } from '@/features/projects/project-edit-locked';
 import type { ReuseProjectSeed } from '@/features/projects/reuse';
 import { useUserId } from '@/features/auth/use-user-id';
-import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { toast } from 'sonner';
+
 const STEP_COUNT = 6;
 
 function titleValidationMessage(title: string): string | null {
@@ -166,6 +166,8 @@ export function ProjectCreateWizard({
   const [videoAsset, setVideoAsset] = useState<RequestPostVideoAsset | null>(null);
   const [postSubmitOverlay, setPostSubmitOverlay] =
     useState<PostSubmitOverlayModel>(POST_SUBMIT_OVERLAY_IDLE);
+  const submitLockRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const [storedVideoCleared, setStoredVideoCleared] = useState(false);
   const [storedAttachmentCleared, setStoredAttachmentCleared] = useState(false);
   const [videoLoading, setVideoLoading] = useState(false);
@@ -337,7 +339,7 @@ export function ProjectCreateWizard({
       (isEdit && Boolean(existing.data?.attachment_path) && !storedAttachmentCleared));
 
   const browsePostMedia = async () => {
-    if (postSubmitOverlay.open || videoLoading) return;
+    if (postSubmitOverlay.open || submitting || videoLoading) return;
     const file = await pickRequestPostMediaFile();
     if (!file) return;
 
@@ -404,6 +406,10 @@ export function ProjectCreateWizard({
 
   const ensurePremium = async () => {
     if (canCreate) return true;
+    if (!entitlements.data) {
+      const result = await entitlements.refetch();
+      if (result.data?.can_create_projects) return true;
+    }
     try {
       await startTrial.mutateAsync();
       return true;
@@ -415,17 +421,31 @@ export function ProjectCreateWizard({
     }
   };
 
+  const acquireSubmitLock = () => {
+    if (submitLockRef.current) return false;
+    submitLockRef.current = true;
+    setSubmitting(true);
+    return true;
+  };
+
+  const releaseSubmitLock = () => {
+    submitLockRef.current = false;
+    setSubmitting(false);
+  };
+
   const submitProject = async (_postPosition: Position, locationLabel: string): Promise<boolean> => {
     const fundingMessage = fundingValidationMessage(budget, minContribution);
     if (fundingMessage || parsedBudget === null || parsedMinContribution === null) {
       setFieldErrors((c) => ({ ...c, funding: fundingMessage }));
       setStep(2);
       setLocationModalError('Check your funding amounts and try again.');
+      releaseSubmitLock();
       return false;
     }
 
     if (!isEdit && !(await ensurePremium())) {
       setLocationModalError('Premium trial is required to create collaborative projects.');
+      releaseSubmitLock();
       return false;
     }
 
@@ -444,6 +464,7 @@ export function ProjectCreateWizard({
       setFieldErrors((c) => ({ ...c, funding: message }));
       setStep(3);
       setLocationModalError(message);
+      releaseSubmitLock();
       return false;
     }
 
@@ -527,6 +548,7 @@ export function ProjectCreateWizard({
       const message = toUserMessage(e);
       setError(message);
       setLocationModalError(message);
+      releaseSubmitLock();
       return false;
     } finally {
       setPostSubmitOverlay(POST_SUBMIT_OVERLAY_IDLE);
@@ -543,6 +565,7 @@ export function ProjectCreateWizard({
   };
 
   const selectSavedPlaceForCreate = (place: SavedLocation) => {
+    if (!acquireSubmitLock()) return;
     setLocationModalError(null);
     void touchSavedLocation
       .mutateAsync(place.saved_location_id)
@@ -551,10 +574,12 @@ export function ProjectCreateWizard({
       )
       .catch((err: unknown) => {
         setLocationModalError(err instanceof Error ? err.message : 'Could not use this saved place.');
+        releaseSubmitLock();
       });
   };
 
   const shareLocationForCreate = () => {
+    if (!acquireSubmitLock()) return;
     setLocationModalError(null);
     const positionRequest = requestPosition({ fresh: true });
     void (async () => {
@@ -564,6 +589,7 @@ export function ProjectCreateWizard({
           setLocationModalError(
             positionErrorMessage(result, 'Turn it on in browser settings to create this project.'),
           );
+          releaseSubmitLock();
           return;
         }
         const suggestion = await suggestAreaLabel(result.position);
@@ -572,6 +598,7 @@ export function ProjectCreateWizard({
           setLocationModalError(
             'We got your position but could not name the area. Try again or pick a saved place.',
           );
+          releaseSubmitLock();
           return;
         }
         const created = await finishCreateWithPlace(result.position, locationLabel);
@@ -587,6 +614,7 @@ export function ProjectCreateWizard({
         }
       } catch {
         setLocationModalError('Could not get your location. Try again.');
+        releaseSubmitLock();
       }
     })();
   };
@@ -608,6 +636,7 @@ export function ProjectCreateWizard({
 
     const label = areaLabel.trim();
     if (position && label.length >= 2) {
+      if (!acquireSubmitLock()) return;
       void submitProject(position, label);
       return;
     }
@@ -627,7 +656,7 @@ export function ProjectCreateWizard({
       {isLastStep ? (
         <ActiveBarButton
           label={isEdit ? 'Save changes' : 'Create project'}
-          disabled={!stepValid.every(Boolean)}
+          disabled={!stepValid.every(Boolean) || submitting}
           onClick={handleCreatePress}
         />
       ) : (
@@ -636,7 +665,7 @@ export function ProjectCreateWizard({
     </div>
   );
 
-  if ((!isEdit && showQuerySkeleton(entitlements)) || (isEdit && existing.isPending)) {
+  if (isEdit && existing.isPending) {
     return (
       <Screen className="h-full min-h-[100dvh]">
         <WizardScreenSkeleton />
@@ -842,8 +871,8 @@ export function ProjectCreateWizard({
                   onBrowseMedia={() => void browsePostMedia()}
                   onRemovePhoto={clearAttachment}
                   onRemoveVideo={clearVideo}
-                  removePhotoDisabled={postSubmitOverlay.open}
-                  removeVideoDisabled={postSubmitOverlay.open}
+                  removePhotoDisabled={postSubmitOverlay.open || submitting}
+                  removeVideoDisabled={postSubmitOverlay.open || submitting}
                   mediaLoading={videoLoading}
                 />
               ) : null}
@@ -874,6 +903,7 @@ export function ProjectCreateWizard({
         setLocationModalError(null);
       }}
       loading={false}
+      actionsDisabled={submitting}
       errorMessage={locationModalError}
       savedPlaces={savedLocations.data ?? []}
       savedPlacesLoading={savedLocations.isPending}

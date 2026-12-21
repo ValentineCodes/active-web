@@ -278,6 +278,8 @@ export function RequestCreateWizard({
   const [videoAsset, setVideoAsset] = useState<RequestPostVideoAsset | null>(null);
   const [postSubmitOverlay, setPostSubmitOverlay] =
     useState<PostSubmitOverlayModel>(POST_SUBMIT_OVERLAY_IDLE);
+  const submitLockRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const [storedVideoCleared, setStoredVideoCleared] = useState(false);
   const [storedAttachmentCleared, setStoredAttachmentCleared] = useState(false);
   const [videoLoading, setVideoLoading] = useState(false);
@@ -517,7 +519,7 @@ export function RequestCreateWizard({
       (isEdit && Boolean(existing.data?.attachment_path) && !storedAttachmentCleared));
 
   const browsePostMedia = async () => {
-    if (submitInFlight || videoLoading) return;
+    if (submitInFlight || submitting || videoLoading) return;
     const file = await pickRequestPostMediaFile();
     if (!file) return;
 
@@ -583,6 +585,18 @@ export function RequestCreateWizard({
     );
   };
 
+  const acquireSubmitLock = () => {
+    if (submitLockRef.current) return false;
+    submitLockRef.current = true;
+    setSubmitting(true);
+    return true;
+  };
+
+  const releaseSubmitLock = () => {
+    submitLockRef.current = false;
+    setSubmitting(false);
+  };
+
   const postWithLocation = async (postPosition: Position, locationLabel: string): Promise<boolean> => {
     setError(null);
 
@@ -602,7 +616,10 @@ export function RequestCreateWizard({
           })()
         : undefined;
 
-    if (milestonePayload === null) return false;
+    if (milestonePayload === null) {
+      releaseSubmitLock();
+      return false;
+    }
 
     const scheduledFor: Date | null =
       whenMode === 'now' ? null : isFutureSchedule(laterAt) ? laterAt : null;
@@ -691,6 +708,7 @@ export function RequestCreateWizard({
       const message = toUserMessage(e);
       setError(message);
       setLocationModalError(message);
+      releaseSubmitLock();
       return false;
     } finally {
       setPostSubmitOverlay(POST_SUBMIT_OVERLAY_IDLE);
@@ -709,6 +727,7 @@ export function RequestCreateWizard({
   };
 
   const selectSavedPlaceForPost = (place: SavedLocation) => {
+    if (!acquireSubmitLock()) return;
     setLocationModalError(null);
     void touchSavedLocation
       .mutateAsync(place.saved_location_id)
@@ -717,10 +736,12 @@ export function RequestCreateWizard({
       )
       .catch((err: unknown) => {
         setLocationModalError(err instanceof Error ? err.message : 'Could not use this saved place.');
+        releaseSubmitLock();
       });
   };
 
   const shareLocationForPost = () => {
+    if (!acquireSubmitLock()) return;
     setLocationModalError(null);
 
     // Keep geolocation call in the same turn as the button tap so the browser shows the permission prompt.
@@ -734,6 +755,7 @@ export function RequestCreateWizard({
           setLocationModalError(
             positionErrorMessage(result, 'Turn it on in browser settings to post this request.'),
           );
+          releaseSubmitLock();
           return;
         }
 
@@ -743,6 +765,7 @@ export function RequestCreateWizard({
           setLocationModalError(
             'We got your position but could not name the area. Try again or pick a saved place.',
           );
+          releaseSubmitLock();
           return;
         }
 
@@ -759,6 +782,7 @@ export function RequestCreateWizard({
         }
       } catch {
         setLocationModalError('Could not get your location. Try again.');
+        releaseSubmitLock();
       }
     })();
   };
@@ -800,6 +824,7 @@ export function RequestCreateWizard({
 
     const label = areaLabel.trim();
     if (position && label.length >= 2) {
+      if (!acquireSubmitLock()) return;
       void postWithLocation(position, label);
       return;
     }
@@ -837,7 +862,7 @@ export function RequestCreateWizard({
       {isLastStep ? (
         <ActiveBarButton
           label={isEdit ? 'Save changes' : 'Post request'}
-          disabled={!formCoreValid}
+          disabled={!formCoreValid || submitting}
           onClick={handlePostPress}
         />
       ) : (
@@ -1036,8 +1061,8 @@ export function RequestCreateWizard({
               onBrowseMedia={() => void browsePostMedia()}
               onRemovePhoto={clearAttachment}
               onRemoveVideo={clearVideo}
-              removePhotoDisabled={submitInFlight}
-              removeVideoDisabled={submitInFlight}
+              removePhotoDisabled={submitInFlight || submitting}
+              removeVideoDisabled={submitInFlight || submitting}
               mediaLoading={videoLoading}
             />
 
@@ -1068,6 +1093,7 @@ export function RequestCreateWizard({
           setLocationModalError(null);
         }}
         loading={false}
+        actionsDisabled={submitting}
         errorMessage={locationModalError}
         savedPlaces={savedLocations.data ?? []}
         savedPlacesLoading={savedLocations.isPending}

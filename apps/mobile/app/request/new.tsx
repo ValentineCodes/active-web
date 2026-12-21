@@ -377,7 +377,8 @@ export function NewRequestForm({
   const [position, setPosition] = useState<Position | null>(seeded.position);
   const [areaLabel, setAreaLabel] = useState(seeded.areaLabel);
   const [expiryTimeError, setExpiryTimeError] = useState<string | null>(null);
-  const [locationModalLoading, setLocationModalLoading] = useState(false);
+  const submitLockRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const [locationModalError, setLocationModalError] = useState<string | null>(null);
   const [saveLocationForFuture, setSaveLocationForFuture] = useState(true);
   const savedLocations = useMySavedLocations();
@@ -593,6 +594,18 @@ export function NewRequestForm({
     );
   };
 
+  const acquireSubmitLock = () => {
+    if (submitLockRef.current) return false;
+    submitLockRef.current = true;
+    setSubmitting(true);
+    return true;
+  };
+
+  const releaseSubmitLock = () => {
+    submitLockRef.current = false;
+    setSubmitting(false);
+  };
+
   const submit = async (
     postPosition: Position,
     locationLabel: string,
@@ -622,6 +635,7 @@ export function NewRequestForm({
     ) {
       if (expiryValidation) setExpiryTimeError(expiryValidation);
       else showAppToast('Check the details on earlier steps and try again.', 'warning');
+      releaseSubmitLock();
       return;
     }
 
@@ -637,7 +651,10 @@ export function NewRequestForm({
           })()
         : undefined;
 
-    if (milestonePayload === null) return;
+    if (milestonePayload === null) {
+      releaseSubmitLock();
+      return;
+    }
 
     let expiresAtIso: string | null = null;
     if (!isEdit) {
@@ -651,6 +668,7 @@ export function NewRequestForm({
           error instanceof Error ? error.message : 'Could not set the response deadline.',
           'warning',
         );
+        releaseSubmitLock();
         return;
       }
     }
@@ -677,9 +695,13 @@ export function NewRequestForm({
     };
 
     if (isEdit && editRequestId) {
-      if (update.isPending) return;
+      if (update.isPending) {
+        releaseSubmitLock();
+        return;
+      }
       if (!editStillAllowed) {
         rejectEditBecauseLocked();
+        releaseSubmitLock();
         return;
       }
       update.mutate(payload, {
@@ -691,6 +713,7 @@ export function NewRequestForm({
           if (isRequestEditLockedError(error)) {
             rejectEditBecauseLocked();
           }
+          releaseSubmitLock();
         },
       });
       return;
@@ -698,6 +721,7 @@ export function NewRequestForm({
 
     if (!payload.expiresAt) {
       showAppToast('Choose when this request should stop accepting responses.', 'warning');
+      releaseSubmitLock();
       return;
     }
 
@@ -727,6 +751,9 @@ export function NewRequestForm({
               : null;
           showAppToast('Your request is live', { type: 'success', title: 'Request posted' });
           router.replace(`/request/${requestId}`);
+        },
+        onError: () => {
+          releaseSubmitLock();
         },
       },
     );
@@ -767,11 +794,12 @@ export function NewRequestForm({
         error instanceof Error ? error.message : 'Could not upload the photo. Try again.',
         'warning',
       );
+      releaseSubmitLock();
     }
   };
 
   const handleSaveEdit = async () => {
-    if (update.isPending) return;
+    if (submitLockRef.current || update.isPending) return;
     if (!editStillAllowed) {
       rejectEditBecauseLocked();
       return;
@@ -797,6 +825,8 @@ export function NewRequestForm({
     const locationLabel =
       areaLabel.trim() || editRequest.data?.location_label.trim() || 'My location';
 
+    if (!acquireSubmitLock()) return;
+
     try {
       const attachmentPath = await uploadAttachmentIfNeeded();
       const uploadedVideo = await uploadVideoIfNeeded();
@@ -806,6 +836,7 @@ export function NewRequestForm({
         error instanceof Error ? error.message : 'Could not upload the photo. Try again.',
         'warning',
       );
+      releaseSubmitLock();
     }
   };
 
@@ -844,6 +875,7 @@ export function NewRequestForm({
 
     const label = areaLabel.trim();
     if (position && label.length >= 2) {
+      if (!acquireSubmitLock()) return;
       void postWithLocation(position, label);
       return;
     }
@@ -869,14 +901,12 @@ export function NewRequestForm({
   const finishPostWithPlace = async (postPosition: Position, locationLabel: string) => {
     setPosition(postPosition);
     setAreaLabel(locationLabel);
-    setLocationModalLoading(false);
     locationSheetRef.current?.dismiss();
     await postWithLocation(postPosition, locationLabel);
   };
 
   const selectSavedPlaceForPost = (place: SavedLocation) => {
-    if (locationModalLoading) return;
-    setLocationModalLoading(true);
+    if (!acquireSubmitLock()) return;
     setLocationModalError(null);
     void touchSavedLocation
       .mutateAsync(place.saved_location_id)
@@ -885,12 +915,12 @@ export function NewRequestForm({
         setLocationModalError(
           error instanceof Error ? error.message : 'Could not use this saved place.',
         );
-        setLocationModalLoading(false);
+        releaseSubmitLock();
       });
   };
 
   const shareLocationForPost = async () => {
-    if (locationModalLoading) return;
+    if (!acquireSubmitLock()) return;
 
     const permission = await readForegroundPermission();
     setForegroundPermission(permission);
@@ -901,10 +931,10 @@ export function NewRequestForm({
           'Turn it on in Settings to post this request.',
         ),
       );
+      releaseSubmitLock();
       return;
     }
 
-    setLocationModalLoading(true);
     setLocationModalError(null);
 
     try {
@@ -914,6 +944,7 @@ export function NewRequestForm({
         setLocationModalError(
           positionErrorMessage(result, 'Turn it on in Settings to post this request.'),
         );
+        releaseSubmitLock();
         return;
       }
 
@@ -934,8 +965,7 @@ export function NewRequestForm({
       }
     } catch {
       setLocationModalError('Could not get your location. Try again.');
-    } finally {
-      setLocationModalLoading(false);
+      releaseSubmitLock();
     }
   };
 
@@ -974,9 +1004,9 @@ export function NewRequestForm({
     create.isPending ||
     update.isPending ||
     wallet.isPending ||
-    locationModalLoading ||
     videoUploading ||
-    attachmentUploading;
+    attachmentUploading ||
+    submitting;
 
   if (isEdit && editRequest.isPending) {
     return (
@@ -1032,7 +1062,6 @@ export function NewRequestForm({
               {isLastStep ? (
                 <WizardPrimaryButton
                   label={postLabel}
-                  loading={posting}
                   disabled={saveDisabled}
                   onPress={handlePostPress}
                 />
@@ -1341,7 +1370,8 @@ export function NewRequestForm({
 
       <RequestLocationModal
         ref={locationSheetRef}
-        loading={locationModalLoading}
+        loading={false}
+        actionsDisabled={submitting}
         errorMessage={locationModalError}
         locationPermissionDenied={foregroundPermission === 'denied'}
         savedPlaces={savedLocations.data ?? []}

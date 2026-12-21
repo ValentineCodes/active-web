@@ -76,10 +76,10 @@ import {
   type ForegroundPermission,
   type Position,
 } from '@/lib/location';
-import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { showAppToast } from '@/lib/toast';
 import { useColors } from '@/theme';
+
 const STEP_COUNT = 6;
 
 function createTextAreaTypography(textSize: 'base' | 'lg' | 'xl') {
@@ -356,7 +356,8 @@ export function ProjectCreateWizard({
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);
   const [areaLabel, setAreaLabel] = useState('');
-  const [locationModalLoading, setLocationModalLoading] = useState(false);
+  const submitLockRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const [locationModalError, setLocationModalError] = useState<string | null>(null);
   const [foregroundPermission, setForegroundPermission] = useState<ForegroundPermission | null>(
     null,
@@ -512,6 +513,10 @@ export function ProjectCreateWizard({
 
   const ensurePremium = async () => {
     if (canCreate) return true;
+    if (!entitlements.data) {
+      const result = await entitlements.refetch();
+      if (result.data?.can_create_projects) return true;
+    }
     try {
       await startTrial.mutateAsync();
       return true;
@@ -545,17 +550,31 @@ export function ProjectCreateWizard({
     );
   };
 
+  const acquireSubmitLock = () => {
+    if (submitLockRef.current) return false;
+    submitLockRef.current = true;
+    setSubmitting(true);
+    return true;
+  };
+
+  const releaseSubmitLock = () => {
+    submitLockRef.current = false;
+    setSubmitting(false);
+  };
+
   const submitProject = async (_postPosition: Position, locationLabel: string): Promise<boolean> => {
     const fundingMessage = fundingValidationMessage(budget, minTarget, minContribution);
     if (fundingMessage || parsedBudget === null || parsedMinTarget === null || parsedMinContribution === null) {
       setFieldErrors((c) => ({ ...c, funding: fundingMessage }));
       setStep(2);
       setLocationModalError('Check your funding amounts and try again.');
+      releaseSubmitLock();
       return false;
     }
 
     if (!isEdit && !(await ensurePremium())) {
       setLocationModalError('Premium trial is required to create collaborative projects.');
+      releaseSubmitLock();
       return false;
     }
 
@@ -574,6 +593,7 @@ export function ProjectCreateWizard({
       setFieldErrors((c) => ({ ...c, funding: message }));
       setStep(3);
       setLocationModalError(message);
+      releaseSubmitLock();
       return false;
     }
 
@@ -619,38 +639,34 @@ export function ProjectCreateWizard({
       const message = toUserMessage(e);
       setError(message);
       setLocationModalError(message);
+      releaseSubmitLock();
       return false;
     }
   };
 
   const finishCreateWithPlace = async (postPosition: Position, locationLabel: string): Promise<boolean> => {
-    try {
-      const created = await submitProject(postPosition, locationLabel);
-      if (created) {
-        locationSheetRef.current?.dismiss();
-        setLocationModalError(null);
-      }
-      return created;
-    } finally {
-      setLocationModalLoading(false);
+    const created = await submitProject(postPosition, locationLabel);
+    if (created) {
+      locationSheetRef.current?.dismiss();
+      setLocationModalError(null);
     }
+    return created;
   };
 
   const selectSavedPlaceForCreate = (place: SavedLocation) => {
-    if (locationModalLoading) return;
-    setLocationModalLoading(true);
+    if (!acquireSubmitLock()) return;
     setLocationModalError(null);
     void touchSavedLocation
       .mutateAsync(place.saved_location_id)
       .then(() => finishCreateWithPlace(savedLocationPosition(place), place.location_label.trim()))
       .catch((err: unknown) => {
         setLocationModalError(err instanceof Error ? err.message : 'Could not use this saved place.');
-        setLocationModalLoading(false);
+        releaseSubmitLock();
       });
   };
 
   const shareLocationForCreate = async () => {
-    if (locationModalLoading) return;
+    if (!acquireSubmitLock()) return;
 
     const permission = await readForegroundPermission();
     setForegroundPermission(permission);
@@ -661,10 +677,10 @@ export function ProjectCreateWizard({
           'Turn it on in Settings to create this project.',
         ),
       );
+      releaseSubmitLock();
       return;
     }
 
-    setLocationModalLoading(true);
     setLocationModalError(null);
 
     try {
@@ -674,6 +690,7 @@ export function ProjectCreateWizard({
         setLocationModalError(
           positionErrorMessage(result, 'Turn it on in Settings to create this project.'),
         );
+        releaseSubmitLock();
         return;
       }
 
@@ -683,6 +700,7 @@ export function ProjectCreateWizard({
         setLocationModalError(
           'We got your position but could not name the area. Try again or pick a saved place.',
         );
+        releaseSubmitLock();
         return;
       }
 
@@ -700,8 +718,7 @@ export function ProjectCreateWizard({
       }
     } catch {
       setLocationModalError('Could not get your location. Try again.');
-    } finally {
-      setLocationModalLoading(false);
+      releaseSubmitLock();
     }
   };
 
@@ -722,6 +739,7 @@ export function ProjectCreateWizard({
 
     const label = areaLabel.trim();
     if (position && label.length >= 2) {
+      if (!acquireSubmitLock()) return;
       void submitProject(position, label);
       return;
     }
@@ -747,14 +765,14 @@ export function ProjectCreateWizard({
     startTrial.isPending ||
     attachmentUploading ||
     videoUploading ||
-    locationModalLoading;
+    submitting;
   const deadlineLabel = expirySummaryLabel(
     fundingMode,
     fundingMode === 'today' ? new Date() : fundingDeadlineAt,
   );
   const reviewLocation = areaLabel.trim() || 'My location';
 
-  if ((!isEdit && showQuerySkeleton(entitlements)) || (isEdit && existing.isPending)) {
+  if (isEdit && existing.isPending) {
     return (
       <Screen>
         <WizardScreenSkeleton />
@@ -779,7 +797,6 @@ export function ProjectCreateWizard({
             {isLastStep ? (
               <WizardPrimaryButton
                 label={isEdit ? 'Save changes' : 'Create project'}
-                loading={posting}
                 disabled={posting || !stepValid.every(Boolean)}
                 onPress={handleCreatePress}
               />
@@ -1036,7 +1053,8 @@ export function ProjectCreateWizard({
       ref={locationSheetRef}
       title="Where is this project?"
       body="Pick a saved place or share your current location. Others see a rough area until funding opens."
-      loading={locationModalLoading}
+      loading={false}
+      actionsDisabled={submitting}
       errorMessage={locationModalError}
       locationPermissionDenied={foregroundPermission === 'denied'}
       savedPlaces={savedLocations.data ?? []}
@@ -1044,7 +1062,7 @@ export function ProjectCreateWizard({
       saveForFuture={saveLocationForFuture}
       onSaveForFutureChange={setSaveLocationForFuture}
       onDismiss={() => {
-        if (locationModalLoading) return;
+        if (submitLockRef.current) return;
         setLocationModalError(null);
       }}
       onSelectSavedPlace={selectSavedPlaceForCreate}

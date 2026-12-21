@@ -35,6 +35,8 @@ type RequestLocationModalProps = {
   onDismiss: () => void;
   onSelectSavedPlace: (place: SavedLocation) => void;
   onShareLocation: () => void;
+  /** Blocks another share or saved place without showing a spinner. */
+  actionsDisabled?: boolean;
 };
 
 export const RequestLocationModal = forwardRef<
@@ -55,6 +57,7 @@ export const RequestLocationModal = forwardRef<
     onDismiss,
     onSelectSavedPlace,
     onShareLocation,
+    actionsDisabled = false,
   },
   ref,
 ) {
@@ -128,7 +131,7 @@ export const RequestLocationModal = forwardRef<
                 <Pressable
                   key={place.saved_location_id}
                   onPress={() => onSelectSavedPlace(place)}
-                  disabled={loading}
+                  disabled={loading || actionsDisabled}
                   accessibilityRole="button"
                   className="rounded-2xl border border-hairline bg-surface px-4 py-3 active:opacity-90"
                 >
@@ -184,6 +187,7 @@ export const RequestLocationModal = forwardRef<
               variant="active"
               size="lg"
               loading={loading}
+              disabled={actionsDisabled}
               icon={permissionBlocked ? 'settings-outline' : 'locate'}
               onPress={permissionBlocked ? () => Linking.openSettings() : onShareLocation}
             />

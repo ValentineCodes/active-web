@@ -28,11 +28,14 @@ export function RequestLocationModal({
   body = 'Pick a saved place or share your current location. Others only see a rough area until you choose someone.',
   onSelectSavedPlace,
   onShareLocation,
+  actionsDisabled = false,
   nested = true,
 }: {
   open: boolean;
   onClose: () => void;
   loading: boolean;
+  /** Blocks another share or saved place without showing a spinner. */
+  actionsDisabled?: boolean;
   errorMessage: string | null;
   savedPlaces?: SavedLocation[];
   savedPlacesLoading?: boolean;
@@ -73,7 +76,7 @@ export function RequestLocationModal({
               <button
                 key={place.saved_location_id}
                 type="button"
-                disabled={loading}
+                disabled={loading || actionsDisabled}
                 onClick={() => onSelectSavedPlace(place)}
                 className="rounded-2xl border border-hairline bg-surface px-4 py-3 text-left active:opacity-90 disabled:opacity-50"
               >
@@ -118,6 +121,7 @@ export function RequestLocationModal({
             variant="active"
             size="lg"
             loading={loading}
+            disabled={actionsDisabled}
             icon="navigate-outline"
             onClick={onShareLocation}
           />

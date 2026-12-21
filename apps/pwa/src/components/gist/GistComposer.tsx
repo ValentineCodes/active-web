@@ -303,18 +303,18 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
             <h1 className="min-w-0 flex-1 truncate text-xl font-bold text-ink">New gist</h1>
             <button
               type="button"
-              disabled={!canPostGist}
+              disabled={!canPostGist || gistPost.submitting}
               aria-label="Post gist"
               onClick={openPostFeelSheet}
               className={cn(
                 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full active:opacity-70 disabled:opacity-40',
-                canPostGist ? 'bg-active-soft' : 'bg-surface',
+                canPostGist && !gistPost.submitting ? 'bg-active-soft' : 'bg-surface',
               )}
             >
               <IonIcon
                 icon={ionIcons.checkmark}
                 size={22}
-                color={canPostGist ? colors.active : colors.subtle}
+                color={canPostGist && !gistPost.submitting ? colors.active : colors.subtle}
               />
             </button>
           </header>
@@ -361,7 +361,8 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
       <RequestLocationModal
         open={gistPost.locationModalOpen}
         onClose={gistPost.closeLocationModal}
-        loading={gistPost.postInFlight}
+        loading={false}
+        actionsDisabled={gistPost.submitting}
         errorMessage={gistPost.locationModalError}
         savedPlaces={gistPost.savedPlaces}
         savedPlacesLoading={gistPost.savedPlacesLoading}
