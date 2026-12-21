@@ -117,17 +117,40 @@ export function positionErrorMessage(
   return 'We could not get your location. Try again in a moment.';
 }
 
-/**
- * Coarse area label from coordinates (shown before a helper is selected).
- * Mirrors native `expo-location` reverse geocode shape.
- */
-export async function suggestAreaLabel(position: Position): Promise<string | null> {
+type NominatimReverse = {
+  display_name?: string;
+  address?: Record<string, string | undefined>;
+};
+
+/** Short public area name — district and city, not a street address. */
+function coarseAreaLabel(address: Record<string, string | undefined>): string | null {
+  const locality =
+    address.city ??
+    address.town ??
+    address.village ??
+    address.municipality ??
+    address.county ??
+    address.state;
+  const district =
+    address.suburb ??
+    address.neighbourhood ??
+    address.city_district ??
+    address.district ??
+    address.subregion;
+
+  const parts = [district, locality].filter((part): part is string => Boolean(part?.trim()));
+  if (parts.length === 0) return null;
+
+  return [...new Set(parts.map((part) => part.trim()))].join(', ');
+}
+
+async function reverseGeocode(position: Position, zoom: string): Promise<NominatimReverse | null> {
   try {
     const url = new URL('https://nominatim.openstreetmap.org/reverse');
     url.searchParams.set('lat', String(position.latitude));
     url.searchParams.set('lon', String(position.longitude));
     url.searchParams.set('format', 'json');
-    url.searchParams.set('zoom', '14');
+    url.searchParams.set('zoom', zoom);
 
     const response = await fetch(url.toString(), {
       headers: {
@@ -137,28 +160,68 @@ export async function suggestAreaLabel(position: Position): Promise<string | nul
       },
     });
     if (!response.ok) return null;
-
-    const data = (await response.json()) as { address?: Record<string, string | undefined> };
-    const address = data.address;
-    if (!address) return null;
-
-    const locality =
-      address.city ??
-      address.town ??
-      address.village ??
-      address.municipality ??
-      address.county ??
-      address.state;
-    const district =
-      address.suburb ?? address.neighbourhood ?? address.city_district ?? address.district ?? address.subregion;
-
-    const parts = [district, locality].filter((part): part is string => Boolean(part?.trim()));
-    if (parts.length === 0) return null;
-
-    return [...new Set(parts.map((part) => part.trim()))].join(', ');
+    return (await response.json()) as NominatimReverse;
   } catch {
     return null;
   }
+}
+
+/**
+ * Coarse area label from coordinates (shown before a helper is selected).
+ * Mirrors native `expo-location` reverse geocode shape.
+ */
+export async function suggestAreaLabel(position: Position): Promise<string | null> {
+  const data = await reverseGeocode(position, '14');
+  if (!data?.address) return null;
+  return coarseAreaLabel(data.address);
+}
+
+export type LocationPreview = {
+  /** Coarse label stored on the post. */
+  areaLabel: string;
+  /** Street-level address shown before the user confirms the pin. */
+  address: string;
+};
+
+/** Resolved place for the confirm sheet: public area name plus the address of this pin. */
+export async function resolveLocationPreview(position: Position): Promise<LocationPreview | null> {
+  const data = await reverseGeocode(position, '18');
+  if (!data?.address) return null;
+  const areaLabel = coarseAreaLabel(data.address);
+  if (!areaLabel || areaLabel.length < 2) return null;
+  const address = data.display_name?.trim() || areaLabel;
+  return { areaLabel, address };
+}
+
+const NEARBY_OFFSET_MIN_M = 750;
+const NEARBY_OFFSET_MAX_M = 1_500;
+const EARTH_RADIUS_M = 6_371_000;
+
+/**
+ * A point a short distance from `position`, on a random bearing.
+ * The published pin is nearby, and the exact fix cannot be recovered from it.
+ */
+export function offsetPositionNearby(position: Position): Position {
+  const distanceM =
+    NEARBY_OFFSET_MIN_M + Math.random() * (NEARBY_OFFSET_MAX_M - NEARBY_OFFSET_MIN_M);
+  const bearing = Math.random() * 2 * Math.PI;
+  const lat1 = (position.latitude * Math.PI) / 180;
+  const lon1 = (position.longitude * Math.PI) / 180;
+  const angular = distanceM / EARTH_RADIUS_M;
+  const lat2 = Math.asin(
+    Math.sin(lat1) * Math.cos(angular) + Math.cos(lat1) * Math.sin(angular) * Math.cos(bearing),
+  );
+  const lon2 =
+    lon1 +
+    Math.atan2(
+      Math.sin(bearing) * Math.sin(angular) * Math.cos(lat1),
+      Math.cos(angular) - Math.sin(lat1) * Math.sin(lat2),
+    );
+  let latitude = (lat2 * 180) / Math.PI;
+  let longitude = (((lon2 * 180) / Math.PI + 540) % 360) - 180;
+  if (latitude > 90) latitude = 90;
+  if (latitude < -90) latitude = -90;
+  return { latitude, longitude };
 }
 
 export function parsePositionParam(lat?: string, lng?: string): Position | null {

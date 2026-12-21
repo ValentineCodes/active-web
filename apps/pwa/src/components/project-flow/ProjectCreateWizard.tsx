@@ -21,12 +21,7 @@ import {
   useUpsertSavedLocation,
   type SavedLocation,
 } from '@/features/profile/saved-locations-api';
-import {
-  positionErrorMessage,
-  requestPosition,
-  suggestAreaLabel,
-  type Position,
-} from '@/lib/geolocation';
+import { type Position } from '@/lib/geolocation';
 import { ProjectReviewBeforePostCard } from '@/components/project-flow/ProjectReviewBeforePostCard';
 import { ProjectTagPicker } from '@/components/project-flow/ProjectTagPicker';
 import { ActiveBarButton } from '@/components/ui/ActiveBarButton';
@@ -578,45 +573,27 @@ export function ProjectCreateWizard({
       });
   };
 
-  const shareLocationForCreate = () => {
-    if (!acquireSubmitLock()) return;
+  const useResolvedLocationForCreate = async (postPosition: Position, locationLabel: string) => {
+    if (!acquireSubmitLock()) return false;
     setLocationModalError(null);
-    const positionRequest = requestPosition({ fresh: true });
-    void (async () => {
-      try {
-        const result = await positionRequest;
-        if (!result.ok) {
-          setLocationModalError(
-            positionErrorMessage(result, 'Turn it on in browser settings to create this project.'),
-          );
-          releaseSubmitLock();
-          return;
+    try {
+      const created = await finishCreateWithPlace(postPosition, locationLabel);
+      if (created && saveLocationForFuture) {
+        try {
+          await upsertSavedLocation.mutateAsync({
+            locationLabel,
+            position: postPosition,
+          });
+        } catch {
+          toast.warning('Could not save this place for later.');
         }
-        const suggestion = await suggestAreaLabel(result.position);
-        const locationLabel = suggestion?.trim();
-        if (!locationLabel || locationLabel.length < 2) {
-          setLocationModalError(
-            'We got your position but could not name the area. Try again or pick a saved place.',
-          );
-          releaseSubmitLock();
-          return;
-        }
-        const created = await finishCreateWithPlace(result.position, locationLabel);
-        if (created && saveLocationForFuture) {
-          try {
-            await upsertSavedLocation.mutateAsync({
-              locationLabel,
-              position: result.position,
-            });
-          } catch {
-            toast.warning('Could not save this place for later.');
-          }
-        }
-      } catch {
-        setLocationModalError('Could not get your location. Try again.');
-        releaseSubmitLock();
       }
-    })();
+      return created;
+    } catch {
+      setLocationModalError('Could not create this project. Try again.');
+      releaseSubmitLock();
+      return false;
+    }
   };
 
   const handleCreatePress = () => {
@@ -910,7 +887,7 @@ export function ProjectCreateWizard({
       saveForFuture={saveLocationForFuture}
       onSaveForFutureChange={setSaveLocationForFuture}
       onSelectSavedPlace={selectSavedPlaceForCreate}
-      onShareLocation={() => void shareLocationForCreate()}
+      onUseResolvedLocation={useResolvedLocationForCreate}
     />
     </>
   );

@@ -167,7 +167,7 @@ export const RequestLocationModal = forwardRef<
                   <Ionicons name="checkmark" size={14} color={colors.elevated} />
                 ) : null}
               </View>
-              <Text className="flex-1 text-sm text-ink">Save for future requests</Text>
+              <Text className="flex-1 text-sm text-ink">Save for future posts</Text>
             </Pressable>
           ) : null}
 

@@ -20,12 +20,7 @@ import {
   POST_SUBMIT_OVERLAY_IDLE,
   type PostSubmitOverlayModel,
 } from '@/features/requests/post-submit-overlay';
-import {
-  requestPosition,
-  suggestAreaLabel,
-  positionErrorMessage,
-  type Position,
-} from '@/lib/geolocation';
+import { type Position } from '@/lib/geolocation';
 
 export function useGistComposerPost({
   editor,
@@ -149,54 +144,35 @@ export function useGistComposerPost({
     [acquireSubmitLock, finishPostWithLocation, releaseSubmitLock, touchSavedLocation],
   );
 
-  const shareLocationForPost = useCallback(() => {
-    const feel = pendingFeelRef.current;
-    if (!feel) return;
-    if (!acquireSubmitLock()) return;
-    setLocationModalError(null);
-    const positionRequest = requestPosition({ fresh: true });
-
-    void (async () => {
+  const useResolvedLocationForPost = useCallback(
+    async (postPosition: Position, locationLabel: string) => {
+      const feel = pendingFeelRef.current;
+      if (!feel) return false;
+      if (!acquireSubmitLock()) return false;
+      setLocationModalError(null);
       try {
-        const result = await positionRequest;
-
-        if (!result.ok) {
-          setLocationModalError(
-            positionErrorMessage(result, 'Turn it on in browser settings to post this gist.'),
-          );
-          releaseSubmitLock();
-          return;
-        }
-
-        const suggestion = await suggestAreaLabel(result.position);
-        const locationLabel = suggestion?.trim();
-        if (!locationLabel || locationLabel.length < 2) {
-          setLocationModalError(
-            'We got your position but could not name the area. Try again or pick a saved place.',
-          );
-          releaseSubmitLock();
-          return;
-        }
-
-        setPosition(result.position);
+        setPosition(postPosition);
         setAreaLabel(locationLabel);
-        const posted = await finishPostWithLocation(result.position, locationLabel, feel);
+        const posted = await finishPostWithLocation(postPosition, locationLabel, feel);
         if (posted && saveLocationForFuture) {
           try {
             await upsertSavedLocation.mutateAsync({
               locationLabel,
-              position: result.position,
+              position: postPosition,
             });
           } catch {
             toast.warning('Could not save this place for later.');
           }
         }
+        return posted;
       } catch {
-        setLocationModalError('Could not get your location. Try again.');
+        setLocationModalError('Could not post this gist. Try again.');
         releaseSubmitLock();
+        return false;
       }
-    })();
-  }, [acquireSubmitLock, finishPostWithLocation, releaseSubmitLock, saveLocationForFuture, upsertSavedLocation]);
+    },
+    [acquireSubmitLock, finishPostWithLocation, releaseSubmitLock, saveLocationForFuture, upsertSavedLocation],
+  );
 
   const closeLocationModal = useCallback(() => {
     setLocationModalOpen(false);
@@ -212,7 +188,7 @@ export function useGistComposerPost({
     savedPlaces: savedPlaces.data ?? [],
     savedPlacesLoading: savedPlaces.isPending,
     selectSavedPlaceForPost,
-    shareLocationForPost,
+    useResolvedLocationForPost,
     closeLocationModal,
     postSubmitOverlay,
     postInFlight: postSubmitOverlay.open,

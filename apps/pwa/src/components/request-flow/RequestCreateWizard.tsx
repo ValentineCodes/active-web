@@ -67,13 +67,7 @@ import {
   type RequestTag,
 } from '@/features/requests/tags';
 import { useMyWallet } from '@/features/wallet/api';
-import {
-  positionErrorMessage,
-  readForegroundPermission,
-  requestPosition,
-  suggestAreaLabel,
-  type Position,
-} from '@/lib/geolocation';
+import { readForegroundPermission, type Position } from '@/lib/geolocation';
 import { cn } from '@/lib/cn';
 import { formatDetailDeadlineRelative, formatMoney } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase/errors';
@@ -740,51 +734,27 @@ export function RequestCreateWizard({
       });
   };
 
-  const shareLocationForPost = () => {
-    if (!acquireSubmitLock()) return;
+  const useResolvedLocationForPost = async (postPosition: Position, locationLabel: string) => {
+    if (!acquireSubmitLock()) return false;
     setLocationModalError(null);
-
-    // Keep geolocation call in the same turn as the button tap so the browser shows the permission prompt.
-    const positionRequest = requestPosition({ fresh: true });
-
-    void (async () => {
-      try {
-        const result = await positionRequest;
-
-        if (!result.ok) {
-          setLocationModalError(
-            positionErrorMessage(result, 'Turn it on in browser settings to post this request.'),
-          );
-          releaseSubmitLock();
-          return;
+    try {
+      const posted = await finishPostWithPlace(postPosition, locationLabel);
+      if (posted && saveLocationForFuture) {
+        try {
+          await upsertSavedLocation.mutateAsync({
+            locationLabel,
+            position: postPosition,
+          });
+        } catch {
+          toast.warning('Could not save this place for later.');
         }
-
-        const suggestion = await suggestAreaLabel(result.position);
-        const locationLabel = suggestion?.trim();
-        if (!locationLabel || locationLabel.length < 2) {
-          setLocationModalError(
-            'We got your position but could not name the area. Try again or pick a saved place.',
-          );
-          releaseSubmitLock();
-          return;
-        }
-
-        const posted = await finishPostWithPlace(result.position, locationLabel);
-        if (posted && saveLocationForFuture) {
-          try {
-            await upsertSavedLocation.mutateAsync({
-              locationLabel,
-              position: result.position,
-            });
-          } catch {
-            toast.warning('Could not save this place for later.');
-          }
-        }
-      } catch {
-        setLocationModalError('Could not get your location. Try again.');
-        releaseSubmitLock();
       }
-    })();
+      return posted;
+    } catch {
+      setLocationModalError('Could not post this request. Try again.');
+      releaseSubmitLock();
+      return false;
+    }
   };
 
   const handlePostPress = () => {
@@ -1100,7 +1070,7 @@ export function RequestCreateWizard({
         saveForFuture={saveLocationForFuture}
         onSaveForFutureChange={setSaveLocationForFuture}
         onSelectSavedPlace={selectSavedPlaceForPost}
-        onShareLocation={() => void shareLocationForPost()}
+        onUseResolvedLocation={useResolvedLocationForPost}
       />
     </>
   );

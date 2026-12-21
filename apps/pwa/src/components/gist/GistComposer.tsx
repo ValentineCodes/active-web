@@ -371,7 +371,7 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
         title="Where is this gist from?"
         body="Pick a saved place or share your current location. Others only see a rough area."
         onSelectSavedPlace={gistPost.selectSavedPlaceForPost}
-        onShareLocation={gistPost.shareLocationForPost}
+        onUseResolvedLocation={gistPost.useResolvedLocationForPost}
         nested={false}
       />
       <RequestPostSubmitOverlay
