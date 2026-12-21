@@ -143,6 +143,12 @@ export function walletActivityWhatHappened(kind: string): string {
       return 'This money is held while your request is in progress.';
     case 'escrow_top_up':
       return 'Your offer increased, so more money was set aside for this request.';
+    case 'project_contribution':
+      return 'You contributed this money to a project.';
+    case 'project_assignment_payout':
+      return 'You received this payment for project work.';
+    case 'withdrawal_release':
+      return 'The withdrawal did not go through, so the reserved money was returned to your available balance.';
     default:
       return 'This transaction updated your wallet balance.';
   }
@@ -219,7 +225,7 @@ export function walletHistoryListMeta(
       : walletTransactionStatusLabel(row.status);
 
   return {
-    title: walletActivityTitle(kind),
+    title: walletActivityTitle(kind, row.description),
     description: walletHistoryDescription(row),
     statusLabel,
     direction,

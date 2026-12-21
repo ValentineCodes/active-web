@@ -179,7 +179,9 @@ export default function WalletTransactionScreen() {
             </Text>
           ) : null}
 
-          <Text className="mt-3 text-lg font-semibold text-ink">{walletActivityTitle(kind)}</Text>
+          <Text className="mt-3 text-lg font-semibold text-ink">
+            {walletActivityTitle(kind, item.description)}
+          </Text>
           <View className="mt-3">
             <TransactionStatusBadge badge={badge} />
           </View>

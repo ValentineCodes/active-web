@@ -160,7 +160,7 @@ export function WalletTransactionPage() {
           </p>
         ) : null}
 
-        <p className="mt-3 text-lg font-semibold text-ink">{walletActivityTitle(kind)}</p>
+        <p className="mt-3 text-lg font-semibold text-ink">{walletActivityTitle(kind, item.description)}</p>
         <div className="mt-3">
           <TransactionStatusBadge badge={badge} />
         </div>

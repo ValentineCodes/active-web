@@ -40,8 +40,13 @@ const KIND_LABELS: Record<string, string> = {
   payout: 'Payment received',
   refund: 'Refund',
   service_fee: 'Service fee',
+  project_contribution: 'Project contribution',
+  project_assignment_payout: 'Project payment',
+  withdrawal_release: 'Withdrawal returned',
   adjustment: 'Balance update',
 };
+
+const GENERIC_ACTIVITY_TITLE = 'Balance update';
 
 export function walletTransactionDisplayKind(input: {
   type: WalletTransactionType;
@@ -64,8 +69,12 @@ export function walletTransactionDisplayKind(input: {
   }
 }
 
-export function walletActivityTitle(kind: string): string {
-  return KIND_LABELS[kind] ?? 'Balance update';
+export function walletActivityTitle(kind: string, description?: string | null): string {
+  const label = KIND_LABELS[kind];
+  if (label && label !== GENERIC_ACTIVITY_TITLE) return label;
+  const trimmed = description?.trim();
+  if (trimmed) return trimmed;
+  return label ?? GENERIC_ACTIVITY_TITLE;
 }
 
 export function walletTransactionStatusLabel(status: WalletTransactionStatus): string {
