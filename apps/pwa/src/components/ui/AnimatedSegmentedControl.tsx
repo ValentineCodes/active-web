@@ -36,16 +36,25 @@ export function AnimatedSegmentedControl<T extends string>({
 
   useLayoutEffect(() => {
     const container = containerRef.current;
-    const option = optionRefs.current[selectedIndex];
-    if (!container || !option) return;
+    if (!container) return;
 
-    const containerRect = container.getBoundingClientRect();
-    const optionRect = option.getBoundingClientRect();
-    setIndicator({
-      left: optionRect.left - containerRect.left,
-      width: optionRect.width,
-      visible: true,
-    });
+    const measure = () => {
+      const option = optionRefs.current[selectedIndex];
+      if (!option) return;
+      const containerRect = container.getBoundingClientRect();
+      const optionRect = option.getBoundingClientRect();
+      if (optionRect.width === 0) return;
+      setIndicator({
+        left: optionRect.left - containerRect.left,
+        width: optionRect.width,
+        visible: true,
+      });
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
   }, [options, selectedIndex, value]);
 
   return (
@@ -62,6 +71,7 @@ export function AnimatedSegmentedControl<T extends string>({
           indicatorClassName,
         )}
         style={{
+          left: 0,
           width: indicator.width,
           transform: `translateX(${indicator.left}px)`,
           transitionProperty: 'transform, width, opacity',
@@ -83,7 +93,7 @@ export function AnimatedSegmentedControl<T extends string>({
               if (!selected) onChange(option.value);
             }}
             className={cn(
-              'relative z-10 rounded-full px-4 py-2 text-sm font-semibold capitalize transition-colors active:opacity-90',
+              'relative z-10 inline-flex items-center justify-center rounded-full px-4 py-2 text-center text-sm font-semibold capitalize transition-colors active:opacity-90',
               selected ? selectedOptionClassName : 'text-muted',
               optionClassName,
             )}
