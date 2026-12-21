@@ -132,6 +132,17 @@ select public.send_request_message(
   'Welcome again'
 ) as welcome_msg_id \gset
 
+select pg_temp.act_as('f2222222-2222-2222-2222-222222222222') as _ \gset
+select lives_ok(
+  format(
+    'select public.set_gist_group_message_emoji_reaction(%L::uuid, %L)',
+    :'welcome_msg_id',
+    '👍'
+  ),
+  'chat previewer can react without sending a message first'
+);
+
+select pg_temp.act_as('f1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok(
   format(
     'select public.set_gist_group_message_emoji_reaction(%L::uuid, %L)',

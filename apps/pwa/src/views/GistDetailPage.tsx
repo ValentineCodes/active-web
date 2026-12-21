@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { GistDetailSocialBar } from '@/components/gist/GistDetailSocialBar';
@@ -31,6 +31,11 @@ import { InlineError } from '@/components/ui/StateView';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useOptionalContextualAuth } from '@/features/auth/ContextualAuthProvider';
+import {
+  consumePendingFollowUp,
+  readPendingFollowUp,
+  savePendingFollowUp,
+} from '@/features/auth/pending-follow-up';
 import { useOptionalUserId } from '@/features/auth/use-user-id';
 import { useGistViewerReaction } from '@/features/gist/use-gist-viewer-reaction';
 import type { GistViewerReaction } from '@/features/gist/gist-viewer-reaction';
@@ -73,7 +78,6 @@ function GistDetailBody({
   const colors = useColors();
   const viewerUserId = useOptionalUserId();
   const contextualAuth = useOptionalContextualAuth();
-  const gistReturnPath = gistDetailHref(gist.gist_id, browsePosition);
   const { reaction, counts, toggleReaction } = useGistViewerReaction(
     gist.gist_id,
     {
@@ -90,16 +94,47 @@ function GistDetailBody({
     },
   );
 
+  const reactionFollowUpConsumed = useRef(false);
+
   const onReaction = useCallback(
     (pressed: GistViewerReaction) => {
       if (!viewerUserId) {
-        contextualAuth?.requestAuth({ type: 'navigate', path: gistReturnPath });
+        const position = browsePosition ?? MARKET.guestBrowseReference;
+        savePendingFollowUp({
+          kind: 'gist_reaction',
+          gistId: gist.gist_id,
+          reaction: pressed,
+        });
+        contextualAuth?.requestAuth({
+          type: 'gist_reaction',
+          gistId: gist.gist_id,
+          reaction: pressed,
+          latitude: position.latitude,
+          longitude: position.longitude,
+        });
         return;
       }
       toggleReaction(pressed);
     },
-    [contextualAuth, gistReturnPath, toggleReaction, viewerUserId],
+    [browsePosition, contextualAuth, gist.gist_id, toggleReaction, viewerUserId],
   );
+
+  useEffect(() => {
+    if (!viewerUserId || bodyLoading || !reactionCountsReady || reactionFollowUpConsumed.current) {
+      return;
+    }
+    const followUp = readPendingFollowUp();
+    if (followUp?.kind !== 'gist_reaction' || followUp.gistId !== gist.gist_id) return;
+    reactionFollowUpConsumed.current = true;
+    consumePendingFollowUp();
+    toggleReaction(followUp.reaction);
+  }, [
+    bodyLoading,
+    gist.gist_id,
+    reactionCountsReady,
+    toggleReaction,
+    viewerUserId,
+  ]);
 
   return (
     <>

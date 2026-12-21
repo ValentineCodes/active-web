@@ -1,6 +1,7 @@
 'use client';
 
 import { ActiveBarButton } from '@/components/ui/ActiveBarButton';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 import { ShadcnButton, buttonVariants } from '@/components/ui/primitives/button';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons, type IonIconName } from '@/components/ui/ion-icons';
@@ -74,6 +75,13 @@ export function Button({
     ghost: colors.brand,
     danger: colors.danger,
   };
+  const loadingSpinnerColors: Record<Variant, string> = {
+    primary: '#FFFFFF',
+    active: '#FFFFFF',
+    secondary: colors.ink,
+    ghost: colors.brand,
+    danger: colors.onBrand,
+  };
 
   return (
     <ShadcnButton
@@ -91,9 +99,10 @@ export function Button({
       )}
     >
       {loading ? (
-        <span className="opacity-80" aria-hidden>
-          …
-        </span>
+        <ButtonSpinner
+          color={loadingSpinnerColors[variant]}
+          size={size === 'lg' ? 'md' : 'sm'}
+        />
       ) : (
         <>
           {icon ? (

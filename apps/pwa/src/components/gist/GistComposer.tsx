@@ -8,6 +8,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEven
 import { CREATE_TITLE_LIMITS } from '@/config/index';
 import { countGistMedia, EMPTY_GIST_BODY } from '@/features/gist/document-schema';
 import { createGistEditorExtensions } from '@/features/gist/gist-extensions';
+import { setGistCoverAt } from '@/features/gist/gist-editor-commands';
 import {
   scheduleGistSelectionScrollIntoView,
   useGistComposerTitleFocusAfterEditor,
@@ -233,8 +234,12 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
       onReplaceImage: mediaHandlers.beginReplaceImage,
       onReplaceVideo: mediaHandlers.beginReplaceVideo,
       onDeleteMedia: mediaHandlers.deleteAt,
+      onSetCover: (pos: number) => {
+        if (!editor) return;
+        setGistCoverAt(editor, pos);
+      },
     }),
-    [mediaHandlers.beginReplaceImage, mediaHandlers.beginReplaceVideo, mediaHandlers.deleteAt],
+    [editor, mediaHandlers.beginReplaceImage, mediaHandlers.beginReplaceVideo, mediaHandlers.deleteAt],
   );
 
   const wrapPick = (picker: () => void | Promise<void>) => () => {

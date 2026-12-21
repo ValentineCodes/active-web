@@ -17,7 +17,7 @@ export function GistFeelBadge({
   onMedia?: boolean;
 }) {
   const colors = useColors();
-  const infoIconColor = onMedia ? '#ffffff' : colors.info;
+  const infoIconColor = onMedia ? '#ffffff' : colors.warning;
   // Emoji glyphs render larger than the outline info icon at the same px size.
   const emojiSize = Math.round(size * 0.8);
 

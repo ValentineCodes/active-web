@@ -2,13 +2,16 @@ import { validateInternalPath } from '@/lib/validate-internal-path';
 
 import type { CreateChoice } from '@/components/create/CreateChoiceSheet';
 
+import type { GistViewerReaction } from '@/features/gist/gist-viewer-reaction';
+
 export type PendingActionType =
   | 'navigate'
   | 'respond'
   | 'contribute'
   | 'create'
   | 'notifications'
-  | 'profile';
+  | 'profile'
+  | 'gist_reaction';
 
 export type PendingAction =
   | { type: 'navigate'; path: string; savedAt: number }
@@ -16,7 +19,15 @@ export type PendingAction =
   | { type: 'contribute'; projectId: string; savedAt: number }
   | { type: 'create'; choice?: CreateChoice; savedAt: number }
   | { type: 'notifications'; savedAt: number }
-  | { type: 'profile'; savedAt: number };
+  | { type: 'profile'; savedAt: number }
+  | {
+      type: 'gist_reaction';
+      gistId: string;
+      reaction: GistViewerReaction;
+      latitude: number;
+      longitude: number;
+      savedAt: number;
+    };
 
 export type PendingActionInput =
   | { type: 'navigate'; path: string }
@@ -24,7 +35,14 @@ export type PendingActionInput =
   | { type: 'contribute'; projectId: string }
   | { type: 'create'; choice?: CreateChoice }
   | { type: 'notifications' }
-  | { type: 'profile' };
+  | { type: 'profile' }
+  | {
+      type: 'gist_reaction';
+      gistId: string;
+      reaction: GistViewerReaction;
+      latitude: number;
+      longitude: number;
+    };
 
 const STORAGE_KEY = 'active:pending-auth-action';
 const MAX_AGE_MS = 30 * 60 * 1000;
@@ -33,6 +51,15 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 
 function isUuid(value: string): boolean {
   return UUID_RE.test(value);
+}
+
+function isGistReaction(value: unknown): value is GistViewerReaction {
+  return value === 'like' || value === 'dislike';
+}
+
+function parseCoordinate(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  return value;
 }
 
 export function validatePendingAction(raw: unknown): PendingAction | null {
@@ -67,6 +94,15 @@ export function validatePendingAction(raw: unknown): PendingAction | null {
   }
   if (type === 'notifications') return { type: 'notifications', savedAt };
   if (type === 'profile') return { type: 'profile', savedAt };
+  if (type === 'gist_reaction') {
+    const gistId = typeof record.gistId === 'string' ? record.gistId.trim() : '';
+    const reaction = record.reaction;
+    const latitude = parseCoordinate(record.latitude);
+    const longitude = parseCoordinate(record.longitude);
+    if (!isUuid(gistId) || !isGistReaction(reaction)) return null;
+    if (latitude === null || longitude === null) return null;
+    return { type: 'gist_reaction', gistId, reaction, latitude, longitude, savedAt };
+  }
   return null;
 }
 
@@ -156,6 +192,10 @@ export const CONTEXTUAL_AUTH_COPY: Record<PendingActionType, { hint: string | nu
   },
   navigate: {
     hint: null,
+    logInLabel: 'Log in',
+  },
+  gist_reaction: {
+    hint: 'Your like or dislike will apply after you verify your phone number.',
     logInLabel: 'Log in',
   },
 };

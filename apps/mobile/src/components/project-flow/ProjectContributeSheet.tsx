@@ -36,6 +36,7 @@ export type ProjectContributeInsufficientWalletPrompt = {
 export type ProjectContributeSheetHandle = {
   present: () => void;
   dismiss: () => void;
+  submitAmountMajor: (major: number) => void;
 };
 
 type ProjectContributeSheetProps = {
@@ -66,12 +67,79 @@ export const ProjectContributeSheet = forwardRef<
   );
   const parsedAmount = Number(amount.replace(/[^\d]/g, '')) || null;
 
+  const openInsufficientWalletFlow = useCallback(
+    (requiredLockMajor: number, message: string) => {
+      sheetRef.current?.dismiss();
+      onInsufficientWallet({ message, requiredLockMajor });
+    },
+    [onInsufficientWallet],
+  );
+
+  const submitAmountMajor = useCallback(
+    (major: number) => {
+      if (!major || Number.isNaN(major)) {
+        showAppToast('Enter a contribution amount', 'warning');
+        return;
+      }
+      if (major < minContributionMajor) {
+        showAppToast(
+          `Minimum contribution is ${formatMoney(minContributionMajor, MARKET.currency)}.`,
+          'warning',
+        );
+        return;
+      }
+      if (maxContributionMajor > 0 && major > maxContributionMajor) {
+        showAppToast(
+          `Maximum contribution is ${formatMoney(maxContributionMajor, MARKET.currency)}.`,
+          'warning',
+        );
+        return;
+      }
+
+      if (wallet.isSuccess) {
+        const availableMajor = wallet.data.available;
+        if (walletLockShortfallMajor(major, availableMajor) > 0) {
+          openInsufficientWalletFlow(major, INSUFFICIENT_WALLET_MESSAGE);
+          return;
+        }
+      }
+
+      contribute.mutate(
+        { projectId, amountMajor: major },
+        {
+          onSuccess: () => {
+            setAmount('');
+            sheetRef.current?.dismiss();
+            showAppToast('Contribution recorded', { type: 'success' });
+          },
+          onError: (error) => {
+            if (isInsufficientWalletBalanceError(error)) {
+              openInsufficientWalletFlow(major, toUserMessage(error));
+              return;
+            }
+            showAppToast(toUserMessage(error), 'warning');
+          },
+        },
+      );
+    },
+    [
+      contribute,
+      maxContributionMajor,
+      minContributionMajor,
+      openInsufficientWalletFlow,
+      projectId,
+      wallet.data,
+      wallet.isSuccess,
+    ],
+  );
+
   useImperativeHandle(ref, () => ({
     present: () => {
       setAmount('');
       sheetRef.current?.present();
     },
     dismiss: () => sheetRef.current?.dismiss(),
+    submitAmountMajor,
   }));
 
   const renderBackdrop = useCallback(
@@ -81,70 +149,10 @@ export const ProjectContributeSheet = forwardRef<
     [],
   );
 
-  const openInsufficientWalletFlow = useCallback(
-    (requiredLockMajor: number, message: string) => {
-      sheetRef.current?.dismiss();
-      onInsufficientWallet({ message, requiredLockMajor });
-    },
-    [onInsufficientWallet],
-  );
-
   const submit = useCallback(() => {
     const major = Number(amount.replace(/[^\d.]/g, ''));
-    if (!major || Number.isNaN(major)) {
-      showAppToast('Enter a contribution amount', 'warning');
-      return;
-    }
-    if (major < minContributionMajor) {
-      showAppToast(
-        `Minimum contribution is ${formatMoney(minContributionMajor, MARKET.currency)}.`,
-        'warning',
-      );
-      return;
-    }
-    if (maxContributionMajor > 0 && major > maxContributionMajor) {
-      showAppToast(
-        `Maximum contribution is ${formatMoney(maxContributionMajor, MARKET.currency)}.`,
-        'warning',
-      );
-      return;
-    }
-
-    if (wallet.isSuccess) {
-      const availableMajor = wallet.data.available;
-      if (walletLockShortfallMajor(major, availableMajor) > 0) {
-        openInsufficientWalletFlow(major, INSUFFICIENT_WALLET_MESSAGE);
-        return;
-      }
-    }
-
-    contribute.mutate(
-      { projectId, amountMajor: major },
-      {
-        onSuccess: () => {
-          setAmount('');
-          sheetRef.current?.dismiss();
-          showAppToast('Contribution recorded', { type: 'success' });
-        },
-        onError: (error) => {
-          if (isInsufficientWalletBalanceError(error)) {
-            openInsufficientWalletFlow(major, toUserMessage(error));
-            return;
-          }
-          showAppToast(toUserMessage(error), 'warning');
-        },
-      },
-    );
-  }, [
-    amount,
-    contribute,
-    maxContributionMajor,
-    minContributionMajor,
-    openInsufficientWalletFlow,
-    projectId,
-    wallet.data,
-    wallet.isSuccess,
-  ]);
+    submitAmountMajor(major);
+  }, [amount, submitAmountMajor]);
 
   return (
     <BottomSheetModal

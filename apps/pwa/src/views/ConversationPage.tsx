@@ -64,7 +64,6 @@ import {
   createPendingMessageId,
   invalidateConversationInboxQueries,
   deleteOutboundTextMessage,
-  processConversationMutationQueue,
   queueGistEmojiReactionToggle,
   resendOutboundTextMessage,
   removeMessageFromCache,
@@ -77,7 +76,6 @@ import {
   useSendRequestMessage,
   useSendRequestMessageAttachment,
 } from '@/features/requests/conversation-api';
-import { countFailedConversationMutations, subscribeConversationMutationQueue } from '@/features/requests/conversation-mutation-queue';
 import { abortConversationAttachmentMessage } from '@/features/requests/conversation-attachment-upload';
 import {
   blockGroupChatMemberLocally,
@@ -185,7 +183,6 @@ export function ConversationPage() {
   const userId = useOptionalUserId();
   const contextualAuth = useOptionalContextualAuth();
   useConversationMutationQueueSync(userId);
-  const [failedMutationCount, setFailedMutationCount] = useState(0);
   const conversation = useResolvedRequestConversation(id);
   const conversationId = conversation.data?.conversationId;
   const participationStatus = useConversationParticipationStatus(conversation.data);
@@ -197,21 +194,6 @@ export function ConversationPage() {
     });
   }, [conversationId, queryClient, returnTo]);
 
-  useEffect(() => {
-    if (!userId || !conversationId) return;
-    let cancelled = false;
-    const refreshFailedCount = () => {
-      void countFailedConversationMutations(userId, conversationId).then((count) => {
-        if (!cancelled) setFailedMutationCount(count);
-      });
-    };
-    refreshFailedCount();
-    const unsubscribe = subscribeConversationMutationQueue(refreshFailedCount);
-    return () => {
-      cancelled = true;
-      unsubscribe();
-    };
-  }, [conversationId, userId]);
   const requestId = conversation.data?.requestId ?? '';
   const messages = useRequestMessages(conversationId);
   const conversationKind = conversation.data?.conversationKind;
@@ -1435,19 +1417,6 @@ export function ConversationPage() {
                       variant="secondary"
                       loading={capturePhoto.isPending}
                       onClick={openCapture}
-                    />
-                  </div>
-                ) : null}
-                {failedMutationCount > 0 && userId ? (
-                  <div className="px-4 pb-2">
-                    <Button
-                      label={`Resend ${failedMutationCount} unsent message${failedMutationCount === 1 ? '' : 's'}`}
-                      size="md"
-                      variant="secondary"
-                      className="w-full"
-                      onClick={() => {
-                        void processConversationMutationQueue(queryClient, userId);
-                      }}
                     />
                   </div>
                 ) : null}

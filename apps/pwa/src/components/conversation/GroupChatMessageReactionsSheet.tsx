@@ -3,36 +3,41 @@
 import { Avatar } from '@/components/ui/Avatar';
 import { VaulSheet } from '@/components/ui/VaulSheet';
 import {
-  groupChatMessageReactionChips,
   groupChatMessageReactorRows,
-  type GroupChatReactionChip,
+  groupChatQuickReactionStrip,
 } from '@/features/gist/group-chat-emoji-reactions';
 import type { RequestMessage } from '@/features/requests/conversation-message-model';
 import { cn } from '@/lib/cn';
 
-function ReactionSummaryStrip({
-  chips,
+function ReactionQuickStrip({
+  items,
   onToggleEmoji,
 }: {
-  chips: GroupChatReactionChip[];
+  items: ReturnType<typeof groupChatQuickReactionStrip>;
   onToggleEmoji?: (emoji: string) => void;
 }) {
-  if (chips.length === 0) return null;
-
   return (
-    <div className="mb-4 flex flex-row flex-wrap items-center gap-2">
-      {chips.map((chip) => (
+    <div
+      className="mb-4 flex flex-row flex-wrap items-center justify-between gap-1"
+      role="group"
+      aria-label="React to message"
+    >
+      {items.map((item) => (
         <button
-          key={chip.emoji}
+          key={item.emoji}
           type="button"
           disabled={!onToggleEmoji}
-          aria-label={`Toggle ${chip.emoji} reaction`}
-          onClick={() => onToggleEmoji?.(chip.emoji)}
-          className="inline-flex items-center gap-1 rounded-full border border-hairline/70 bg-surface px-2.5 py-1 text-sm active:opacity-80"
+          aria-label={`React with ${item.emoji}`}
+          aria-pressed={item.viewerReacted}
+          onClick={() => onToggleEmoji?.(item.emoji)}
+          className={cn(
+            'flex h-11 min-w-11 flex-col items-center justify-center rounded-full px-1 text-2xl active:bg-surface',
+            item.viewerReacted && 'bg-surface ring-1 ring-hairline',
+          )}
         >
-          <span aria-hidden>{chip.emoji}</span>
-          {chip.count > 1 ? (
-            <span className="text-xs tabular-nums text-muted">{chip.count}</span>
+          <span aria-hidden>{item.emoji}</span>
+          {item.count > 0 ? (
+            <span className="text-xs font-medium tabular-nums leading-none text-muted">{item.count}</span>
           ) : null}
         </button>
       ))}
@@ -61,15 +66,16 @@ export function GroupChatMessageReactionsSheet({
 }) {
   if (!message) return null;
 
-  const total = message.reactions?.length ?? 0;
-  const title = total === 1 ? '1 Reaction' : `${total} Reactions`;
-  const summaryChips = groupChatMessageReactionChips(message, viewerUserId);
   const reactors = groupChatMessageReactorRows(
     message,
     viewerUserId,
     displayNameByUserId,
     avatarPathByUserId,
   );
+  const total = reactors.length;
+  const title =
+    total === 0 ? 'Reactions' : total === 1 ? '1 Reaction' : `${total} Reactions`;
+  const quickStrip = groupChatQuickReactionStrip(message, viewerUserId);
   const orderedReactors = [
     ...reactors.filter((row) => row.isViewer),
     ...reactors.filter((row) => !row.isViewer),
@@ -78,7 +84,7 @@ export function GroupChatMessageReactionsSheet({
   return (
     <VaulSheet open={open} onClose={onClose} contentClassName="px-5 py-4">
       <h2 className="mb-4 text-base font-semibold text-ink">{title}</h2>
-      <ReactionSummaryStrip chips={summaryChips} onToggleEmoji={onToggleEmojiReaction} />
+      <ReactionQuickStrip items={quickStrip} onToggleEmoji={onToggleEmojiReaction} />
       <ul className="flex flex-col">
         {orderedReactors.map((row) => {
           const rowContent = (

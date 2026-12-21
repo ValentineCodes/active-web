@@ -5,6 +5,7 @@ export type GistImageAttrs = {
   localPreviewUri: string | null;
   alt: string | null;
   storagePath: string | null;
+  isCover: boolean;
 };
 
 export type GistVideoAttrs = {
@@ -15,6 +16,7 @@ export type GistVideoAttrs = {
   durationMs: number | null;
   storagePath: string | null;
   posterPath: string | null;
+  isCover: boolean;
 };
 
 export type GistDraft = {
@@ -43,6 +45,11 @@ function parseStringAttr(value: unknown, nullable: boolean): string | null {
   return value;
 }
 
+function parseBooleanAttr(value: unknown): boolean {
+  if (value === true) return true;
+  return false;
+}
+
 function parseNumberAttr(value: unknown): number | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -57,6 +64,7 @@ function parseImageAttrs(attrs: Record<string, unknown>): GistImageAttrs {
     localPreviewUri: parseStringAttr(attrs.localPreviewUri, true),
     alt: parseStringAttr(attrs.alt, true),
     storagePath: parseStringAttr(attrs.storagePath, true),
+    isCover: parseBooleanAttr(attrs.isCover),
   };
 }
 
@@ -69,6 +77,7 @@ function parseVideoAttrs(attrs: Record<string, unknown>): GistVideoAttrs {
     durationMs: parseNumberAttr(attrs.durationMs),
     storagePath: parseStringAttr(attrs.storagePath, true),
     posterPath: parseStringAttr(attrs.posterPath, true),
+    isCover: parseBooleanAttr(attrs.isCover),
   };
 }
 

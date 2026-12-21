@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { useRouter } from '@/lib/navigation';
 import { addHours, format } from 'date-fns';
@@ -84,6 +84,11 @@ import {
   overflowMenuIcons,
   type OverflowMenuAction,
 } from '@/features/social/overflow-menu-actions';
+import {
+  consumePendingFollowUp,
+  readPendingFollowUp,
+  savePendingFollowUp,
+} from '@/features/auth/pending-follow-up';
 import { useUserId } from '@/features/auth/use-user-id';
 import { usePostOverflowActions } from '@/features/social/use-post-overflow-actions';
 
@@ -111,6 +116,7 @@ type ChooseResponderPrompt = {
 type InsufficientWalletPrompt = {
   message: string;
   requiredLockMajor: number;
+  responseId: string;
 };
 
 export function RequestDetailPage() {
@@ -124,6 +130,7 @@ export function RequestDetailPage() {
   const [insufficientWalletPrompt, setInsufficientWalletPrompt] = useState<InsufficientWalletPrompt | null>(
     null,
   );
+  const walletAcceptResumeConsumed = useRef(false);
 
   const request = useMyRequest(id);
   const responses = useRequestResponses(id);
@@ -206,6 +213,7 @@ export function RequestDetailPage() {
             setInsufficientWalletPrompt({
               message: toUserMessage(error),
               requiredLockMajor,
+              responseId,
             });
           }
         },
@@ -213,6 +221,50 @@ export function RequestDetailPage() {
     },
     [acceptResponse, dismissProfile, request.data?.offered_amount, responses.data],
   );
+
+  useEffect(() => {
+    if (walletAcceptResumeConsumed.current || !request.data) return;
+    if (!wallet.isSuccess) return;
+    const followUp = readPendingFollowUp();
+    if (followUp?.kind !== 'wallet_accept_response' || followUp.requestId !== id) return;
+    walletAcceptResumeConsumed.current = true;
+    const { responseId } = followUp;
+    consumePendingFollowUp();
+    const offered = request.data.offered_amount;
+    if (offered == null) return;
+
+    const quoted =
+      responses.data?.find((row) => row.response_id === responseId)?.quoted_amount ?? null;
+    const requiredLockMajor = walletLockAmountMajor({
+      offeredAmount: offered,
+      quotedAmount: quoted,
+    });
+
+    acceptResponse.mutate(responseId, {
+      onSuccess: () => {
+        setChooseResponderPrompt(null);
+        toast.info('Helper confirmed — open the engagement for chat and details');
+      },
+      onError: (error) => {
+        if (isInsufficientWalletBalanceError(error)) {
+          dismissProfile();
+          setChooseResponderPrompt(null);
+          setInsufficientWalletPrompt({
+            message: toUserMessage(error),
+            requiredLockMajor,
+            responseId,
+          });
+        }
+      },
+    });
+  }, [
+    acceptResponse,
+    dismissProfile,
+    id,
+    request.data,
+    responses.data,
+    wallet.isSuccess,
+  ]);
 
   const confirmChooseResponder = useCallback(() => {
     if (!chooseResponderPrompt) return;
@@ -809,6 +861,11 @@ export function RequestDetailPage() {
         onAddMoney={() => {
           const prompt = insufficientWalletPrompt;
           if (!prompt) return;
+          savePendingFollowUp({
+            kind: 'wallet_accept_response',
+            requestId: id,
+            responseId: prompt.responseId,
+          });
           setInsufficientWalletPrompt(null);
           router.push(
             walletTopUpPath({

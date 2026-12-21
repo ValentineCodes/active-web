@@ -1,14 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
+import { NodeViewWrapper, useEditorState, type NodeViewProps } from '@tiptap/react';
 
-import {
-  GistMediaNodeShell,
-  GistMediaSelectedOverlayActions,
-} from '@/components/gist/GistMediaNodeChrome';
+import { GistMediaNodeShell, GistMediaSelectedOverlayActions } from '@/components/gist/GistMediaNodeChrome';
 import { selectGistMediaNodeWithoutEditorFocus } from '@/features/gist/gist-editor-commands';
 import { useOptionalGistMediaActions } from '@/features/gist/gist-media-actions';
+import { gistImplicitCoverMediaPos } from '@/features/gist/gist-hero-media';
 import { gistLocalMediaPreview } from '@/features/gist/gist-local-media';
 import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 import { IonIcon } from '@/components/ui/IonIcon';
@@ -43,6 +41,19 @@ export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewPr
   const videoMissing = Boolean(!localUri && storagePath && !videoAttachment.isPending && !uri);
   const pos = typeof getPos === 'function' ? getPos() : null;
   const readOnly = !editable;
+  const isCover = node.attrs.isCover === true;
+  const implicitCoverPos = useEditorState({
+    editor,
+    selector: ({ editor: current }) => gistImplicitCoverMediaPos(current.state.doc),
+  });
+  const isActiveCover =
+    isCover ||
+    (implicitCoverPos !== null && typeof pos === 'number' && implicitCoverPos === pos);
+  const canSetCover =
+    !isActiveCover &&
+    implicitCoverPos !== pos &&
+    typeof pos === 'number' &&
+    Boolean(actions);
 
   const resetPlayback = useCallback(() => {
     setPlaying(false);
@@ -138,6 +149,10 @@ export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewPr
             replaceLabel="Replace video"
             onReplace={() => void actions.onReplaceVideo(pos)}
             onDelete={() => actions.onDeleteMedia(pos)}
+            cover={{
+              active: isActiveCover,
+              onPress: canSetCover ? () => actions.onSetCover(pos) : undefined,
+            }}
           />
         ) : null}
       </GistMediaNodeShell>

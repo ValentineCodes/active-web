@@ -700,11 +700,8 @@ export async function processConversationMutationQueueItem(
   queueItemId: string,
   reconcile?: { conversationId: string; pendingId: string },
 ): Promise<{ messageId?: string } | void> {
-  sendTextQueueItemsInUserMutation.add(queueItemId);
-
   const record = await getConversationMutationRecord(userId, queueItemId);
   if (!record) {
-    sendTextQueueItemsInUserMutation.delete(queueItemId);
     if (reconcile) {
       const cached = readCachedMessage(
         queryClient,
@@ -718,6 +715,7 @@ export async function processConversationMutationQueueItem(
     return;
   }
   if (record.kind === 'send_text') {
+    sendTextQueueItemsInUserMutation.add(queueItemId);
     await putConversationMutationRecord({ ...record, status: 'processing' });
     try {
       const { messageId } = await executeQueuedSendTextMutation(queryClient, record);

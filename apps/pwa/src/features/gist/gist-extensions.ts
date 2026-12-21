@@ -28,6 +28,7 @@ export const GistImage = Node.create({
       localPreviewUri: { default: null },
       alt: { default: null },
       storagePath: { default: null },
+      isCover: { default: false },
     };
   },
   parseHTML() {
@@ -56,6 +57,7 @@ export const GistVideo = Node.create({
       durationMs: { default: null },
       storagePath: { default: null },
       posterPath: { default: null },
+      isCover: { default: false },
     };
   },
   parseHTML() {

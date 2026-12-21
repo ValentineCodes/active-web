@@ -4,6 +4,7 @@ import {
   gistEmojiReactionQueueIntentSatisfied,
   groupChatMessageReactionChips,
   groupChatMessageReactionsAfterEmojiToggle,
+  groupChatQuickReactionStrip,
   groupChatViewerReactionEmoji,
 } from '@/features/gist/group-chat-emoji-reactions';
 import type { RequestMessage } from '@/features/requests/conversation-message-model';
@@ -90,6 +91,23 @@ describe('group chat message emoji reactions', () => {
         viewerId,
       ),
     ).toBe('❤️');
+  });
+
+  it('lists all quick emojis with counts only when someone reacted', () => {
+    const strip = groupChatQuickReactionStrip(
+      message([
+        { user_id: viewerId, reaction: '👍' },
+        { user_id: 'other', reaction: '❤️' },
+      ]),
+      viewerId,
+    );
+    expect(strip).toHaveLength(6);
+    const thumbsUp = strip.find((row) => row.emoji === '👍');
+    const heart = strip.find((row) => row.emoji === '❤️');
+    const laugh = strip.find((row) => row.emoji === '😂');
+    expect(thumbsUp).toEqual({ emoji: '👍', count: 1, viewerReacted: true });
+    expect(heart).toEqual({ emoji: '❤️', count: 1, viewerReacted: false });
+    expect(laugh).toEqual({ emoji: '😂', count: 0, viewerReacted: false });
   });
 
   it('detects when server reactions already match the queued target emoji', () => {

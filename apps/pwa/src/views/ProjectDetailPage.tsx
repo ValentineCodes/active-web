@@ -30,7 +30,12 @@ import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { MARKET } from '@/config';
 import { useContextualAuth } from '@/features/auth/ContextualAuthProvider';
 import { useHasSession } from '@/features/auth/use-user-id';
+import {
+  consumePendingFollowUp,
+  readPendingFollowUp,
+} from '@/features/auth/pending-follow-up';
 import { RESUME_CONTRIBUTE_QUERY } from '@/features/auth/pending-action-resume';
+import { useMyWallet } from '@/features/wallet/api';
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { useOptionalMyProfile } from '@/features/profile/api';
 import {
@@ -109,8 +114,10 @@ export function ProjectDetailPage() {
   const id = useRouteParam('id');
   const backFromProject = useProjectDetailBack();
   const contributeResumeConsumed = useRef(false);
+  const walletContributeResumeConsumed = useRef(false);
   const [tab, setTab] = useState<ProjectDetailTab>('activity');
   const [contributeOpen, setContributeOpen] = useState(false);
+  const [autoSubmitContributeMajor, setAutoSubmitContributeMajor] = useState<number | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [creatorProfilePreview, setCreatorProfilePreview] = useState<PersonProfilePreview | null>(
     null,
@@ -119,6 +126,7 @@ export function ProjectDetailPage() {
 
   const profile = useOptionalMyProfile();
   const project = useProject(id);
+  const wallet = useMyWallet();
   const cancelProject = useCancelProject();
   const { existingResponse, respondAllowed, isPending: respondMetaPending } = useProjectForRespond(id);
   const respond = useRespondToProject();
@@ -267,6 +275,17 @@ export function ProjectDetailPage() {
     router.replace(`/project/${id}`);
     if (canContribute) setContributeOpen(true);
   }, [canContribute, detail, hasSession, id, router, search]);
+
+  useEffect(() => {
+    if (!hasSession || !detail || !canContribute || walletContributeResumeConsumed.current) return;
+    if (!wallet.isSuccess) return;
+    const followUp = readPendingFollowUp();
+    if (followUp?.kind !== 'wallet_project_contribute' || followUp.projectId !== id) return;
+    walletContributeResumeConsumed.current = true;
+    consumePendingFollowUp();
+    setContributeOpen(true);
+    setAutoSubmitContributeMajor(followUp.amountMajor);
+  }, [canContribute, detail, hasSession, id, wallet.isSuccess]);
 
   const canInviteContributors = Boolean(
     hasSession &&
@@ -682,6 +701,8 @@ export function ProjectDetailPage() {
           detail.contributed_total_kobo,
         )}
         onClose={() => setContributeOpen(false)}
+        autoSubmitAmountMajor={autoSubmitContributeMajor}
+        onAutoSubmitHandled={() => setAutoSubmitContributeMajor(null)}
       />
 
       {canInviteContributors ? (

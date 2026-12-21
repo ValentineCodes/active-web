@@ -11,6 +11,7 @@ import { MARKET } from '@/config';
 import { projectContributionAmountPresets } from '@/features/projects/project-contribute';
 import { useContributeToProject } from '@/features/projects/project-api';
 import { useMyWallet } from '@/features/wallet/api';
+import { savePendingFollowUp } from '@/features/auth/pending-follow-up';
 import { walletLockShortfallMajor, walletTopUpPath } from '@/features/wallet/top-up';
 import { formatMoney } from '@/lib/format';
 import { isInsufficientWalletBalanceError, toUserMessage } from '@/lib/supabase/errors';
@@ -32,6 +33,8 @@ type Props = {
   minContributionMajor: number;
   maxContributionMajor: number;
   onClose: () => void;
+  autoSubmitAmountMajor?: number | null;
+  onAutoSubmitHandled?: () => void;
 };
 
 export function ProjectContributeModal({
@@ -41,9 +44,12 @@ export function ProjectContributeModal({
   minContributionMajor,
   maxContributionMajor,
   onClose,
+  autoSubmitAmountMajor = null,
+  onAutoSubmitHandled,
 }: Props) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const autoSubmitAttempted = useRef(false);
   const [amount, setAmount] = useState('');
   const [insufficientWalletPrompt, setInsufficientWalletPrompt] =
     useState<InsufficientWalletPrompt | null>(null);
@@ -58,6 +64,7 @@ export function ProjectContributeModal({
   useEffect(() => {
     if (!open) {
       setAmount('');
+      autoSubmitAttempted.current = false;
       return;
     }
     const timer = window.setTimeout(() => inputRef.current?.focus(), 50);
@@ -72,57 +79,71 @@ export function ProjectContributeModal({
     [onClose],
   );
 
-  const submit = useCallback(() => {
-    const major = Number(amount.replace(/[^\d.]/g, ''));
-    if (!major || Number.isNaN(major)) {
-      toast.warning('Enter a contribution amount');
-      return;
-    }
-    if (major < minContributionMajor) {
-      toast.warning(`Minimum contribution is ${formatMoney(minContributionMajor, MARKET.currency)}.`);
-      return;
-    }
-    if (maxContributionMajor > 0 && major > maxContributionMajor) {
-      toast.warning(`Maximum contribution is ${formatMoney(maxContributionMajor, MARKET.currency)}.`);
-      return;
-    }
-
-    if (wallet.isSuccess) {
-      const availableMajor = wallet.data.available;
-      if (walletLockShortfallMajor(major, availableMajor) > 0) {
-        openInsufficientWalletFlow(major, INSUFFICIENT_WALLET_MESSAGE);
+  const submitAmountMajor = useCallback(
+    (major: number) => {
+      if (!major || Number.isNaN(major)) {
+        toast.warning('Enter a contribution amount');
         return;
       }
-    }
+      if (major < minContributionMajor) {
+        toast.warning(`Minimum contribution is ${formatMoney(minContributionMajor, MARKET.currency)}.`);
+        return;
+      }
+      if (maxContributionMajor > 0 && major > maxContributionMajor) {
+        toast.warning(`Maximum contribution is ${formatMoney(maxContributionMajor, MARKET.currency)}.`);
+        return;
+      }
 
-    contribute.mutate(
-      { projectId, amountMajor: major },
-      {
-        onSuccess: () => {
-          setAmount('');
-          onClose();
-          toast.success('Contribution recorded');
+      if (wallet.isSuccess) {
+        const availableMajor = wallet.data.available;
+        if (walletLockShortfallMajor(major, availableMajor) > 0) {
+          openInsufficientWalletFlow(major, INSUFFICIENT_WALLET_MESSAGE);
+          return;
+        }
+      }
+
+      contribute.mutate(
+        { projectId, amountMajor: major },
+        {
+          onSuccess: () => {
+            setAmount('');
+            onClose();
+            toast.success('Contribution recorded');
+          },
+          onError: (error) => {
+            if (isInsufficientWalletBalanceError(error)) {
+              openInsufficientWalletFlow(major, toUserMessage(error));
+              return;
+            }
+            toast.error(toUserMessage(error));
+          },
         },
-        onError: (error) => {
-          if (isInsufficientWalletBalanceError(error)) {
-            openInsufficientWalletFlow(major, toUserMessage(error));
-            return;
-          }
-          toast.error(toUserMessage(error));
-        },
-      },
-    );
-  }, [
-    amount,
-    contribute,
-    maxContributionMajor,
-    minContributionMajor,
-    onClose,
-    openInsufficientWalletFlow,
-    projectId,
-    wallet.data,
-    wallet.isSuccess,
-  ]);
+      );
+    },
+    [
+      contribute,
+      maxContributionMajor,
+      minContributionMajor,
+      onClose,
+      openInsufficientWalletFlow,
+      projectId,
+      wallet.data,
+      wallet.isSuccess,
+    ],
+  );
+
+  useEffect(() => {
+    if (!open || autoSubmitAmountMajor == null || autoSubmitAttempted.current) return;
+    if (!wallet.isSuccess) return;
+    autoSubmitAttempted.current = true;
+    submitAmountMajor(autoSubmitAmountMajor);
+    onAutoSubmitHandled?.();
+  }, [autoSubmitAmountMajor, onAutoSubmitHandled, open, submitAmountMajor, wallet.isSuccess]);
+
+  const submit = useCallback(() => {
+    const major = Number(amount.replace(/[^\d.]/g, ''));
+    submitAmountMajor(major);
+  }, [amount, submitAmountMajor]);
 
   const handleDismiss = useCallback(() => {
     if (contribute.isPending) return;
@@ -216,6 +237,11 @@ export function ProjectContributeModal({
         onAddMoney={() => {
           const prompt = insufficientWalletPrompt;
           if (!prompt) return;
+          savePendingFollowUp({
+            kind: 'wallet_project_contribute',
+            projectId,
+            amountMajor: prompt.requiredLockMajor,
+          });
           setInsufficientWalletPrompt(null);
           router.push(
             walletTopUpPath({

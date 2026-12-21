@@ -22,6 +22,7 @@ import {
 } from '@/features/requests/request-post-video';
 import type { Position } from '@/lib/geolocation';
 import { queryKeys } from '@/lib/query/keys';
+import { heroMediaFromBody } from '@/features/gist/gist-hero-media';
 import { gistPhotoBatchProgressPercent } from '@/features/gist/gist-photo-upload-progress';
 import { toast } from 'sonner';
 
@@ -40,40 +41,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function cloneBody(body: JSONContent): JSONContent {
   return JSON.parse(JSON.stringify(body)) as JSONContent;
-}
-
-function firstHeroMedia(body: JSONContent) {
-  let attachment_path: string | null = null;
-  let video_path: string | null = null;
-  let video_poster_path: string | null = null;
-  let video_duration_ms: number | null = null;
-  if (body.type !== 'doc' || !Array.isArray(body.content)) {
-    return { attachment_path, video_path, video_poster_path, video_duration_ms };
-  }
-  for (const block of body.content) {
-    if (!isRecord(block) || !isRecord(block.attrs)) continue;
-    if (block.type === 'gistImage' && !attachment_path) {
-      const path = block.attrs.storagePath;
-      if (typeof path === 'string') attachment_path = path;
-    }
-  }
-  for (const block of body.content) {
-    if (!isRecord(block) || !isRecord(block.attrs)) continue;
-    if (block.type === 'gistVideo' && !video_path) {
-      const path = block.attrs.storagePath;
-      if (typeof path === 'string') {
-        video_path = path;
-        const poster = block.attrs.posterPath;
-        video_poster_path = typeof poster === 'string' ? poster : null;
-        const duration = block.attrs.durationMs;
-        video_duration_ms = typeof duration === 'number' ? duration : null;
-      }
-    }
-  }
-  if (attachment_path) {
-    return { attachment_path, video_path: null, video_poster_path: null, video_duration_ms: null };
-  }
-  return { attachment_path, video_path, video_poster_path, video_duration_ms };
 }
 
 export async function postGistWithLocation({
@@ -240,7 +207,7 @@ export async function postGistWithLocation({
       label: postingPhaseLabel('gist', false),
     });
 
-    const hero = firstHeroMedia(workingBody);
+    const hero = heroMediaFromBody(workingBody);
 
     await createGistOnServer({
       title: title.trim(),

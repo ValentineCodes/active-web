@@ -77,6 +77,7 @@ export function useGistMediaInsertHandlers(
               localPreviewUri: uri,
               alt: null,
               storagePath: null,
+              isCover: false,
             },
           };
         }),
@@ -116,6 +117,7 @@ export function useGistMediaInsertHandlers(
             durationMs: number | null;
             storagePath: string | null;
             posterPath: string | null;
+            isCover: boolean;
           };
         }> = [];
         for (const asset of accepted) {
@@ -132,6 +134,7 @@ export function useGistMediaInsertHandlers(
               durationMs: asset.durationMs,
               storagePath: null,
               posterPath: null,
+              isCover: false,
             },
           });
         }
@@ -155,6 +158,7 @@ export function useGistMediaInsertHandlers(
         localMediaId,
         localPreviewUri: asset.uri,
         storagePath: null,
+        isCover: false,
       });
       focusGistEditorAfterPicker(editor, scrollRoot(), toolbarRef.current);
     },
@@ -178,6 +182,7 @@ export function useGistMediaInsertHandlers(
           durationMs: asset.durationMs,
           storagePath: null,
           posterPath: null,
+          isCover: false,
         });
         focusGistEditorAfterPicker(editor, scrollRoot(), toolbarRef.current);
       } catch (error) {

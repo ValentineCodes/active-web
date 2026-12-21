@@ -18,7 +18,7 @@ export function GistPostFeelGlyph({
 }: {
   feel: GistPostFeel;
   size?: number;
-  /** When set, emoji feels render at this px size inside the `size` box (info icon unchanged). */
+  /** When set, emoji feels render at this px size inside the `size` box (idea icon unchanged). */
   emojiSize?: number;
   className?: string;
   infoIconColor?: string;
@@ -27,9 +27,9 @@ export function GistPostFeelGlyph({
   if (feel === 'info') {
     return (
       <IonIcon
-        icon={ionIcons['information-circle-outline']}
+        icon={ionIcons['bulb-outline']}
         size={size}
-        color={infoIconColor ?? colors.info}
+        color={infoIconColor ?? colors.warning}
         className={cn('m-0 p-0 leading-none', className)}
       />
     );

@@ -72,7 +72,7 @@ function TextGistGlow({ dark }: { dark: boolean }) {
 }
 
 function gistFeelGlyph(feel: PublicGist['feel']): string {
-  if (feel === 'info') return 'ℹ️';
+  if (feel === 'info') return '💡';
   return GIST_POST_FEEL_EMOJI[feel];
 }
 

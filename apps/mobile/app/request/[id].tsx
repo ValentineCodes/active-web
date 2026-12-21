@@ -82,6 +82,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMyWallet } from '@/features/wallet/api';
 import { isInsufficientWalletBalanceError, toUserMessage } from '@/lib/supabase/errors';
+import {
+  consumePendingFollowUp,
+  readPendingFollowUp,
+  savePendingFollowUp,
+} from '@/features/auth/pending-follow-up';
 import { openWalletTopUp, walletLockAmountMajor } from '@/features/wallet/top-up';
 import {
   milestoneProposalItems,
@@ -114,6 +119,7 @@ type ChooseResponderPrompt = {
 type InsufficientWalletPrompt = {
   message: string;
   requiredLockMajor: number;
+  responseId: string;
 };
 
 export default function RequestDetailScreen() {
@@ -127,6 +133,7 @@ export default function RequestDetailScreen() {
   const [insufficientWalletPrompt, setInsufficientWalletPrompt] = useState<InsufficientWalletPrompt | null>(
     null,
   );
+  const walletAcceptResumeConsumed = useRef(false);
 
   const request = useMyRequest(id);
   const responses = useRequestResponses(id);
@@ -208,6 +215,7 @@ export default function RequestDetailScreen() {
             setInsufficientWalletPrompt({
               message: toUserMessage(error),
               requiredLockMajor,
+              responseId,
             });
           }
         },
@@ -262,6 +270,51 @@ export default function RequestDetailScreen() {
         void queryClient.invalidateQueries({ queryKey: queryKeys.notificationInbox });
       });
     }, [id, queryClient, wallet]),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!id || walletAcceptResumeConsumed.current || !request.data || !wallet.isSuccess) return;
+      const followUp = readPendingFollowUp();
+      if (followUp?.kind !== 'wallet_accept_response' || followUp.requestId !== id) return;
+      walletAcceptResumeConsumed.current = true;
+      const { responseId } = followUp;
+      consumePendingFollowUp();
+      const offered = request.data.offered_amount;
+      if (offered == null) return;
+
+      const quoted =
+        responses.data?.find((row) => row.response_id === responseId)?.quoted_amount ?? null;
+      const requiredLockMajor = walletLockAmountMajor({
+        offeredAmount: offered,
+        quotedAmount: quoted,
+      });
+
+      acceptResponse.mutate(responseId, {
+        onSuccess: () => {
+          setChooseResponderPrompt(null);
+          showAppToast('Helper confirmed — open the engagement for chat and details', 'info');
+        },
+        onError: (error) => {
+          if (isInsufficientWalletBalanceError(error)) {
+            dismissProfileSheet();
+            setChooseResponderPrompt(null);
+            setInsufficientWalletPrompt({
+              message: toUserMessage(error),
+              requiredLockMajor,
+              responseId,
+            });
+          }
+        },
+      });
+    }, [
+      acceptResponse,
+      dismissProfileSheet,
+      id,
+      request.data,
+      responses.data,
+      wallet.isSuccess,
+    ]),
   );
 
   const onPullRefresh = useCallback(
@@ -965,6 +1018,11 @@ export default function RequestDetailScreen() {
         onAddMoney={() => {
           const prompt = insufficientWalletPrompt;
           if (!prompt) return;
+          savePendingFollowUp({
+            kind: 'wallet_accept_response',
+            requestId: id,
+            responseId: prompt.responseId,
+          });
           setInsufficientWalletPrompt(null);
           openWalletTopUp({
             returnTo: `/request/${id}`,

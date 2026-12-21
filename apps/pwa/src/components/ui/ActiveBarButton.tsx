@@ -3,6 +3,7 @@
 import { lightPalette } from '@/design-system/palette';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons, type IonIconName } from '@/components/ui/ion-icons';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 import { cn } from '@/lib/cn';
 import { useColors } from '@/theme/ThemeProvider';
 
@@ -34,8 +35,8 @@ export function ActiveBarButton({
 }: ActiveBarButtonProps) {
   const colors = useColors();
   const inert = disabled || loading;
-  const backgroundColor = inert ? colors.surface : ENABLED_BG;
-  const color = inert ? colors.muted : ENABLED_FG;
+  const backgroundColor = disabled && !loading ? colors.surface : ENABLED_BG;
+  const color = disabled && !loading ? colors.muted : ENABLED_FG;
 
   return (
     <button
@@ -50,7 +51,7 @@ export function ActiveBarButton({
       )}
     >
       {loading ? (
-        <span aria-hidden>…</span>
+        <ButtonSpinner color={ENABLED_FG} size="md" />
       ) : (
         <>
           {icon ? <IonIcon icon={ionIcons[icon]} size={20} color={color} /> : null}

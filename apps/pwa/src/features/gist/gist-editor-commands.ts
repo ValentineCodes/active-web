@@ -79,6 +79,24 @@ export function updateGistVideoAt(editor: Editor, pos: number, attrs: Partial<Gi
     .run();
 }
 
+export function setGistCoverAt(editor: Editor, pos: number) {
+  const target = editor.state.doc.nodeAt(pos);
+  if (!target || (target.type.name !== 'gistImage' && target.type.name !== 'gistVideo')) return;
+
+  editor
+    .chain()
+    .command(({ tr, state }) => {
+      state.doc.descendants((node, nodePos) => {
+        if (node.type.name !== 'gistImage' && node.type.name !== 'gistVideo') return;
+        const isCover = nodePos === pos;
+        if (node.attrs.isCover === isCover) return;
+        tr.setNodeMarkup(nodePos, undefined, { ...node.attrs, isCover });
+      });
+      return true;
+    })
+    .run();
+}
+
 export function deleteGistBlockAt(editor: Editor, pos: number): string | undefined {
   const node = editor.state.doc.nodeAt(pos);
   if (!node) return;

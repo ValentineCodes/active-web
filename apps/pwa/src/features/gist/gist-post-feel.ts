@@ -2,7 +2,7 @@ export const GIST_POST_FEELS = ['info', 'angry', 'laugh', 'love', 'wow'] as cons
 
 export type GistPostFeel = (typeof GIST_POST_FEELS)[number];
 
-/** Facebook-style reaction set; first slot is informative (info icon) default. */
+/** Facebook-style reaction set; first slot is informative (idea icon) default. */
 export const GIST_POST_FEEL_EMOJI: Record<Exclude<GistPostFeel, 'info'>, string> = {
   angry: '😠',
   laugh: '😂',

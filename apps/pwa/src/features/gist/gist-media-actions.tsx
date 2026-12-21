@@ -6,6 +6,7 @@ export type GistMediaActions = {
   onReplaceImage: (pos: number) => void | Promise<void>;
   onReplaceVideo: (pos: number) => void | Promise<void>;
   onDeleteMedia: (pos: number) => void;
+  onSetCover: (pos: number) => void;
 };
 
 const GistMediaActionsContext = createContext<GistMediaActions | null>(null);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
-import { router, type Href } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 
@@ -65,6 +65,11 @@ import {
 } from '@/lib/format';
 import { usePullToRefresh } from '@/lib/query/use-pull-to-refresh';
 import { useMyWallet } from '@/features/wallet/api';
+import {
+  consumePendingFollowUp,
+  readPendingFollowUp,
+  savePendingFollowUp,
+} from '@/features/auth/pending-follow-up';
 import { openWalletTopUp } from '@/features/wallet/top-up';
 import { usePostOverflowActions } from '@/features/social/use-post-overflow-actions';
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
@@ -91,6 +96,7 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   const [insufficientWalletPrompt, setInsufficientWalletPrompt] =
     useState<ProjectContributeInsufficientWalletPrompt | null>(null);
   const contributeSheetRef = useRef<ProjectContributeSheetHandle>(null);
+  const walletContributeResumeConsumed = useRef(false);
   const creatorProfileSheetRef = useRef<BottomSheetModal>(null);
 
   const project = useProject(projectId);
@@ -169,6 +175,19 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   }, [detail]);
 
   const canContribute = Boolean(detail && projectViewerMayContribute(detail));
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!canContribute || walletContributeResumeConsumed.current || !wallet.isSuccess) return;
+      const followUp = readPendingFollowUp();
+      if (followUp?.kind !== 'wallet_project_contribute' || followUp.projectId !== projectId) return;
+      walletContributeResumeConsumed.current = true;
+      const amountMajor = followUp.amountMajor;
+      consumePendingFollowUp();
+      contributeSheetRef.current?.present();
+      contributeSheetRef.current?.submitAmountMajor(amountMajor);
+    }, [canContribute, projectId, wallet.isSuccess]),
+  );
 
   const headerTitle = detail?.viewer_is_creator ? 'Your project' : 'Project';
   const budgetMajor = detail ? detail.budget_total_kobo / 100 : 0;
@@ -583,6 +602,11 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
         onAddMoney={() => {
           const prompt = insufficientWalletPrompt;
           if (!prompt) return;
+          savePendingFollowUp({
+            kind: 'wallet_project_contribute',
+            projectId,
+            amountMajor: prompt.requiredLockMajor,
+          });
           setInsufficientWalletPrompt(null);
           openWalletTopUp({
             returnTo: `/project/${projectId}`,

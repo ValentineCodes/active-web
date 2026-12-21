@@ -13,6 +13,7 @@ import { validateInternalPath } from '@/lib/validate-internal-path';
 
 const REQUEST_ID = '11111111-1111-4111-8111-111111111111';
 const PROJECT_ID = '22222222-2222-4222-8222-222222222222';
+const GIST_ID = '55555555-5555-4555-8555-555555555555';
 
 describe('validateInternalPath', () => {
   it('accepts in-app paths and rejects external targets', () => {
@@ -83,6 +84,23 @@ describe('pending auth actions', () => {
     expect(savePendingAction({ type: 'create', choice: 'gist' })).toBe(true);
     expect(consumePendingAction()?.type).toBe('create');
     expect(contextualAuthActionForPath('/wallet')).toBeNull();
+  });
+
+  it('stores gist reaction with browse coordinates', () => {
+    expect(
+      savePendingAction({
+        type: 'gist_reaction',
+        gistId: GIST_ID,
+        reaction: 'like',
+        latitude: 6.5,
+        longitude: 3.4,
+      }),
+    ).toBe(true);
+    const action = consumePendingAction();
+    expect(action?.type).toBe('gist_reaction');
+    if (action?.type === 'gist_reaction') {
+      expect(buildResumeTarget(action)).toBe(`/gist/${GIST_ID}?lat=6.5&lng=3.4`);
+    }
   });
 
   it('builds resume targets without auto-submit parameters', () => {

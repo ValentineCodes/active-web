@@ -80,6 +80,28 @@ export function groupChatMessageReactionsAfterEmojiToggle(
   return [...withoutViewer, { user_id: viewerUserId, reaction: normalizedEmoji }];
 }
 
+export type GroupChatQuickReactionStripItem = {
+  emoji: GroupChatQuickReactionEmoji;
+  count: number;
+  viewerReacted: boolean;
+};
+
+export function groupChatQuickReactionStrip(
+  message: RequestMessage,
+  viewerUserId?: string | null,
+): GroupChatQuickReactionStripItem[] {
+  const chips = groupChatMessageReactionChips(message, viewerUserId);
+  const byEmoji = new Map(chips.map((chip) => [chip.emoji, chip]));
+  return GROUP_CHAT_QUICK_REACTION_EMOJIS.map((emoji) => {
+    const chip = byEmoji.get(emoji);
+    return {
+      emoji,
+      count: chip?.count ?? 0,
+      viewerReacted: chip?.viewerReacted ?? false,
+    };
+  });
+}
+
 export function groupChatMessageReactionChips(
   message: RequestMessage,
   viewerUserId?: string | null,
