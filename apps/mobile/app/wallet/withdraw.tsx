@@ -148,14 +148,6 @@ export default function WalletWithdrawScreen() {
           keyboardShouldPersistTaps="handled"
           className="flex-1"
         >
-          <View className="gap-2 rounded-2xl border border-hairline bg-elevated px-4 py-4">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-subtle">
-              Available
-            </Text>
-            <Text className="text-3xl font-bold text-ink">{formatMoney(available, currency)}</Text>
-            <Text className="text-sm text-muted">Only available balance can be withdrawn.</Text>
-          </View>
-
           {withdrawalsDisabled ? (
             <View className="rounded-2xl border border-warning/30 bg-warning-soft px-4 py-4">
               <Text className="text-sm font-semibold text-warning">Withdrawals paused</Text>
@@ -178,16 +170,24 @@ export default function WalletWithdrawScreen() {
                 value={amount}
                 onChangeText={(text) => setAmount(text.replace(/[^\d]/g, ''))}
                 trailing={
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Use maximum withdrawable amount"
-                    hitSlop={8}
-                    disabled={!canUseMax}
-                    onPress={() => setAmount(String(maxWithdrawMajor))}
-                    className={cn('pl-3 active:opacity-80', !canUseMax && 'opacity-40')}
-                  >
-                    <Text className="text-base font-semibold text-active">Max</Text>
-                  </Pressable>
+                  <View className="flex-row items-center gap-3">
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Use maximum withdrawable amount"
+                      hitSlop={8}
+                      disabled={!canUseMax}
+                      onPress={() => setAmount(String(maxWithdrawMajor))}
+                      className={cn('active:opacity-80', !canUseMax && 'opacity-40')}
+                    >
+                      <Text className="text-base font-semibold text-active">Max</Text>
+                    </Pressable>
+                    <View className="items-end">
+                      <Text className="text-xs font-medium text-muted">Available</Text>
+                      <Text className="text-sm font-semibold text-ink">
+                        {formatMoney(available, currency)}
+                      </Text>
+                    </View>
+                  </View>
                 }
               />
             </View>

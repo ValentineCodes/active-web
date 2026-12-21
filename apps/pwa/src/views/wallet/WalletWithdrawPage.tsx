@@ -6,7 +6,9 @@ import { useMemo, useState } from 'react';
 import { FlowScreen } from '@/components/layout/FlowScreen';
 import { AddBankAccountSheet } from '@/components/profile/AddBankAccountSheet';
 import { Button } from '@/components/ui/Button';
+import { IonIcon } from '@/components/ui/IonIcon';
 import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
+import { ionIcons } from '@/components/ui/ion-icons';
 import { FormFieldsSkeleton } from '@/components/ui/content-skeletons';
 import { InlineError, EmptyState } from '@/components/ui/StateView';
 import { MARKET } from '@/config/index';
@@ -19,8 +21,8 @@ import {
 import { resolveWithdrawAmountLimits, validateWithdrawAmountMajor } from '@/features/wallet/withdraw-limits';
 import { usePublicWithdrawalPolicy } from '@/features/wallet/withdraw-policy-api';
 import { maskBankAccountNumber } from '@/features/profile/bank-account-display';
-import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
+import { useColors } from '@/theme/ThemeProvider';
 
 function pickInitialBank(accounts: BankAccount[], preferredId: string | null): string | null {
   if (!accounts.length) return null;
@@ -29,6 +31,7 @@ function pickInitialBank(accounts: BankAccount[], preferredId: string | null): s
 }
 
 export function WalletWithdrawPage() {
+  const colors = useColors();
   const router = useRouter();
   const search = useSearchParams();
   const draft = readWithdrawDraftFromSearch(search);
@@ -68,16 +71,18 @@ export function WalletWithdrawPage() {
 
   return (
     <FlowScreen title="Withdraw" backTo="/wallet" bodyClassName="flex flex-col gap-4">
-      <p className="text-sm text-muted">
-        Available: {formatMoney(available, currency)}. Only available balance can be withdrawn.
-      </p>
-
       {disabled ? <InlineError message="Withdrawals are temporarily disabled." /> : null}
 
       <MoneyAmountInput
         accessibilityLabel="Withdrawal amount"
         value={amount}
         onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))}
+        trailing={
+          <div className="flex flex-col items-end pl-3">
+            <span className="text-xs font-medium text-muted">Available</span>
+            <span className="text-sm font-semibold text-ink">{formatMoney(available, currency)}</span>
+          </div>
+        }
       />
       {validationError ? <InlineError message={validationError} /> : null}
 
@@ -91,16 +96,19 @@ export function WalletWithdrawPage() {
               <li key={account.bank_account_id}>
                 <button
                   type="button"
-                  className={cn(
-                    'shadow-card w-full rounded-xl border px-4 py-3 text-left text-sm active:opacity-95',
-                    selectedId === account.bank_account_id ? 'border-brand bg-brand/5' : 'border-hairline bg-elevated',
-                  )}
+                  aria-pressed={selectedId === account.bank_account_id}
+                  className="shadow-card relative w-full rounded-xl border border-hairline bg-elevated py-3 pl-4 pr-10 text-left text-sm active:opacity-95"
                   onClick={() => setBankId(account.bank_account_id)}
                 >
                   <p className="font-semibold text-ink">{account.bank_name}</p>
                   <p className="text-subtle">
                     {maskBankAccountNumber(account.account_number)} · {account.account_name}
                   </p>
+                  {selectedId === account.bank_account_id ? (
+                    <span className="absolute right-3 top-3">
+                      <IonIcon icon={ionIcons.checkmark} size={20} color={colors.active} />
+                    </span>
+                  ) : null}
                 </button>
               </li>
             ))}
@@ -116,6 +124,7 @@ export function WalletWithdrawPage() {
 
       <Button
         label="Continue"
+        className="!w-auto self-center disabled:!bg-surface disabled:!text-muted disabled:opacity-100"
         disabled={!selectedId || parsed <= 0 || Boolean(validationError) || disabled}
         onClick={continueToReview}
       />
