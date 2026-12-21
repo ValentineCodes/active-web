@@ -88,5 +88,3 @@ export async function hydrateTagCatalogueCache(): Promise<void> {
   setMemoryCatalogue(tags);
   queryClient.setQueryData(queryKeys.requestTagsCatalogue, tags);
 }
-
-void hydrateTagCatalogueCache();

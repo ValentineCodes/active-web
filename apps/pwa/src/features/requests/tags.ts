@@ -8,6 +8,7 @@ import {
   getMemoryTagCatalogue,
   persistTagCatalogue,
 } from '@/features/requests/tag-catalogue-storage';
+import { queryClient } from '@/lib/query/client';
 import { queryKeys } from '@/lib/query/keys';
 import { supabase } from '@/lib/supabase/client';
 
@@ -129,6 +130,14 @@ async function fetchTagCatalogueFromServer(): Promise<RequestTag[]> {
   if (search.error) throw search.error;
 
   return mapTagRows(search.data ?? []);
+}
+
+export function prefetchTagCatalogue() {
+  return queryClient.prefetchQuery({
+    queryKey: queryKeys.requestTagsCatalogue,
+    queryFn: loadRequestTagCatalogue,
+    staleTime: TAG_CATALOGUE_STALE_MS,
+  });
 }
 
 export function useTagCatalogue() {

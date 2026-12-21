@@ -53,8 +53,9 @@ function parseTags(raw: unknown): RequestTag[] | null {
   return tags.length > 0 ? tags : null;
 }
 
-export async function readPersistedTagCatalogue(): Promise<RequestTag[] | null> {
-  const raw = sessionStorage.getItem(STORAGE_KEY);
+export function readPersistedTagCatalogue(): RequestTag[] | null {
+  if (typeof localStorage === 'undefined') return null;
+  const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) return null;
 
   try {
@@ -76,11 +77,13 @@ export async function persistTagCatalogue(tags: RequestTag[]): Promise<void> {
   };
 
   setMemoryCatalogue(tags);
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  if (typeof localStorage === 'undefined') return;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
 }
 
-export async function hydrateTagCatalogueCache(): Promise<void> {
-  const tags = await readPersistedTagCatalogue();
+/** Synchronous so the first picker can render the disk cache before any screen mounts. */
+export function hydrateTagCatalogueCache(): void {
+  const tags = readPersistedTagCatalogue();
   if (!tags) return;
 
   setMemoryCatalogue(tags);
@@ -88,8 +91,10 @@ export async function hydrateTagCatalogueCache(): Promise<void> {
 }
 
 export function clearPersistedTagCatalogue(): void {
-  sessionStorage.removeItem(STORAGE_KEY);
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(STORAGE_KEY);
+  }
   memoryCatalogue = undefined;
 }
 
-void hydrateTagCatalogueCache();
+hydrateTagCatalogueCache();

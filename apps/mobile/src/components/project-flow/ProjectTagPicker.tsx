@@ -30,7 +30,7 @@ export function ProjectTagPicker({
       selected={selected}
       maxSelected={100}
       onChange={onChange}
-      loading={catalogue.isPending}
+      loading={showQuerySkeleton(catalogue)}
       error={catalogue.isError}
     />
   );

@@ -1,11 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useMemo } from 'react';
 
 import { CategorizedTagPicker } from '@/components/request-flow/CategorizedTagPicker';
 import { groupRequestTagsByCategory } from '@/features/requests/tag-catalogue-filter';
 import { MAX_REQUEST_TAGS, useTagCatalogue, type RequestTag } from '@/features/requests/tags';
-import { afterUiSettled } from '@/lib/after-ui-settled';
-import { ProfileServicesPickerSkeleton } from '@/components/ui/content-skeletons';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 
 type RequestTagPickerProps = {
@@ -15,10 +12,6 @@ type RequestTagPickerProps = {
 
 function capSelectedTags(tags: RequestTag[]) {
   return tags.slice(0, MAX_REQUEST_TAGS);
-}
-
-function RequestTagPickerSkeleton() {
-  return <ProfileServicesPickerSkeleton />;
 }
 
 export function RequestTagPicker({ selected, onChange }: RequestTagPickerProps) {
@@ -40,12 +33,6 @@ export function RequestTagPicker({ selected, onChange }: RequestTagPickerProps) 
   );
 }
 
-/** Mounts the full picker after the wizard step transition finishes. */
 export function RequestTagPickerAfterNavigation(props: RequestTagPickerProps) {
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => afterUiSettled(() => setReady(true)), []);
-
-  if (!ready) return <RequestTagPickerSkeleton />;
   return <RequestTagPicker {...props} />;
 }

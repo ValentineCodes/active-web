@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 
+import { prefetchTagCatalogue } from '@/features/requests/tags';
 import { MobileGate } from '@/shell/MobileGate';
 import { InstallCoachPrompt } from '@/components/pwa/InstallCoachPrompt';
 import { PwaUpdatePrompt } from '@/components/pwa/PwaUpdatePrompt';
@@ -13,6 +15,10 @@ import { PhoneFrame } from '@/components/layout/PhoneFrame';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    void prefetchTagCatalogue();
+  }, []);
+
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>

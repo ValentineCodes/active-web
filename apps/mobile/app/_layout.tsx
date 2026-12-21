@@ -1,6 +1,7 @@
 import '../global.css';
 
 import { useEffect, type ReactNode } from 'react';
+import { useIsRestoring } from '@tanstack/react-query';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,8 +13,10 @@ import { SignInFlowProvider, useSignInFlow } from '@/features/auth/sign-in-flow'
 import { SessionProvider, useSession } from '@/features/auth/session';
 import { AppReadyGate } from '@/features/auth/splash-gate';
 import { showAppToast } from '@/lib/toast';
-import '@/features/requests/tag-catalogue-storage';
+import { hydrateTagCatalogueCache } from '@/features/requests/tag-catalogue-storage';
+import { prefetchTagCatalogue } from '@/features/requests/tags';
 import { queryClient } from '@/lib/query/client';
+import { queryKeys } from '@/lib/query/keys';
 import { queryPersistOptions } from '@/lib/query/persist';
 import { ThemeProvider } from '@/theme';
 import { ThemeStatusBar } from '@/theme/ThemeStatusBar';
@@ -26,6 +29,22 @@ function AppBottomSheetProvider({ children }: { children: ReactNode }) {
       {children}
     </BottomSheetModalProvider>
   );
+}
+
+function TagCatalogueWarmup() {
+  const isRestoring = useIsRestoring();
+
+  useEffect(() => {
+    if (isRestoring) return;
+    void (async () => {
+      if (!queryClient.getQueryData(queryKeys.requestTagsCatalogue)) {
+        await hydrateTagCatalogueCache();
+      }
+      await prefetchTagCatalogue();
+    })();
+  }, [isRestoring]);
+
+  return null;
 }
 
 function RootNavigator() {
@@ -95,6 +114,7 @@ export default function RootLayout() {
             <SessionProvider>
               <SignInFlowProvider>
                 <AppReadyGate>
+                  <TagCatalogueWarmup />
                   <ToastProvider>
                     <AppBottomSheetProvider>
                       <ThemeStatusBar />
