@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { useRouter } from '@/lib/navigation';
 import { addHours, format } from 'date-fns';
@@ -140,6 +141,7 @@ export function RequestDetailPage() {
   const acceptResponse = useAcceptResponse(id);
   const declineResponse = useDeclineResponse(id);
   const openPreHandshakeChat = useOpenPreHandshakeConversation();
+  const queryClient = useQueryClient();
   const unreadByConversationId = useConversationUnreadByIdMap();
   const viewerUserId = useUserId();
   const ownerOverflow = usePostOverflowActions({
@@ -179,13 +181,33 @@ export function RequestDetailPage() {
   }, []);
 
   const discussResponse = useCallback(
-    (responseId: string) => {
-      void openPreHandshakeChat.mutateAsync(responseId).then((conversationId) => {
+    (responseId: string, conversationId: string | null) => {
+      const returnTo = `/request/${id}?mine=1`;
+      if (conversationId) {
         dismissProfile();
-        router.push(conversationHref(conversationId, `/request/${id}?mine=1`));
-      });
+        router.push(conversationHref(conversationId, returnTo));
+        return;
+      }
+      void openPreHandshakeChat
+        .mutateAsync(responseId)
+        .then((openedId) => {
+          queryClient.setQueryData<NonNullable<typeof responses.data>>(
+            responses.queryKey,
+            (current) =>
+              current?.map((row) =>
+                row.response_id === responseId
+                  ? { ...row, pre_handshake_conversation_id: openedId }
+                  : row,
+              ),
+          );
+          dismissProfile();
+          router.push(conversationHref(openedId, returnTo));
+        })
+        .catch((error) => {
+          toast.error(error instanceof Error ? error.message : 'Could not open chat');
+        });
     },
-    [dismissProfile, openPreHandshakeChat, router],
+    [dismissProfile, id, openPreHandshakeChat, queryClient, responses.queryKey, router],
   );
 
   const acceptResponder = useCallback(
@@ -534,7 +556,10 @@ export function RequestDetailPage() {
         proposedDeliveryAt={response.proposed_delivery_at}
         proposedDeliveryTimezone={response.proposed_delivery_timezone}
         onDiscussPress={
-          options.allowSelection ? () => discussResponse(response.response_id) : undefined
+          options.allowSelection
+            ? () =>
+                discussResponse(response.response_id, response.pre_handshake_conversation_id)
+            : undefined
         }
         discussLoading={
           options.allowSelection &&

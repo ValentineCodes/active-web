@@ -1,8 +1,7 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 
-import { cn } from '@/lib/cn';
 import { useColors } from '@/theme';
 
 function unreadBadgeLabel(count: number): string {
@@ -22,7 +21,6 @@ export function PreHandshakeDiscussButton({
   unreadCount?: number;
 }) {
   const colors = useColors();
-  const inert = loading;
   const size = compact ? 40 : 56;
   const iconSize = compact ? 20 : 24;
   const unread = unreadCount > 0 ? unreadCount : 0;
@@ -36,25 +34,17 @@ export function PreHandshakeDiscussButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: inert, busy: loading }}
-      disabled={inert}
       hitSlop={8}
       onPress={(event) => {
         event.stopPropagation();
+        if (loading) return;
         Haptics.selectionAsync();
         onPress();
       }}
       style={{ height: size, width: size, borderRadius: size / 2 }}
-      className={cn(
-        'items-center justify-center border border-hairline bg-active-soft active:opacity-80',
-        inert && 'opacity-60',
-      )}
+      className="items-center justify-center border border-hairline bg-active-soft active:opacity-80"
     >
-      {loading ? (
-        <ActivityIndicator color={colors.active} />
-      ) : (
-        <Ionicons name="chatbubble-outline" size={iconSize} color={colors.active} />
-      )}
+      <Ionicons name="chatbubble-outline" size={iconSize} color={colors.active} />
     </Pressable>
     {unread > 0 ? (
       <View

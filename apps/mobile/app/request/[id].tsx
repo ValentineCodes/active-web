@@ -179,15 +179,32 @@ export default function RequestDetailScreen() {
   }, []);
 
   const discussResponse = useCallback(
-    (responseId: string) => {
+    (responseId: string, conversationId: string | null) => {
+      if (conversationId) {
+        dismissProfileSheet();
+        router.push(`/messages/${conversationId}`);
+        return;
+      }
       openPreHandshakeChat.mutate(responseId, {
-        onSuccess: (conversationId) => {
+        onSuccess: (openedId) => {
+          queryClient.setQueryData<NonNullable<typeof responses.data>>(
+            responses.queryKey,
+            (current) =>
+              current?.map((row) =>
+                row.response_id === responseId
+                  ? { ...row, pre_handshake_conversation_id: openedId }
+                  : row,
+              ),
+          );
           dismissProfileSheet();
-          router.push(`/messages/${conversationId}`);
+          router.push(`/messages/${openedId}`);
+        },
+        onError: (error) => {
+          showAppToast(error instanceof Error ? error.message : 'Could not open chat', 'warning');
         },
       });
     },
-    [dismissProfileSheet, openPreHandshakeChat],
+    [dismissProfileSheet, openPreHandshakeChat, queryClient, responses.queryKey],
   );
 
   const acceptResponder = useCallback(
@@ -622,7 +639,10 @@ export default function RequestDetailScreen() {
         proposedDeliveryAt={response.proposed_delivery_at}
         proposedDeliveryTimezone={response.proposed_delivery_timezone}
         onDiscussPress={
-          options.allowSelection ? () => discussResponse(response.response_id) : undefined
+          options.allowSelection
+            ? () =>
+                discussResponse(response.response_id, response.pre_handshake_conversation_id)
+            : undefined
         }
         discussLoading={
           options.allowSelection &&

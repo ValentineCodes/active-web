@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import type { UseQueryResult } from '@tanstack/react-query';
+import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useRouter } from '@/lib/navigation';
 import { conversationHref } from '@/lib/conversation-navigation';
@@ -68,6 +68,7 @@ export function ProjectResponsesPanel({
   requesterOffer?: number | null;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const openProjectChat = useOpenProjectPreHandshakeConversation();
   const acceptResponse = useAcceptProjectWorkerResponse(projectId);
   const rejectResponse = useRejectProjectWorkerResponse(projectId);
@@ -76,17 +77,31 @@ export function ProjectResponsesPanel({
   const unreadByConversationId = useConversationUnreadByIdMap();
 
   const discussAssignment = useCallback(
-    (assignmentId: string) => {
+    (assignmentId: string, conversationId: string | null) => {
+      const returnTo = `/project/${projectId}`;
+      if (conversationId) {
+        router.push(conversationHref(conversationId, returnTo));
+        return;
+      }
       void openProjectChat
         .mutateAsync(assignmentId)
-        .then((conversationId) => {
-          router.push(conversationHref(conversationId, `/project/${projectId}`));
+        .then((openedId) => {
+          queryClient.setQueryData<NonNullable<typeof responses.data>>(
+            responses.queryKey,
+            (current) =>
+              current?.map((row) =>
+                row.assignment_id === assignmentId
+                  ? { ...row, pre_handshake_conversation_id: openedId }
+                  : row,
+              ),
+          );
+          router.push(conversationHref(openedId, returnTo));
         })
         .catch((error) => {
           toast.error(error instanceof Error ? error.message : 'Could not open chat');
         });
     },
-    [openProjectChat, projectId, router],
+    [openProjectChat, projectId, queryClient, responses.queryKey, router],
   );
 
   const navigateToAssignment = useCallback(
@@ -237,7 +252,8 @@ export function ProjectResponsesPanel({
                 proposedDeliveryTimezone={row.proposed_delivery_timezone}
                 onDiscussPress={
                   allowDiscuss && projectResponseCreatorMayDiscuss(row)
-                    ? () => discussAssignment(row.assignment_id)
+                    ? () =>
+                        discussAssignment(row.assignment_id, row.pre_handshake_conversation_id)
                     : undefined
                 }
                 discussLoading={

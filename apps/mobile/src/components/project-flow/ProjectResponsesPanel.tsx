@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
-import type { UseQueryResult } from '@tanstack/react-query';
+import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { ActivityStatusFilter } from '@/components/activity/ActivityStatusFilter';
 import { ResponseCard } from '@/components/ResponseCard';
@@ -34,6 +34,7 @@ export function ProjectResponsesPanel({
   allowDiscuss?: boolean;
   requesterOffer?: number | null;
 }) {
+  const queryClient = useQueryClient();
   const openProjectChat = useOpenProjectPreHandshakeConversation();
   const [filter, setFilter] = useState<ProjectResponseFilter>('all');
   const profileSheetRef = useRef<BottomSheetModal>(null);
@@ -56,17 +57,30 @@ export function ProjectResponsesPanel({
   const emptyCopy = projectResponseFilterEmptyState(filter);
 
   const discussAssignment = useCallback(
-    (assignmentId: string) => {
+    (assignmentId: string, conversationId: string | null) => {
+      if (conversationId) {
+        router.push(`/messages/${conversationId}` as Href);
+        return;
+      }
       void openProjectChat
         .mutateAsync(assignmentId)
-        .then((conversationId) => {
-          router.push(`/messages/${conversationId}` as Href);
+        .then((openedId) => {
+          queryClient.setQueryData<NonNullable<typeof responses.data>>(
+            responses.queryKey,
+            (current) =>
+              current?.map((row) =>
+                row.assignment_id === assignmentId
+                  ? { ...row, pre_handshake_conversation_id: openedId }
+                  : row,
+              ),
+          );
+          router.push(`/messages/${openedId}` as Href);
         })
         .catch((error) => {
           showAppToast(error instanceof Error ? error.message : 'Could not open chat', 'warning');
         });
     },
-    [openProjectChat],
+    [openProjectChat, queryClient, responses.queryKey],
   );
 
   if (responses.isPending) {
@@ -131,7 +145,8 @@ export function ProjectResponsesPanel({
                 proposedDeliveryTimezone={row.proposed_delivery_timezone}
                 onDiscussPress={
                   allowDiscuss && projectResponseCreatorMayDiscuss(row)
-                    ? () => discussAssignment(row.assignment_id)
+                    ? () =>
+                        discussAssignment(row.assignment_id, row.pre_handshake_conversation_id)
                     : undefined
                 }
                 discussLoading={
