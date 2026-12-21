@@ -1,8 +1,13 @@
 'use client';
 
-import { useState, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 import { cn } from '@/lib/cn';
+
+/** Matches {@link ProfileEditField} inputs (borderless surface fill). */
+export const textInputSurfaceClassName =
+  'rounded-2xl bg-surface px-4 py-4 text-base text-ink outline-none placeholder:text-subtle';
+
 type BaseProps = {
   label: string;
   hint?: string;
@@ -41,11 +46,8 @@ export function TextField({
   error,
   counterMax,
   className = '',
-  onFocus,
-  onBlur,
   ...inputProps
 }: BaseProps & InputHTMLAttributes<HTMLInputElement>) {
-  const [focused, setFocused] = useState(false);
   const length = typeof inputProps.value === 'string' ? inputProps.value.length : 0;
 
   return (
@@ -55,23 +57,7 @@ export function TextField({
         {...inputProps}
         aria-label={label}
         placeholder={inputProps.placeholder}
-        onFocus={(event) => {
-          setFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setFocused(false);
-          onBlur?.(event);
-        }}
-        className={cn(
-          'rounded-2xl border-2 px-4 py-4 text-sm text-ink outline-none placeholder:text-subtle',
-          error
-            ? 'border-danger bg-danger-soft'
-            : focused
-              ? 'border-brand bg-canvas'
-              : 'border-transparent bg-surface',
-          className,
-        )}
+        className={cn(textInputSurfaceClassName, error && 'bg-danger-soft', className)}
       />
       <FieldMeta error={error} hint={hint} counterMax={counterMax} length={length} />
     </div>
@@ -84,11 +70,8 @@ export function TextAreaField({
   error,
   counterMax,
   className = '',
-  onFocus,
-  onBlur,
   ...inputProps
 }: BaseProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  const [focused, setFocused] = useState(false);
   const length = typeof inputProps.value === 'string' ? inputProps.value.length : 0;
 
   return (
@@ -97,21 +80,10 @@ export function TextAreaField({
       <textarea
         {...inputProps}
         aria-label={label}
-        onFocus={(event) => {
-          setFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setFocused(false);
-          onBlur?.(event);
-        }}
         className={cn(
-          'min-h-24 resize-none rounded-2xl border-2 px-4 py-4 text-sm text-ink outline-none',
-          error
-            ? 'border-danger bg-danger-soft'
-            : focused
-              ? 'border-brand bg-canvas'
-              : 'border-transparent bg-surface',
+          'min-h-24 resize-none',
+          textInputSurfaceClassName,
+          error && 'bg-danger-soft',
           className,
         )}
       />

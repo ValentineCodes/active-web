@@ -104,7 +104,7 @@ export function ProjectInviteContributorsModal({ open, projectId, onClose }: Pro
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Search by name or @username"
           aria-label="Search people to invite"
-          className="w-full rounded-xl border-2 border-transparent bg-surface py-2.5 px-4 text-base text-ink outline-none placeholder:text-subtle focus:border-brand"
+          className="w-full rounded-xl bg-surface py-2.5 px-4 text-base text-ink outline-none placeholder:text-subtle"
         />
 
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">

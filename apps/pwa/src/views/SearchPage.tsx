@@ -179,7 +179,7 @@ export function SearchPage() {
             }}
             placeholder="Search by name or @username"
             aria-label="Search Active"
-            className="w-full rounded-xl border-2 border-transparent bg-surface py-2.5 pl-4 pr-10 text-base text-ink outline-none placeholder:text-subtle focus:border-brand"
+            className="w-full rounded-xl bg-surface py-2.5 pl-4 pr-10 text-base text-ink outline-none placeholder:text-subtle"
           />
           {draft.length > 0 ? (
             <button

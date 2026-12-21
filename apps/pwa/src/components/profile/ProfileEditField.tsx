@@ -2,6 +2,7 @@
 
 import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
+import { textInputSurfaceClassName } from '@/components/ui/TextField';
 import { cn } from '@/lib/cn';
 
 type ProfileEditFieldProps = {
@@ -16,10 +17,7 @@ type ProfileEditTextAreaProps = {
 
 export function ProfileEditField(props: ProfileEditFieldProps | ProfileEditTextAreaProps) {
   const { label, multiline, className, ...rest } = props;
-  const fieldClassName = cn(
-    'rounded-2xl bg-surface px-4 py-4 text-base text-ink outline-none placeholder:text-subtle',
-    className,
-  );
+  const fieldClassName = cn(textInputSurfaceClassName, className);
 
   return (
     <div className="flex flex-col gap-2">

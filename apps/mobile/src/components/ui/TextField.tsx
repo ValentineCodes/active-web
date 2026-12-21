@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { cn } from '@/lib/cn';
@@ -20,12 +19,9 @@ export function TextField({
   counterMax,
   className,
   style,
-  onFocus,
-  onBlur,
   ...inputProps
 }: Props) {
   const colors = useColors();
-  const [isFocused, setIsFocused] = useState(false);
   const length = typeof inputProps.value === 'string' ? inputProps.value.length : 0;
   const fieldTypography = poppinsInputTypography('regular', 'base', {
     multiline: Boolean(inputProps.multiline),
@@ -38,21 +34,9 @@ export function TextField({
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.subtle}
-        onFocus={(event) => {
-          setIsFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setIsFocused(false);
-          onBlur?.(event);
-        }}
         className={cn(
-          'rounded-2xl border-2 px-4 py-4 text-ink',
-          error
-            ? 'border-danger bg-danger-soft'
-            : isFocused
-              ? 'border-brand bg-canvas'
-              : 'border-transparent bg-surface',
+          'rounded-2xl bg-surface px-4 py-4 text-ink',
+          error && 'bg-danger-soft',
           className,
         )}
         style={[fieldTypography, style]}

@@ -1,7 +1,7 @@
 'use client';
 
 import { Drawer } from 'vaul';
-import type { ReactNode, UIEvent } from 'react';
+import { type ReactNode, type UIEvent, useRef } from 'react';
 
 import {
   SheetMediaPortalHost,
@@ -10,6 +10,10 @@ import {
 } from '@/components/ui/SheetMediaPortalContext';
 import { zIndex } from '@/design-system/layout';
 import { cn } from '@/lib/cn';
+import {
+  KEYBOARD_STICKY_ROOT_ATTR,
+  useVisualViewportKeyboardInset,
+} from '@/lib/use-visual-viewport-keyboard-inset';
 import {
   isSheetFloatingMenuTarget,
   isSheetMediaViewerTarget,
@@ -34,6 +38,8 @@ export function VaulSheet({
   handleOnly = false,
   lockDismissOnMediaViewer = false,
   modal = true,
+  /** Lifts footer above the software keyboard (sheets with footer + text fields). */
+  keyboardAwareFooter = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -53,6 +59,7 @@ export function VaulSheet({
   className?: string;
   contentClassName?: string;
   onScroll?: (event: UIEvent<HTMLDivElement>) => void;
+  keyboardAwareFooter?: boolean;
 }) {
   return (
     <SheetMediaPortalProvider>
@@ -70,6 +77,7 @@ export function VaulSheet({
         onScroll={onScroll}
         footer={footer}
         modal={modal}
+        keyboardAwareFooter={keyboardAwareFooter}
       >
         {children}
       </VaulSheetBody>
@@ -91,6 +99,7 @@ function VaulSheetBody({
   onScroll,
   footer,
   modal,
+  keyboardAwareFooter,
   children,
 }: {
   nested: boolean;
@@ -106,8 +115,13 @@ function VaulSheetBody({
   onScroll?: (event: UIEvent<HTMLDivElement>) => void;
   footer?: ReactNode;
   modal: boolean;
+  keyboardAwareFooter: boolean;
   children: ReactNode;
 }) {
+  const footerMeasureRef = useRef<HTMLElement>(null);
+  const keyboardInset = useVisualViewportKeyboardInset(
+    keyboardAwareFooter ? footerMeasureRef : { current: null },
+  );
   const Root = nested ? Drawer.NestedRoot : Drawer.Root;
   const layerZ = elevated ? zIndex.sheetElevated : zIndex.sheet;
   const mediaViewerActive = useSheetMediaViewerActive();
@@ -155,10 +169,16 @@ function VaulSheetBody({
             }}
           >
             <div
+              {...(keyboardAwareFooter ? { [KEYBOARD_STICKY_ROOT_ATTR]: '' } : {})}
               className={cn(
                 'relative flex min-h-0 flex-1 flex-col',
                 sheetExpanded && 'h-full min-h-0',
               )}
+              style={
+                keyboardAwareFooter && keyboardInset > 0
+                  ? { paddingBottom: keyboardInset }
+                  : undefined
+              }
             >
               {sheetExpanded ? null : (
                 <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-hairline" aria-hidden />
@@ -175,7 +195,10 @@ function VaulSheetBody({
                 {children}
               </div>
               {footer && !sheetExpanded ? (
-                <footer className="shrink-0 border-t border-hairline bg-surface px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <footer
+                  ref={keyboardAwareFooter ? footerMeasureRef : undefined}
+                  className="shrink-0 border-t border-hairline bg-surface px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+                >
                   {footer}
                 </footer>
               ) : null}

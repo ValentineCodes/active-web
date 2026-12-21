@@ -199,7 +199,7 @@ export function ProjectAssignmentSubmitSheet({
             maxLength={2000}
             disabled={busy}
             placeholder="What you completed…"
-            className="min-h-[100px] resize-y rounded-2xl border border-hairline bg-surface px-4 py-3 text-base text-ink outline-none placeholder:text-subtle focus:border-brand"
+            className="min-h-[100px] resize-y rounded-2xl bg-surface px-4 py-3 text-base text-ink outline-none placeholder:text-subtle"
           />
         </label>
 
