@@ -9,10 +9,7 @@ import { MessageBubbleDeliveryStatus } from '@/components/conversation/MessageBu
 import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
-import {
-  sharedLocationMapsUrl,
-  SHARED_LOCATION_MESSAGE_LABEL,
-} from '@/features/requests/conversation-shared-location';
+import { sharedLocationMapsUrl } from '@/features/requests/conversation-shared-location';
 import type { OutboundMessageDeliveryState } from '@/features/requests/conversation-message-model';
 import type { Position } from '@/lib/geolocation';
 import {
@@ -77,7 +74,7 @@ export function SharedLocationMessageBubble({
           </span>
           <span className="min-w-0 flex-1">
             <span className={cn('block text-base font-semibold leading-5', isOutgoing ? 'text-on-brand' : 'text-ink')}>
-              {SHARED_LOCATION_MESSAGE_LABEL.replace('📍 ', '')}
+              {isOutgoing ? 'My location' : 'Shared location'}
             </span>
             <span className={cn('block text-sm leading-5', isOutgoing ? 'text-on-brand/85' : 'text-muted')}>
               Open in Maps
