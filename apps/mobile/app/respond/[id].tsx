@@ -17,7 +17,10 @@ import {
 } from '@/components/RequestLocationModal';
 import { ResponseCreationFlow } from '@/components/ResponseCreationFlow';
 import { useProfile } from '@/features/profile/api';
-import { Button } from '@/components/ui/Button';
+import {
+  ScrollEndRespondButton,
+  useNearScrollEnd,
+} from '@/components/request-flow/ScrollEndRespondButton';
 import { Screen } from '@/components/ui/Screen';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
@@ -92,6 +95,7 @@ export default function RespondScreen() {
   const profileSheetRef = useRef<BottomSheetModal>(null);
   const locationSheetRef = useRef<RequestLocationSheetHandle>(null);
   const pendingSubmitRef = useRef<PendingSubmit | null>(null);
+  const { nearEnd, onScroll, onContentSizeChange, onLayout } = useNearScrollEnd();
 
   const {
     request,
@@ -409,7 +413,12 @@ export default function RespondScreen() {
     ]);
   };
 
-  const scrollBottomPadding = workerDiscussConversationId ? 'pb-32' : 'pb-12';
+  const showRespondCta = !declinedParticipation && !existingResponse && respondAllowed;
+  const scrollBottomPadding = showRespondCta
+    ? 'pb-28'
+    : workerDiscussConversationId
+      ? 'pb-32'
+      : 'pb-12';
 
   return (
     <Screen className="relative flex-1" edges={['top', 'bottom']}>
@@ -422,6 +431,10 @@ export default function RespondScreen() {
       <ScrollView
         contentContainerClassName={`gap-6 p-5 ${scrollBottomPadding}`}
         keyboardShouldPersistTaps="handled"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        onContentSizeChange={onContentSizeChange}
+        onLayout={onLayout}
         refreshControl={
           <RefreshControl refreshing={pullRefreshing} onRefresh={() => void onPullRefresh()} />
         }
@@ -499,16 +512,11 @@ export default function RespondScreen() {
         {respond.isError ? <InlineError error={respond.error} /> : null}
         {withdrawResponse.isError ? <InlineError error={withdrawResponse.error} /> : null}
 
-        {!declinedParticipation && !existingResponse && respondAllowed ? (
-          <Button
-            label="Respond"
-            variant="active"
-            size="lg"
-            corner="2xl"
-            onPress={beginFlow}
-          />
-        ) : null}
       </ScrollView>
+
+      {showRespondCta && nearEnd ? (
+        <ScrollEndRespondButton label="Respond" onPress={beginFlow} />
+      ) : null}
 
       <PersonProfileBottomSheet
         key={request.requester_id}

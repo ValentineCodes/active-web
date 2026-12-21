@@ -15,6 +15,10 @@ import { ProjectDetailTabs, type ProjectDetailTab } from '@/components/project-f
 import { ProjectFundingCard } from '@/components/project-flow/ProjectFundingCard';
 import { ProjectRefundsPanel } from '@/components/project-flow/ProjectRefundsPanel';
 import { ProjectResponseTabPanel } from '@/components/project-flow/ProjectResponseTabPanel';
+import {
+  ScrollEndRespondButton,
+  useNearScrollEnd,
+} from '@/components/request-flow/ScrollEndRespondButton';
 import { ProjectWorkerWorkPanel } from '@/components/project-flow/ProjectWorkerWorkPanel';
 import { RequestPostMediaSection } from '@/components/request-flow/RequestPostMediaSection';
 import { ResponseCreationFlow } from '@/components/request-flow/ResponseCreationFlow';
@@ -123,6 +127,7 @@ export function ProjectDetailPage() {
     null,
   );
   const defaultTabSet = useRef(false);
+  const { nearEnd, scrollRef } = useNearScrollEnd();
 
   const profile = useOptionalMyProfile();
   const project = useProject(id);
@@ -461,8 +466,15 @@ export function ProjectDetailPage() {
   const workerPreHandshakeConversationId = hasSession ? (workerPreHandshakeChat.data ?? null) : null;
   const showWorkerDiscussFab = Boolean(workerPreHandshakeConversationId);
   const showGroupChatFab = Boolean(groupChatConversationId);
+  const respondCta =
+    tab === 'response' && showResponseTab && !existingResponse && respondAllowed
+      ? {
+          label: hasSession ? 'Respond' : 'Sign in to respond',
+          onClick: hasSession ? beginFlow : openGuestRespondAuth,
+        }
+      : null;
   const scrollBottomPadding =
-    showWorkerDiscussFab || showGroupChatFab ? 'pb-32' : 'pb-12';
+    showWorkerDiscussFab || showGroupChatFab ? 'pb-32' : respondCta ? 'pb-28' : 'pb-12';
 
   const canEditProject =
     detail.viewer_is_creator &&
@@ -523,6 +535,7 @@ export function ProjectDetailPage() {
 
       <div className="relative min-h-0 flex-1">
         <div
+          ref={scrollRef}
           className={`h-full overflow-y-auto px-5 ${scrollBottomPadding}`}
         >
           <div className="flex flex-col gap-5">
@@ -632,10 +645,8 @@ export function ProjectDetailPage() {
                   respondError={respond.error instanceof Error ? respond.error : null}
                   withdrawError={withdraw.error instanceof Error ? withdraw.error : null}
                   withdrawLoading={withdraw.isPending}
-                  onBeginRespond={beginFlow}
                   onEditResponse={beginFlow}
                   onCancelResponse={confirmWithdraw}
-                  onGuestSignInToRespond={!hasSession ? openGuestRespondAuth : undefined}
                   onDiscussPress={
                     workerPreHandshakeConversationIdForUnread
                       ? () =>
@@ -711,6 +722,10 @@ export function ProjectDetailPage() {
           projectId={id}
           onClose={() => setInviteOpen(false)}
         />
+      ) : null}
+
+      {respondCta && nearEnd ? (
+        <ScrollEndRespondButton label={respondCta.label} onClick={respondCta.onClick} />
       ) : null}
 
       {workerPreHandshakeConversationId ? (

@@ -14,7 +14,10 @@ import { ProjectGroupChatFab } from '@/components/project-flow/ProjectGroupChatF
 import { RequestFlowHeader } from '@/components/request-flow/RequestFlowHeader';
 import { ResponseCreationFlow } from '@/components/request-flow/ResponseCreationFlow';
 import { RequestLocationModal } from '@/components/RequestLocationModal';
-import { Button } from '@/components/ui/Button';
+import {
+  ScrollEndRespondButton,
+  useNearScrollEnd,
+} from '@/components/request-flow/ScrollEndRespondButton';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
@@ -103,6 +106,7 @@ export function RespondPage() {
   const queryClient = useQueryClient();
   const preHandshakeConversation = useResponderPreHandshakeConversation(id);
   const savedLocations = useMySavedLocations();
+  const { nearEnd, scrollRef } = useNearScrollEnd();
 
   const [position, setPosition] = useState<Position | null>(() => seedPosition);
   const [locationChecked, setLocationChecked] = useState(() => seedPosition !== null);
@@ -469,7 +473,19 @@ export function RespondPage() {
     );
   }
 
-  const scrollBottomPadding = workerDiscussConversationId ? 'pb-32' : 'pb-12';
+  const respondCta = !hasSession
+    ? {
+        label: 'Sign in to respond',
+        onClick: () => contextualAuth.requestAuth({ type: 'respond', requestId: id }),
+      }
+    : participationVisible && !declinedParticipation && !existingResponse && respondAllowed
+      ? { label: 'Respond', onClick: tryBeginFlow }
+      : null;
+  const scrollBottomPadding = respondCta
+    ? 'pb-28'
+    : workerDiscussConversationId
+      ? 'pb-32'
+      : 'pb-12';
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col bg-canvas">
@@ -479,7 +495,10 @@ export function RespondPage() {
         menuActions={request ? postOverflow.menuActions : undefined}
       />
 
-      <div className={`min-h-0 flex-1 overflow-y-auto p-5 ${scrollBottomPadding}`}>
+      <div
+        ref={scrollRef}
+        className={`min-h-0 flex-1 overflow-y-auto p-5 ${scrollBottomPadding}`}
+      >
         <div className="flex flex-col gap-6">
           <RequestHelpSummary
             request={request}
@@ -547,30 +566,12 @@ export function RespondPage() {
             <InlineError error={withdrawResponse.error} />
           ) : null}
 
-          {!hasSession && request ? (
-            <Button
-              label="Sign in to respond"
-              variant="active"
-              size="lg"
-              corner="2xl"
-              onClick={() => contextualAuth.requestAuth({ type: 'respond', requestId: id })}
-            />
-          ) : null}
-          {participationVisible &&
-          !declinedParticipation &&
-          !existingResponse &&
-          hasSession &&
-          respondAllowed ? (
-            <Button
-              label="Respond"
-              variant="active"
-              size="lg"
-              corner="2xl"
-              onClick={tryBeginFlow}
-            />
-          ) : null}
         </div>
       </div>
+
+      {respondCta && nearEnd ? (
+        <ScrollEndRespondButton label={respondCta.label} onClick={respondCta.onClick} />
+      ) : null}
 
       <PersonProfileSheet
         open={requesterProfileOpen}

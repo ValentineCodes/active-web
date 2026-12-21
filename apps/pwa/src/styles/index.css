@@ -85,6 +85,26 @@
   animation: checkbox-check-draw 0.26s ease-out forwards;
 }
 
+@keyframes respond-cta-enter {
+  from {
+    transform: translateY(1.75rem) scale(0);
+  }
+  to {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@utility animate-respond-cta {
+  transform-origin: center bottom;
+  animation: respond-cta-enter 0.58s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-respond-cta {
+    animation: none;
+  }
+}
+
 @utility gist-me-shimmer-text {
   --gist-me-shimmer-base: var(--resolved-active);
   --gist-me-shimmer-highlight: var(--resolved-active-soft);

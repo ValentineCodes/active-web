@@ -185,7 +185,7 @@ function MediaViewerBody({
       onPointerDown={(event) => event.stopPropagation()}
       onTouchStart={(event) => event.stopPropagation()}
     >
-      <div className="flex h-14 shrink-0 items-center justify-end border-b border-hairline bg-canvas px-4">
+      <div className="flex h-14 shrink-0 items-center justify-end bg-canvas px-4">
         <button
           type="button"
           onClick={onClose}

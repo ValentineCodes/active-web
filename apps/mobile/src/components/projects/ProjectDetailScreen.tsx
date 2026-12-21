@@ -36,7 +36,10 @@ import { RequestFlowHeader } from '@/components/request-flow/RequestFlowHeader';
 import { RequestMetaRow } from '@/components/request-flow/RequestMetaRow';
 import { RequestTagsLine } from '@/components/request-flow/RequestTagsLine';
 import { RequestTitleSection } from '@/components/request-flow/RequestTitleSection';
-import { Button } from '@/components/ui/Button';
+import {
+  ScrollEndRespondButton,
+  useNearScrollEnd,
+} from '@/components/request-flow/ScrollEndRespondButton';
 import { Screen } from '@/components/ui/Screen';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
@@ -90,6 +93,7 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
   const [tab, setTab] = useState<ProjectDetailTab>('activity');
   const defaultTabSet = useRef(false);
   const listRef = useRef<FlatList | null>(null);
+  const { nearEnd, onScroll, onContentSizeChange, onLayout } = useNearScrollEnd(tab);
   const [inFlow, setInFlow] = useState(false);
   const [flowStep, setFlowStep] = useState(0);
   const [flowKey, setFlowKey] = useState(0);
@@ -420,7 +424,6 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
             respondError={respond.error}
             withdrawError={withdraw.error}
             withdrawLoading={withdraw.isPending}
-            onBeginRespond={beginFlow}
             onEditResponse={beginFlow}
             onCancelResponse={confirmWithdraw}
             onDiscussPress={
@@ -484,7 +487,6 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
     [tab],
   );
 
-  const workerPreHandshakeConversationId = workerPreHandshakeChat.data ?? null;
   const canEditProject =
     detail.viewer_is_creator &&
     isProjectEditable({
@@ -550,10 +552,18 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
           contentContainerStyle={{
             gap: 12,
             paddingHorizontal: 20,
-            paddingBottom: workerPreHandshakeConversationId ? 128 : 48,
+            paddingBottom:
+              workerPreHandshakeConversationId ||
+              (tab === 'response' && showResponseTab && !existingResponse && respondAllowed)
+                ? 128
+                : 48,
             flexGrow: listData.length === 0 ? 1 : undefined,
           }}
           keyboardShouldPersistTaps="handled"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          onContentSizeChange={onContentSizeChange}
+          onLayout={onLayout}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           ListEmptyComponent={
             tab === 'response' || tab === 'assignments' ? (
@@ -615,6 +625,10 @@ export function ProjectDetailScreen({ projectId }: { projectId: string }) {
           });
         }}
       />
+
+      {tab === 'response' && showResponseTab && !existingResponse && respondAllowed && nearEnd ? (
+        <ScrollEndRespondButton label="Respond" onPress={beginFlow} />
+      ) : null}
 
       {workerPreHandshakeConversationId ? (
         <ProjectGroupChatFab

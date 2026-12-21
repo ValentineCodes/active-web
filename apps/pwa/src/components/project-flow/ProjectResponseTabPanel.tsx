@@ -2,7 +2,6 @@
 
 import { ExistingResponseCard } from '@/components/request-flow/ExistingResponseCard';
 import { RequestCallout } from '@/components/request-flow/RequestCallout';
-import { Button } from '@/components/ui/Button';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { InlineError } from '@/components/ui/StateView';
 import { ionIcons } from '@/components/ui/ion-icons';
@@ -17,10 +16,8 @@ export function ProjectResponseTabPanel({
   respondError,
   withdrawError,
   withdrawLoading,
-  onBeginRespond,
   onEditResponse,
   onCancelResponse,
-  onGuestSignInToRespond,
   onDiscussPress,
   discussUnreadCount,
 }: {
@@ -30,10 +27,8 @@ export function ProjectResponseTabPanel({
   respondError: Error | null;
   withdrawError: Error | null;
   withdrawLoading: boolean;
-  onBeginRespond: () => void;
   onEditResponse: () => void;
   onCancelResponse: () => void;
-  onGuestSignInToRespond?: () => void;
   onDiscussPress?: () => void;
   discussUnreadCount?: number;
 }) {
@@ -78,25 +73,6 @@ export function ProjectResponseTabPanel({
 
       {respondError ? <InlineError error={respondError} /> : null}
       {withdrawError ? <InlineError error={withdrawError} /> : null}
-
-      {!existingResponse && respondAllowed && onGuestSignInToRespond ? (
-        <Button
-          label="Sign in to respond"
-          variant="active"
-          size="lg"
-          corner="2xl"
-          onClick={onGuestSignInToRespond}
-        />
-      ) : null}
-      {!existingResponse && respondAllowed && !onGuestSignInToRespond ? (
-        <Button
-          label="Respond"
-          variant="active"
-          size="lg"
-          corner="2xl"
-          onClick={onBeginRespond}
-        />
-      ) : null}
     </div>
   );
 }
