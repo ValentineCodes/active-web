@@ -363,7 +363,6 @@ export function GistComposer({ onClose }: { onClose: () => void }) {
         onClose={gistPost.closeLocationModal}
         loading={gistPost.postInFlight}
         errorMessage={gistPost.locationModalError}
-        locationPermissionDenied={gistPost.locationPermissionDenied}
         savedPlaces={gistPost.savedPlaces}
         savedPlacesLoading={gistPost.savedPlacesLoading}
         saveForFuture={gistPost.saveLocationForFuture}

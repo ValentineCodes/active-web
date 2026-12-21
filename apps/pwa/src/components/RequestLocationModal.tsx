@@ -19,7 +19,6 @@ export function RequestLocationModal({
   onClose,
   loading,
   errorMessage,
-  locationPermissionDenied = false,
   savedPlaces = [],
   savedPlacesLoading = false,
   saveForFuture = false,
@@ -35,7 +34,6 @@ export function RequestLocationModal({
   onClose: () => void;
   loading: boolean;
   errorMessage: string | null;
-  locationPermissionDenied?: boolean;
   savedPlaces?: SavedLocation[];
   savedPlacesLoading?: boolean;
   saveForFuture?: boolean;
@@ -49,10 +47,6 @@ export function RequestLocationModal({
 }) {
   const colors = useColors();
   const hasSavedPlaces = savedPlaces.length > 0;
-  const showLocationSettingsHint =
-    locationPermissionDenied ||
-    Boolean(errorMessage?.includes('Settings')) ||
-    Boolean(errorMessage?.toLowerCase().includes('browser settings'));
 
   return (
     <VaulSheet
@@ -112,15 +106,6 @@ export function RequestLocationModal({
             </span>
             <span className="flex-1 text-sm text-ink">Save for future requests</span>
           </button>
-        ) : null}
-
-        {showLocationSettingsHint && !loading ? (
-          <div className="flex flex-row items-start gap-2.5 rounded-xl bg-surface px-3 py-2.5">
-            <IonIcon icon={ionIcons['settings-outline']} size={18} color={colors.muted} className="mt-0.5 shrink-0" />
-            <p className="flex-1 text-sm leading-5 text-muted">
-              Turn on location in browser settings, then tap Share location again.
-            </p>
-          </div>
         ) : null}
 
         {errorMessage && !loading ? (

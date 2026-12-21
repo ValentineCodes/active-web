@@ -72,7 +72,6 @@ import {
   readForegroundPermission,
   requestPosition,
   suggestAreaLabel,
-  type ForegroundPermission,
   type Position,
 } from '@/lib/geolocation';
 import { cn } from '@/lib/cn';
@@ -285,7 +284,6 @@ export function RequestCreateWizard({
   const [error, setError] = useState<string | null>(null);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [locationModalError, setLocationModalError] = useState<string | null>(null);
-  const [foregroundPermission, setForegroundPermission] = useState<ForegroundPermission>('undetermined');
   const [saveLocationForFuture, setSaveLocationForFuture] = useState(true);
 
   const titleInputRef = useRef<HTMLTextAreaElement>(null);
@@ -731,7 +729,6 @@ export function RequestCreateWizard({
     void (async () => {
       try {
         const result = await positionRequest;
-        setForegroundPermission(await readForegroundPermission());
 
         if (!result.ok) {
           setLocationModalError(
@@ -809,7 +806,6 @@ export function RequestCreateWizard({
 
     void (async () => {
       const permission = await readForegroundPermission();
-      setForegroundPermission(permission);
       if (permission === 'denied') {
         setError('Location access is off. Turn it on in browser settings to post this request.');
       }
@@ -1073,7 +1069,6 @@ export function RequestCreateWizard({
         }}
         loading={false}
         errorMessage={locationModalError}
-        locationPermissionDenied={foregroundPermission === 'denied'}
         savedPlaces={savedLocations.data ?? []}
         savedPlacesLoading={savedLocations.isPending}
         saveForFuture={saveLocationForFuture}

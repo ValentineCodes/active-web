@@ -23,10 +23,8 @@ import {
 } from '@/features/profile/saved-locations-api';
 import {
   positionErrorMessage,
-  readForegroundPermission,
   requestPosition,
   suggestAreaLabel,
-  type ForegroundPermission,
   type Position,
 } from '@/lib/geolocation';
 import { ProjectReviewBeforePostCard } from '@/components/project-flow/ProjectReviewBeforePostCard';
@@ -181,7 +179,6 @@ export function ProjectCreateWizard({
   const [areaLabel, setAreaLabel] = useState('');
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [locationModalError, setLocationModalError] = useState<string | null>(null);
-  const [foregroundPermission, setForegroundPermission] = useState<ForegroundPermission>('undetermined');
   const [saveLocationForFuture, setSaveLocationForFuture] = useState(true);
 
   const savedAttachmentUrl = useRequestAttachmentUrl(
@@ -563,7 +560,6 @@ export function ProjectCreateWizard({
     void (async () => {
       try {
         const result = await positionRequest;
-        setForegroundPermission(await readForegroundPermission());
         if (!result.ok) {
           setLocationModalError(
             positionErrorMessage(result, 'Turn it on in browser settings to create this project.'),
@@ -616,12 +612,8 @@ export function ProjectCreateWizard({
       return;
     }
 
-    void (async () => {
-      const permission = await readForegroundPermission();
-      setForegroundPermission(permission);
-      setLocationModalError(null);
-      setLocationModalOpen(true);
-    })();
+    setLocationModalError(null);
+    setLocationModalOpen(true);
   };
 
   const deadlineLabel = expirySummaryLabel(
@@ -883,7 +875,6 @@ export function ProjectCreateWizard({
       }}
       loading={false}
       errorMessage={locationModalError}
-      locationPermissionDenied={foregroundPermission === 'denied'}
       savedPlaces={savedLocations.data ?? []}
       savedPlacesLoading={savedLocations.isPending}
       saveForFuture={saveLocationForFuture}

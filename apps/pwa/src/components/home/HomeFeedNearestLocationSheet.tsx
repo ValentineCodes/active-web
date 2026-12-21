@@ -13,7 +13,6 @@ type Props = {
   onClose: () => void;
   onAllowLocation: () => void;
   loading: boolean;
-  permissionDeniedHint: boolean;
 };
 
 /** Prompts for location before applying home feed “Nearest” sort. */
@@ -22,7 +21,6 @@ export function HomeFeedNearestLocationSheet({
   onClose,
   onAllowLocation,
   loading,
-  permissionDeniedHint,
 }: Props) {
   const colors = useColors();
 
@@ -46,20 +44,6 @@ export function HomeFeedNearestLocationSheet({
             distance and order results nearby you.
           </Drawer.Description>
         </div>
-
-        {permissionDeniedHint && !loading ? (
-          <div className="flex flex-row items-start gap-2.5 rounded-xl bg-surface px-3 py-2.5">
-            <IonIcon
-              icon={ionIcons['settings-outline']}
-              size={18}
-              color={colors.muted}
-              className="mt-0.5 shrink-0"
-            />
-            <p className="flex-1 text-sm leading-5 text-muted">
-              Turn on location in your browser settings, then try again.
-            </p>
-          </div>
-        ) : null}
 
         <div className="flex flex-col gap-3">
           <Button

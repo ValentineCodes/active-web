@@ -21,7 +21,6 @@ import {
   type PostSubmitOverlayModel,
 } from '@/features/requests/post-submit-overlay';
 import {
-  readForegroundPermission,
   requestPosition,
   suggestAreaLabel,
   positionErrorMessage,
@@ -46,7 +45,6 @@ export function useGistComposerPost({
 
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [locationModalError, setLocationModalError] = useState<string | null>(null);
-  const [locationPermissionDenied, setLocationPermissionDenied] = useState(false);
   const [saveLocationForFuture, setSaveLocationForFuture] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);
   const [areaLabel, setAreaLabel] = useState('');
@@ -105,12 +103,8 @@ export function useGistComposerPost({
         void finishPostWithLocation(position, label, feel);
         return;
       }
-      void (async () => {
-        const permission = await readForegroundPermission();
-        setLocationPermissionDenied(permission === 'denied');
-        setLocationModalError(null);
-        setLocationModalOpen(true);
-      })();
+      setLocationModalError(null);
+      setLocationModalOpen(true);
     },
     [areaLabel, finishPostWithLocation, position, userId],
   );
@@ -143,8 +137,6 @@ export function useGistComposerPost({
     void (async () => {
       try {
         const result = await positionRequest;
-        const permission = await readForegroundPermission();
-        setLocationPermissionDenied(permission === 'denied');
 
         if (!result.ok) {
           setLocationModalError(
@@ -190,7 +182,6 @@ export function useGistComposerPost({
     beginLocationStep,
     locationModalOpen,
     locationModalError,
-    locationPermissionDenied,
     saveLocationForFuture,
     setSaveLocationForFuture,
     savedPlaces: savedPlaces.data ?? [],

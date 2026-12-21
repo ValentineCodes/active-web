@@ -44,7 +44,6 @@ import {
   readForegroundPermission,
   readPositionIfPermitted,
   requestPosition,
-  type ForegroundPermission,
   type Position,
 } from '@/lib/geolocation';
 import { conversationHref } from '@/lib/conversation-navigation';
@@ -116,9 +115,6 @@ export function RespondPage() {
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [locationModalLoading, setLocationModalLoading] = useState(false);
   const [locationModalError, setLocationModalError] = useState<string | null>(null);
-  const [foregroundPermission, setForegroundPermission] = useState<ForegroundPermission | null>(
-    null,
-  );
   const [requesterProfileOpen, setRequesterProfileOpen] = useState(false);
 
   const autoStartPending = useRef(start === '1');
@@ -206,7 +202,6 @@ export function RespondPage() {
   const openLocationSheet = useCallback((pending: PendingLocationAction) => {
     void (async () => {
       const permission = await readForegroundPermission();
-      setForegroundPermission(permission);
       if (permission === 'denied') {
         toast.warning(
           'Location access is off. Turn it on in browser settings to respond to this request.',
@@ -349,7 +344,6 @@ export function RespondPage() {
     void (async () => {
       try {
         const result = await positionRequest;
-        setForegroundPermission(await readForegroundPermission());
 
         if (!result.ok) {
           setLocationModalError(
@@ -399,7 +393,6 @@ export function RespondPage() {
       loading={locationModalLoading}
       errorMessage={locationModalError}
       showSaveForFuture={false}
-      locationPermissionDenied={foregroundPermission === 'denied'}
       savedPlaces={savedLocations.data ?? []}
       savedPlacesLoading={savedLocations.isPending}
       onSelectSavedPlace={selectSavedPlaceForRespond}

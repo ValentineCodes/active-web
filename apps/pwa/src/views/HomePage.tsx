@@ -57,7 +57,6 @@ export function HomePage() {
   const [pendingFeedFilter, setPendingFeedFilter] = useState<HomeFeedFilterState | null>(null);
   const [nearestLocationPromptOpen, setNearestLocationPromptOpen] = useState(false);
   const [nearestLocationLoading, setNearestLocationLoading] = useState(false);
-  const [nearestLocationDeniedHint, setNearestLocationDeniedHint] = useState(false);
   const [feedLocationSeed, setFeedLocationSeed] = useState<Position | null>(null);
 
   const commitFeedFilter = useCallback((next: HomeFeedFilterState) => {
@@ -66,7 +65,6 @@ export function HomePage() {
     setFilterOpen(false);
     setPendingFeedFilter(null);
     setNearestLocationPromptOpen(false);
-    setNearestLocationDeniedHint(false);
   }, []);
 
   const handleFeedFilterApply = useCallback(
@@ -83,7 +81,6 @@ export function HomePage() {
       }
 
       setPendingFeedFilter(next);
-      setNearestLocationDeniedHint(permission === 'denied');
       setNearestLocationPromptOpen(true);
     },
     [commitFeedFilter],
@@ -102,7 +99,6 @@ export function HomePage() {
         return;
       }
 
-      setNearestLocationDeniedHint(result.reason === 'permission-denied');
       toast.error(positionErrorMessage(result, NEAREST_SORT_SETTINGS_HINT));
     });
   }, [commitFeedFilter, pendingFeedFilter]);
@@ -111,7 +107,6 @@ export function HomePage() {
     if (nearestLocationLoading) return;
     setNearestLocationPromptOpen(false);
     setPendingFeedFilter(null);
-    setNearestLocationDeniedHint(false);
   }, [nearestLocationLoading]);
 
   const activeRequest = pickHomeActiveRequest(requests.data, responses.data);
@@ -169,7 +164,6 @@ export function HomePage() {
             onClose={handleNearestLocationPromptClose}
             onAllowLocation={handleNearestLocationAllow}
             loading={nearestLocationLoading}
-            permissionDeniedHint={nearestLocationDeniedHint}
           />
         </div>
       </HomeFeedChromeProvider>
