@@ -198,7 +198,7 @@ export function ReportIssueModal({ open, issues, onClose, onSubmit }: Props) {
               onFocus={(event) => scrollDetailsIntoView(event.currentTarget)}
               placeholder={
                 requiresComment
-                  ? 'Describe what happened so we can help'
+                  ? "We're here to help"
                   : 'Add context if helpful'
               }
             />
