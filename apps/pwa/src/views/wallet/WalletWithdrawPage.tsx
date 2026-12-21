@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from '@/lib/navigation';
 import { useMemo, useState } from 'react';
 
 import { FlowScreen } from '@/components/layout/FlowScreen';
+import { AddBankAccountSheet } from '@/components/profile/AddBankAccountSheet';
 import { Button } from '@/components/ui/Button';
 import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
 import { FormFieldsSkeleton } from '@/components/ui/content-skeletons';
@@ -12,7 +13,6 @@ import { MARKET } from '@/config/index';
 import { useMyBankAccounts, type BankAccount } from '@/features/profile/bank-accounts-api';
 import { useMyWallet } from '@/features/wallet/api';
 import {
-  bankAccountAddPathFromWithdraw,
   buildWithdrawReviewPath,
   readWithdrawDraftFromSearch,
 } from '@/features/wallet/withdraw-navigation';
@@ -38,6 +38,7 @@ export function WalletWithdrawPage() {
 
   const [amount, setAmount] = useState(draft.amount);
   const [bankId, setBankId] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
 
   const accounts = useMemo(() => bankAccounts.data ?? [], [bankAccounts.data]);
   const limits = resolveWithdrawAmountLimits(policy.data);
@@ -109,7 +110,7 @@ export function WalletWithdrawPage() {
           label="Add bank account"
           variant="ghost"
           className="!w-auto self-start"
-          onClick={() => router.push(bankAccountAddPathFromWithdraw({ amount, bankAccountId: selectedId }))}
+          onClick={() => setAddOpen(true)}
         />
       </section>
 
@@ -118,6 +119,7 @@ export function WalletWithdrawPage() {
         disabled={!selectedId || parsed <= 0 || Boolean(validationError) || disabled}
         onClick={continueToReview}
       />
+      <AddBankAccountSheet open={addOpen} onClose={() => setAddOpen(false)} />
     </FlowScreen>
   );
 }

@@ -39,7 +39,6 @@ import { PrivacySettingsPage } from '@/views/settings/PrivacySettingsPage';
 import { BlockedUsersPage } from '@/views/settings/BlockedUsersPage';
 import { PremiumSettingsPage } from '@/views/settings/PremiumSettingsPage';
 import { SignInPage } from '@/views/SignInPage';
-import { BankAccountAddPage } from '@/views/profile/BankAccountAddPage';
 import { BankAccountsPage } from '@/views/profile/BankAccountsPage';
 import { SavedLocationsPage } from '@/views/profile/SavedLocationsPage';
 import { ReviewsPage } from '@/views/profile/ReviewsPage';
@@ -127,7 +126,6 @@ const HomePageRoute = withSearchParamsPage(HomePage);
 const SearchPageRoute = withSearchParamsPage(SearchPage);
 const PublicProfilePageRoute = withSearchParamsPage(PublicProfilePage);
 const RespondRedirectPageRoute = withSearchParamsPage(RespondRedirectPage);
-const BankAccountAddPageRoute = withSearchParamsPage(BankAccountAddPage);
 const WalletAddPageRoute = withSearchParamsPage(WalletAddPage);
 const WalletWithdrawPageRoute = withSearchParamsPage(WalletWithdrawPage);
 const WalletWithdrawReviewPageRoute = withSearchParamsPage(WalletWithdrawReviewPage);
@@ -185,7 +183,7 @@ export function AppRoutes() {
             <Route path="/profile/reviews" element={<ReviewsPage />} />
             <Route path="/profile/locations" element={<SavedLocationsPage />} />
             <Route path="/profile/bank-accounts" element={<BankAccountsPage />} />
-            <Route path="/profile/bank-accounts/add" element={<BankAccountAddPageRoute />} />
+            <Route path="/profile/bank-accounts/add" element={<Navigate to="/profile/bank-accounts" replace />} />
             <Route path="/notification-settings" element={<NotificationSettingsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/blocked-users" element={<BlockedUsersPage />} />

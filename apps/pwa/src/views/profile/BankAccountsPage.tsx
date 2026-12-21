@@ -1,10 +1,11 @@
 'use client';
 
-import { useRouter } from '@/lib/navigation';
+import { useState } from 'react';
 
 import { FlowScreen } from '@/components/layout/FlowScreen';
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
+import { AddBankAccountSheet } from '@/components/profile/AddBankAccountSheet';
+import { ProfileItemRemoveSheet } from '@/components/profile/ProfileItemRemoveSheet';
+import { SavedItemCard } from '@/components/profile/SavedItemCard';
 import { ListRowsSkeleton } from '@/components/ui/content-skeletons';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
 import {
@@ -12,15 +13,30 @@ import {
   useDeleteBankAccount,
   useMyBankAccounts,
   useSetDefaultBankAccount,
+  type BankAccount,
 } from '@/features/profile/bank-accounts-api';
 import { maskBankAccountNumber } from '@/features/profile/bank-account-display';
+import { cn } from '@/lib/cn';
+import { toUserMessage } from '@/lib/supabase/errors';
 import { toast } from 'sonner';
 
 export function BankAccountsPage() {
-  const router = useRouter();
   const accounts = useMyBankAccounts();
   const setDefault = useSetDefaultBankAccount();
   const remove = useDeleteBankAccount();
+  const [pendingRemove, setPendingRemove] = useState<BankAccount | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+
+  const confirmRemove = () => {
+    if (!pendingRemove) return;
+    void remove.mutateAsync(pendingRemove.bank_account_id).then(
+      () => {
+        setPendingRemove(null);
+        toast.success('Account removed');
+      },
+      (error) => toast.error(toUserMessage(error)),
+    );
+  };
 
   if (accounts.isLoading) {
     return (
@@ -38,49 +54,107 @@ export function BankAccountsPage() {
   }
 
   const rows = accounts.data ?? [];
+  const atLimit = rows.length >= MAX_BANK_ACCOUNTS;
+  const busy = setDefault.isPending || remove.isPending;
 
   return (
-    <FlowScreen title="Bank accounts" backTo="/profile" bodyClassName="flex flex-col gap-4">
-      {rows.length >= MAX_BANK_ACCOUNTS ? (
-        <p className="text-sm text-muted">You have the maximum number of saved accounts.</p>
-      ) : (
-        <Button label="Add account" variant="ghost" className="!w-auto self-start" onClick={() => router.push('/profile/bank-accounts/add')} />
-      )}
-
-      {rows.length === 0 ? (
-        <EmptyState layout="list" icon="copy-outline" title="No bank accounts" message="Add an account to withdraw earnings." />
+    <FlowScreen
+      title="Bank accounts"
+      backTo="/profile"
+      bodyClassName="flex flex-col gap-5"
+      right={
+        <button
+          type="button"
+          disabled={atLimit}
+          onClick={() => setAddOpen(true)}
+          className={cn(
+            'shrink-0 text-base font-semibold active:opacity-80 disabled:opacity-100',
+            atLimit ? 'text-muted' : 'text-active',
+          )}
+        >
+          Add
+        </button>
+      }
+    >
+      {rows.length > 0 ? (
+        <p className="text-sm font-medium text-subtle">
+          {rows.length} of {MAX_BANK_ACCOUNTS} accounts
+        </p>
       ) : null}
 
-      <ul className="flex flex-col gap-3">
-        {rows.map((row) => (
-          <Card key={row.bank_account_id} tone="surface" className="!gap-2 !p-4">
-            <p className="text-base font-semibold text-ink">{row.bank_name}</p>
-            <p className="text-sm text-muted">{maskBankAccountNumber(row.account_number)}</p>
-            <p className="text-sm text-ink">{row.account_name}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              {row.is_default ? <span className="text-xs font-semibold text-brand">Default</span> : null}
-              {!row.is_default ? (
-                <button
-                  type="button"
-                  className="text-xs font-semibold text-brand"
-                  onClick={() =>
-                    void setDefault.mutateAsync(row.bank_account_id).then(() => toast.success('Default account updated'))
+      {rows.length === 0 ? (
+        <EmptyState layout="list" icon="wallet-outline" title="No bank accounts" message="Add an account to withdraw earnings." />
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {rows.map((row) => {
+            const settingThis = setDefault.isPending && setDefault.variables === row.bank_account_id;
+            const actions: {
+              label: string;
+              onClick: () => void;
+              tone?: 'active' | 'danger';
+              disabled?: boolean;
+            }[] = [];
+            if (!row.is_default) {
+              actions.push({
+                label: settingThis ? 'Updating…' : 'Set default',
+                tone: 'active',
+                disabled: busy,
+                onClick: () =>
+                  void setDefault.mutateAsync(row.bank_account_id).then(
+                    () => toast.success('Default account updated'),
+                    (error) => toast.error(toUserMessage(error)),
+                  ),
+              });
+            }
+            if (row.can_delete) {
+              actions.push({
+                label: 'Remove',
+                tone: 'danger',
+                disabled: busy,
+                onClick: () => setPendingRemove(row),
+              });
+            }
+            return (
+              <li key={row.bank_account_id}>
+                <SavedItemCard
+                  icon="wallet-outline"
+                  title={row.bank_name}
+                  emphasis={maskBankAccountNumber(row.account_number)}
+                  subtitle={row.account_name}
+                  isDefault={row.is_default}
+                  note={
+                    row.can_delete
+                      ? undefined
+                      : 'This account is tied to a withdrawal in progress and cannot be removed yet.'
                   }
-                >
-                  Make default
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className="text-xs font-semibold text-danger"
-                onClick={() => void remove.mutateAsync(row.bank_account_id)}
-              >
-                Remove
-              </button>
-            </div>
-          </Card>
-        ))}
-      </ul>
+                  actions={actions}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {atLimit ? (
+        <p className="text-center text-sm text-muted">You can save up to {MAX_BANK_ACCOUNTS} accounts.</p>
+      ) : null}
+
+      <AddBankAccountSheet open={addOpen} onClose={() => setAddOpen(false)} />
+
+      <ProfileItemRemoveSheet
+        open={pendingRemove !== null}
+        title="Remove bank account?"
+        description={
+          pendingRemove
+            ? `${pendingRemove.bank_name} (${maskBankAccountNumber(pendingRemove.account_number)}) will be removed from your profile.`
+            : ''
+        }
+        loading={remove.isPending}
+        onClose={() => {
+          if (!remove.isPending) setPendingRemove(null);
+        }}
+        onConfirm={confirmRemove}
+      />
     </FlowScreen>
   );
 }

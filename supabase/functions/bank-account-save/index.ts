@@ -53,6 +53,10 @@ Deno.serve(async (req) => {
       return errorResponse('Could not save bank account', 500);
     }
 
+    if (existingId) {
+      return errorResponse('This account is already saved.', 422);
+    }
+
     const paystack = getPaystackClient();
     const resolved = await paystack.resolveAccount(accountNumber, bankCode);
 
@@ -67,29 +71,12 @@ Deno.serve(async (req) => {
       );
     }
 
-    let recipientCode: string;
-
-    if (existingId) {
-      const { data: existingRow, error: existingRowError } = await service
-        .from('user_bank_accounts')
-        .select('paystack_recipient_code')
-        .eq('id', existingId)
-        .eq('user_id', user.id)
-        .single();
-
-      if (existingRowError || !existingRow?.paystack_recipient_code) {
-        return errorResponse('Could not save bank account', 500);
-      }
-
-      recipientCode = existingRow.paystack_recipient_code;
-    } else {
-      const recipient = await paystack.createTransferRecipient({
-        name: resolved.account_name,
-        accountNumber,
-        bankCode,
-      });
-      recipientCode = recipient.recipient_code;
-    }
+    const recipient = await paystack.createTransferRecipient({
+      name: resolved.account_name,
+      accountNumber,
+      bankCode,
+    });
+    const recipientCode = recipient.recipient_code;
 
     const { data: bankAccountId, error: insertError } = await service.rpc(
       'insert_user_bank_account',
@@ -105,7 +92,7 @@ Deno.serve(async (req) => {
 
     if (insertError) {
       const message = insertError.message ?? 'Could not save bank account';
-      if (message.includes('up to 5 bank accounts')) {
+      if (message.includes('up to 5 bank accounts') || message.includes('already saved')) {
         return errorResponse(message, 422);
       }
       return errorResponse(message, 500);
@@ -113,7 +100,6 @@ Deno.serve(async (req) => {
 
     return jsonResponse({
       bank_account_id: bankAccountId,
-      already_saved: Boolean(existingId),
     });
   } catch (error) {
     if (error instanceof AuthError) {

@@ -28,7 +28,8 @@ export const iconSize = {
 export const overlayScrim = 'rgb(17 24 18 / 0.45)';
 
 export const zIndex = {
-  toast: 60,
+  /** Above elevated sheets so a toast is visible while one is open. */
+  toast: 120,
   /** Stacked sheets / modals above the create composer (Vaul z-50). */
   sheet: 80,
   /** Confirm prompts above profile `VaulSheet` (z-100). */

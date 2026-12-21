@@ -25,7 +25,7 @@ import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { showAppToast } from '@/lib/toast';
 import { readWalletReturnTo } from '@/features/wallet/deposit-navigation';
-import { useColors } from '@/theme';
+import { shadow, useColors } from '@/theme';
 
 export default function AddBankAccountScreen() {
   const { returnTo: returnToParam } = useLocalSearchParams<{ returnTo?: string }>();
@@ -87,20 +87,29 @@ export default function AddBankAccountScreen() {
         footer={
           <View className="gap-3 p-5">
             {saveError ? <InlineError error={saveError} /> : null}
-            <Button
-              label="Save account"
-              variant="active"
-              size="lg"
-              corner="2xl"
-              className="w-full"
-              disabled={!lookup.canSave || save.isPending || atAccountLimit}
-              loading={save.isPending}
-              onPress={() => {
-                if (save.isPending) return;
-                setSaveError(null);
-                save.mutate();
-              }}
-            />
+            <View className="self-start" style={!lookup.canSave || atAccountLimit ? undefined : shadow.raised}>
+              <Button
+                label="Save account"
+                variant="active"
+                size="lg"
+                corner="full"
+                disabled={!lookup.canSave || save.isPending || atAccountLimit}
+                loading={save.isPending}
+                onPress={() => {
+                  if (save.isPending || !selectedBank) return;
+                  const alreadySaved = (accounts.data ?? []).some(
+                    (account) =>
+                      account.bank_code === selectedBank.code && account.account_number === digits,
+                  );
+                  if (alreadySaved) {
+                    showAppToast('This account is already saved.', 'warning');
+                    return;
+                  }
+                  setSaveError(null);
+                  save.mutate();
+                }}
+              />
+            </View>
           </View>
         }
       >

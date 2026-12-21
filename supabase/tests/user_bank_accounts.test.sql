@@ -1,4 +1,4 @@
--- User bank accounts: ownership, defaults, idempotent save, cross-user isolation.
+-- User bank accounts: ownership, defaults, duplicate rejection, cross-user isolation.
 
 begin;
 
@@ -62,29 +62,30 @@ select is(
   'service_role insert creates one account for worker A'
 );
 
-select is(
-  public.insert_user_bank_account(
+select throws_ok(
+  $$select public.insert_user_bank_account(
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid,
     '058',
     'Guaranty Trust Bank',
     '0123456789',
     'WORKER A ACCOUNT RETRY',
     'RCP_test_a_2'
-  )::text,
-  :'account_a_id',
-  'retrying the same bank/account returns the existing row id'
+  )$$,
+  '22023',
+  'This account is already saved.',
+  'saving the same bank and account again is rejected'
 );
 
 select is(
   (select count(*)::int from public.user_bank_accounts where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid),
   1,
-  'idempotent save does not duplicate rows'
+  'rejected save does not duplicate rows'
 );
 
 select is(
   (select account_name from public.user_bank_accounts where id = :'account_a_id'::uuid),
-  'WORKER A ACCOUNT RETRY',
-  'idempotent save refreshes resolved holder name and recipient metadata'
+  'WORKER A ACCOUNT',
+  'rejected save leaves the existing account unchanged'
 );
 
 select pg_temp.act_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');

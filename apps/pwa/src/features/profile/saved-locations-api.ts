@@ -13,6 +13,10 @@ type Functions = Database['public']['Functions'];
 
 export const MAX_SAVED_LOCATIONS = 5;
 
+export function isSameSavedPlace(a: Position, b: Position): boolean {
+  return a.latitude === b.latitude && a.longitude === b.longitude;
+}
+
 export type SavedLocation = RpcRow<Functions['list_my_saved_locations']['Returns']>;
 
 export function useMySavedLocations() {

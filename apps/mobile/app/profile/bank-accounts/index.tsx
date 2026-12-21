@@ -1,10 +1,8 @@
 import { useCallback } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { type Href, router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { SavedItemCard } from '@/components/profile/SavedItemCard';
 import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
 import { ListRowsSkeleton } from '@/components/ui/content-skeletons';
@@ -19,84 +17,9 @@ import {
 } from '@/features/profile/bank-accounts-api';
 import { useQueryErrorToast } from '@/lib/query/use-query-error-toast';
 import { usePullToRefresh } from '@/lib/query/use-pull-to-refresh';
+import { cn } from '@/lib/cn';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { showAppToast } from '@/lib/toast';
-import { useColors } from '@/theme';
-
-function BankAccountCard({
-  row,
-  onSetDefault,
-  onRemove,
-  settingDefault,
-  removing,
-}: {
-  row: BankAccount;
-  onSetDefault: () => void;
-  onRemove: () => void;
-  settingDefault: boolean;
-  removing: boolean;
-}) {
-  const colors = useColors();
-
-  return (
-    <View className="gap-3 rounded-2xl border border-hairline bg-elevated p-4">
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="min-w-0 flex-1 gap-1">
-          <Text className="text-lg font-semibold text-ink">{row.bank_name}</Text>
-          <Text className="text-base text-muted">
-            {formatMaskedAccountNumber(row.account_number)}
-          </Text>
-          <Text className="text-sm text-muted">{row.account_name}</Text>
-        </View>
-        {row.is_default ? <Badge label="Default" tone="active" /> : null}
-      </View>
-
-      <View className="flex-row flex-wrap gap-3">
-        {!row.is_default ? (
-          <Pressable
-            onPress={onSetDefault}
-            disabled={settingDefault || removing}
-            accessibilityRole="button"
-            accessibilityLabel="Set as default account"
-            className="active:opacity-80"
-          >
-            <Text className="text-base font-semibold text-active">
-              {settingDefault ? 'Updating…' : 'Set as default'}
-            </Text>
-          </Pressable>
-        ) : null}
-
-        <Pressable
-          onPress={onRemove}
-          disabled={!row.can_delete || removing || settingDefault}
-          accessibilityRole="button"
-          accessibilityLabel="Remove bank account"
-          accessibilityState={{ disabled: !row.can_delete }}
-          className="active:opacity-80"
-        >
-          <Text
-            className={
-              row.can_delete
-                ? 'text-base font-semibold text-danger'
-                : 'text-base font-semibold text-muted'
-            }
-          >
-            {removing ? 'Removing…' : 'Remove'}
-          </Text>
-        </Pressable>
-      </View>
-
-      {!row.can_delete ? (
-        <View className="flex-row items-center gap-2">
-          <Ionicons name="information-circle-outline" size={16} color={colors.subtle} />
-          <Text className="flex-1 text-sm text-muted">
-            This account is tied to a withdrawal in progress and cannot be removed yet.
-          </Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
 
 export default function BankAccountsScreen() {
   const accounts = useMyBankAccounts();
@@ -140,59 +63,98 @@ export default function BankAccountsScreen() {
 
   const rows = accounts.data ?? [];
   const atLimit = rows.length >= MAX_BANK_ACCOUNTS;
+  const busy = setDefault.isPending || remove.isPending;
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <Header title="Bank accounts" onBack={() => router.back()} />
+      <Header
+        title="Bank accounts"
+        className="pl-4 pr-5"
+        onBack={() => router.back()}
+        right={
+          <Pressable
+            disabled={atLimit}
+            onPress={() => router.push('/profile/bank-accounts/add' as Href)}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: atLimit }}
+          >
+            <Text className={cn('text-base font-semibold', atLimit ? 'text-muted' : 'text-active')}>
+              Add
+            </Text>
+          </Pressable>
+        }
+      />
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="gap-4 px-5 pb-8 pt-2"
+        contentContainerClassName="gap-5 px-5 pb-8 pt-2"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onPullRefresh} />}
       >
-        <Text className="text-sm leading-5 text-muted">
-          Saved accounts are used when you withdraw money from your Active wallet. Your default
-          account is pre-selected for payouts.
-        </Text>
+        {rows.length > 0 ? (
+          <Text className="text-sm font-medium text-subtle">
+            {rows.length} of {MAX_BANK_ACCOUNTS} accounts
+          </Text>
+        ) : null}
 
         {accounts.isError ? <InlineError error={accounts.error} /> : null}
 
         {rows.length === 0 ? (
           <EmptyState
             layout="list"
-            icon="card-outline"
+            icon="wallet-outline"
             title="No bank accounts yet"
             message="Add a Nigerian bank account to receive withdrawals."
           />
         ) : (
           <View className="gap-3">
-            {rows.map((row) => (
-              <BankAccountCard
-                key={row.bank_account_id}
-                row={row}
-                settingDefault={setDefault.isPending}
-                removing={remove.isPending}
-                onSetDefault={() => {
-                  void setDefault.mutateAsync(row.bank_account_id).then(
-                    () => showAppToast('Default account updated'),
-                    (error) => showAppToast(toUserMessage(error), 'warning'),
-                  );
-                }}
-                onRemove={() => confirmRemove(row)}
-              />
-            ))}
+            {rows.map((row) => {
+              const settingThis = setDefault.isPending && setDefault.variables === row.bank_account_id;
+              const actions: {
+                label: string;
+                onPress: () => void;
+                tone?: 'active' | 'danger';
+                disabled?: boolean;
+              }[] = [];
+              if (!row.is_default) {
+                actions.push({
+                  label: settingThis ? 'Updating…' : 'Set default',
+                  tone: 'active',
+                  disabled: busy,
+                  onPress: () => {
+                    void setDefault.mutateAsync(row.bank_account_id).then(
+                      () => showAppToast('Default account updated'),
+                      (error) => showAppToast(toUserMessage(error), 'warning'),
+                    );
+                  },
+                });
+              }
+              if (row.can_delete) {
+                actions.push({
+                  label: 'Remove',
+                  tone: 'danger',
+                  disabled: busy,
+                  onPress: () => confirmRemove(row),
+                });
+              }
+              return (
+                <SavedItemCard
+                  key={row.bank_account_id}
+                  icon="wallet-outline"
+                  title={row.bank_name}
+                  emphasis={formatMaskedAccountNumber(row.account_number)}
+                  subtitle={row.account_name}
+                  isDefault={row.is_default}
+                  note={
+                    row.can_delete
+                      ? undefined
+                      : 'This account is tied to a withdrawal in progress and cannot be removed yet.'
+                  }
+                  actions={actions}
+                />
+              );
+            })}
           </View>
         )}
-
-        <Button
-          label="Add bank account"
-          variant="active"
-          size="lg"
-          corner="2xl"
-          className="w-full"
-          disabled={atLimit}
-          onPress={() => router.push('/profile/bank-accounts/add' as Href)}
-        />
 
         {atLimit ? (
           <Text className="text-center text-sm text-muted">
