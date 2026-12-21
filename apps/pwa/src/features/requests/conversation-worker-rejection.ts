@@ -34,3 +34,14 @@ export function workerRejectionChatBannerLabel(
     ? WORKER_REJECTION_BANNER_WORKER_LABEL
     : WORKER_REJECTION_BANNER_CLIENT_LABEL;
 }
+
+export function responseWithdrawnChatBannerLabel(
+  participation: ConversationParticipationStatus | null | undefined,
+  viewerIsWorker: boolean,
+  workerDisplayName: string | null | undefined,
+): string | null {
+  if (participation?.kind !== 'request' || participation.status !== 'withdrawn') return null;
+  if (viewerIsWorker) return "You've withdrawn your response";
+  const name = workerDisplayName?.trim() || 'This worker';
+  return `${name} has withdrawn their response`;
+}

@@ -528,6 +528,23 @@ export function useResolvedRequestConversation(lookupId: string) {
   });
 }
 
+export function useRequestResponseStatus(responseId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.conversationParticipationStatus(responseId ?? '', 'request'),
+    enabled: Boolean(responseId) && enabled,
+    queryFn: async () => {
+      if (!responseId) throw new Error('Response is missing.');
+      const { data, error } = await supabase
+        .from('request_responses')
+        .select('status')
+        .eq('id', responseId)
+        .maybeSingle();
+      if (error) throw error;
+      return data?.status ?? null;
+    },
+  });
+}
+
 /** Engaged chat for a request (post-selection); empty when the caller is not a party. */
 export function useRequestConversation(requestId: string, enabled = true) {
   return useQuery({

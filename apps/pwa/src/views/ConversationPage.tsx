@@ -119,6 +119,7 @@ import {
 } from '@/features/requests/chat-send-eligibility';
 import {
   conversationParticipationApplies,
+  responseWithdrawnChatBannerLabel,
   workerRejectionChatBannerLabel,
 } from '@/features/requests/conversation-worker-rejection';
 import { conversationMessageCopyText } from '@/features/requests/conversation-message-copy-text';
@@ -1202,16 +1203,28 @@ export function ConversationPage() {
   const viewerIsWorker = userId === conversation.data.selectedUserId;
   const requestChatClosed =
     isRequestChat && conversation.data.chatAccessMode === 'closed';
-  const workerRejectionBannerLabel =
+  const withdrawnBannerLabel =
     !messagingEnabled &&
-    conversationParticipationApplies(conversation.data.conversationKind) &&
-    !requestChatClosed &&
-    !viewerGistChatBlocked
-      ? workerRejectionChatBannerLabel(participationStatus.data ?? null, viewerIsWorker)
+    conversation.data.conversationKind === 'request' &&
+    !requestChatClosed
+      ? responseWithdrawnChatBannerLabel(
+          participationStatus.data ?? null,
+          viewerIsWorker,
+          conversation.data.counterpartyDisplayName,
+        )
       : null;
+  const workerRejectionBannerLabel =
+    withdrawnBannerLabel
+      ? null
+      : !messagingEnabled &&
+          conversationParticipationApplies(conversation.data.conversationKind) &&
+          !requestChatClosed &&
+          !viewerGistChatBlocked
+        ? workerRejectionChatBannerLabel(participationStatus.data ?? null, viewerIsWorker)
+        : null;
   const chatStatusBannerVariant = viewerGistChatBlocked
     ? ('blocked' as const)
-    : workerRejectionBannerLabel
+    : withdrawnBannerLabel || workerRejectionBannerLabel
       ? ('closed' as const)
       : requestChatClosed && !viewerIsRequestOwner
         ? ('closed' as const)
@@ -1370,7 +1383,7 @@ export function ConversationPage() {
         {chatStatusBannerVariant ? (
           <ConversationChatStatusBanner
             variant={chatStatusBannerVariant}
-            label={workerRejectionBannerLabel ?? undefined}
+            label={withdrawnBannerLabel ?? workerRejectionBannerLabel ?? undefined}
             className="pointer-events-auto mx-auto mb-2"
           />
         ) : guestGistChatPreview ? (

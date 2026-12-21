@@ -197,6 +197,52 @@ select is(
 
 select pg_temp.act_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') as _ \gset
 select lives_ok(
+  format($$select public.send_request_message(%L, %L)$$, :'pre_conversation_b_id', 'Can you come earlier?'),
+  'requester can message the second responder before withdraw'
+);
+
+select pg_temp.act_as('cccccccc-cccc-cccc-cccc-cccccccccccc') as _ \gset
+select lives_ok(
+  format('select public.withdraw_response(%L::uuid)', :'pre_response_b_id'),
+  'pending responder can withdraw after a pre-handshake chat exists'
+);
+
+select is(
+  (
+    select status
+    from public.request_responses
+    where id = :'pre_response_b_id'::uuid
+  ),
+  'withdrawn'::public.response_status,
+  'withdraw keeps the response row when a chat points at it'
+);
+
+select is(
+  (
+    select count(*)::integer
+    from public.request_conversations
+    where id = :'pre_conversation_b_id'::uuid
+  ),
+  1,
+  'withdraw keeps the pre-handshake conversation'
+);
+
+select throws_ok(
+  format($$select public.send_request_message(%L, %L)$$, :'pre_conversation_b_id', 'Changed my mind'),
+  '55000',
+  'this conversation is read-only',
+  'withdrawn responder cannot send'
+);
+
+select pg_temp.act_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') as _ \gset
+select throws_ok(
+  format($$select public.send_request_message(%L, %L)$$, :'pre_conversation_b_id', 'Are you still in?'),
+  '55000',
+  'this conversation is read-only',
+  'requester cannot send after the response is withdrawn'
+);
+
+select lives_ok(
   format($$select public.accept_response(%L::uuid)$$, :'pre_response_a_id'),
   'accept continues through existing selection flow'
 );

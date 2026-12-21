@@ -38,6 +38,7 @@ import {
   useLiveConversationMessages,
   useRequestConversationFocus,
   useRequestMessages,
+  useRequestResponseStatus,
   useResolvedRequestConversation,
   useSendRequestMessage,
   useSendRequestMessageAttachment,
@@ -87,6 +88,10 @@ export default function ConversationScreen() {
   const navigation = useNavigation();
 
   const conversation = useResolvedRequestConversation(id);
+  const responseStatus = useRequestResponseStatus(
+    conversation.data?.responseId,
+    conversation.data?.conversationKind === 'request',
+  );
   const conversationId = conversation.data?.conversationId;
   const requestId = conversation.data?.requestId ?? '';
   const engagement = useEngagement(
@@ -440,6 +445,15 @@ export default function ConversationScreen() {
   const requestChatClosed =
     conversation.data?.conversationKind === 'request' &&
     conversation.data.chatAccessMode === 'closed';
+  const withdrawnBannerLabel =
+    conversation.data?.conversationKind === 'request' &&
+    !messagingEnabled &&
+    !requestChatClosed &&
+    responseStatus.data === 'withdrawn'
+      ? userId === conversation.data.selectedUserId
+        ? "You've withdrawn your response"
+        : `${conversation.data.counterpartyDisplayName?.trim() || 'This worker'} has withdrawn their response`
+      : null;
   const isPreHandshake = conversation.data?.isPreHandshake ?? false;
   const composerSending = sendMessage.isPending;
   const messages = messagesQuery.messages;
@@ -695,9 +709,11 @@ export default function ConversationScreen() {
     thread.isPreHandshake &&
     !thread.messagingEnabled &&
     !requestChatClosed &&
+    !withdrawnBannerLabel &&
     viewerIsResponder;
-  const headerStatusLabel =
-    thread.isPreHandshake && !thread.messagingEnabled && !requestChatClosed
+  const headerStatusLabel = withdrawnBannerLabel
+    ? null
+    : thread.isPreHandshake && !thread.messagingEnabled && !requestChatClosed
       ? awaitingRequesterMessage
         ? 'Waiting for them to message you'
         : 'This discussion is closed'
@@ -731,7 +747,9 @@ export default function ConversationScreen() {
         className="flex-1"
         footer={
           <View>
-            {requestChatClosed ? (
+            {withdrawnBannerLabel ? (
+              <ConversationChatStatusBanner variant="closed" label={withdrawnBannerLabel} />
+            ) : requestChatClosed ? (
               viewerIsRequestOwner ? (
                 <View className="border-t border-hairline px-4 py-3">
                   <Button
@@ -771,7 +789,7 @@ export default function ConversationScreen() {
                 />
               </View>
             ) : null}
-            {!requestChatClosed ? (
+            {!requestChatClosed && !withdrawnBannerLabel ? (
               <ConversationComposer
                 onSend={onComposerSend}
                 sending={composerSending}

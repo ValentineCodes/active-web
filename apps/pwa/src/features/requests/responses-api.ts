@@ -466,6 +466,8 @@ export function useWithdrawResponse() {
       queryClient.invalidateQueries({ queryKey: queryKeys.browseNearbyAll });
       queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenAll });
       queryClient.invalidateQueries({ queryKey: queryKeys.requestSearchAll });
+      queryClient.invalidateQueries({ queryKey: ['resolved-request-conversation'] });
+      queryClient.invalidateQueries({ queryKey: ['conversation-participation-status'] });
     },
   });
 }

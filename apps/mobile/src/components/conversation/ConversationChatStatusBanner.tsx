@@ -21,16 +21,19 @@ const iconByVariant: Record<ConversationChatStatusBannerVariant, keyof typeof Io
 
 export function ConversationChatStatusBanner({
   variant,
+  label,
 }: {
   variant: ConversationChatStatusBannerVariant;
+  label?: string;
 }) {
   const colors = useColors();
+  const text = label ?? labelByVariant[variant];
 
   return (
     <View className="w-full items-center px-4 pb-2" accessibilityRole="text">
       <View className="flex-row items-center gap-2 rounded-full border border-hairline bg-elevated px-4 py-2 shadow-lg">
         <Ionicons name={iconByVariant[variant]} size={20} color={colors.muted} />
-        <Text className="text-sm font-medium leading-5 text-ink">{labelByVariant[variant]}</Text>
+        <Text className="text-sm font-medium leading-5 text-ink">{text}</Text>
       </View>
     </View>
   );
