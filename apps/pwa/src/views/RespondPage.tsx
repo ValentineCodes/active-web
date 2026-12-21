@@ -531,15 +531,6 @@ export function RespondPage() {
               onEdit={tryBeginFlow}
               onCancel={confirmWithdraw}
               cancelLoading={withdrawResponse.isPending}
-              onDiscussPress={
-                workerDiscussConversationId
-                  ? () =>
-                      router.push(
-                        conversationHref(workerDiscussConversationId, `/request/${id}`),
-                      )
-                  : undefined
-              }
-              discussUnreadCount={workerDiscussUnread}
             />
           ) : participationVisible && respondAllowed ? (
             <div className="flex flex-row items-start gap-3 rounded-2xl bg-surface p-4">
