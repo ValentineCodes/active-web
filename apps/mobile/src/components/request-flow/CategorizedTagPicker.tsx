@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import { TagPill } from '@/components/request-flow/TagPill';
-import { ProfileServicesPickerSkeleton } from '@/components/ui/content-skeletons';
 import type { TagCatalogueSection } from '@/features/requests/tag-catalogue-filter';
 import type { RequestTag } from '@/features/requests/tags';
 import { poppinsInputTypography } from '@/theme/fonts';
@@ -75,10 +74,6 @@ export function CategorizedTagPicker({
     if (atLimit) return;
     onChange([...selected, tag]);
   };
-
-  if (loading) {
-    return <ProfileServicesPickerSkeleton />;
-  }
 
   if (error) {
     return <Text className="text-sm text-warning">Could not load tags.</Text>;

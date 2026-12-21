@@ -30,7 +30,11 @@ export function RequestResponseCountChip({
       )}
     >
       {hasResponses ? (
-        <IonIcon icon={ionIcons['chatbubble-outline']} size={size === 'md' ? 16 : 14} color={colors.active} />
+        <IonIcon
+          icon={ionIcons[count === 1 ? 'person-outline' : 'people-outline']}
+          size={size === 'md' ? 16 : 14}
+          color={colors.active}
+        />
       ) : (
         <span
           className={cn('shrink-0 rounded-full bg-subtle', size === 'md' ? 'h-2 w-2' : 'h-1.5 w-1.5')}

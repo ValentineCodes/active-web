@@ -126,7 +126,6 @@ function NotFoundRedirect() {
 const HomePageRoute = withSearchParamsPage(HomePage);
 const SearchPageRoute = withSearchParamsPage(SearchPage);
 const PublicProfilePageRoute = withSearchParamsPage(PublicProfilePage);
-const RequestNewPageRoute = withSearchParamsPage(RequestNewPage);
 const RespondRedirectPageRoute = withSearchParamsPage(RespondRedirectPage);
 const BankAccountAddPageRoute = withSearchParamsPage(BankAccountAddPage);
 const WalletAddPageRoute = withSearchParamsPage(WalletAddPage);
@@ -192,7 +191,7 @@ export function AppRoutes() {
             <Route path="/settings/blocked-users" element={<BlockedUsersPage />} />
             <Route path="/settings/privacy" element={<PrivacySettingsPage />} />
             <Route path="/settings/premium" element={<PremiumSettingsPage />} />
-            <Route path="/request/new" element={<RequestNewPageRoute />} />
+            <Route path="/request/new" element={<RequestNewPage />} />
             <Route path="/project/new" element={<ProjectNewPage />} />
             <Route path="/gist/new" element={<GistNewPage />} />
             <Route path="/engagement/:id" element={<EngagementPage />} />

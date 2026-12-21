@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { TagPill } from '@/components/request-flow/TagPill';
-import { ProfileServicesPickerSkeleton } from '@/components/ui/content-skeletons';
 import type { TagCatalogueSection } from '@/features/requests/tag-catalogue-filter';
 import type { RequestTag } from '@/features/requests/tags';
 
@@ -70,10 +69,6 @@ export function CategorizedTagPicker({
     if (atLimit) return;
     onChange([...selected, tag]);
   };
-
-  if (loading) {
-    return <ProfileServicesPickerSkeleton />;
-  }
 
   if (error) {
     return <p className="text-sm text-warning">Could not load tags.</p>;
