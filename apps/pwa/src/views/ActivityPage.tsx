@@ -48,8 +48,12 @@ export function ActivityPage() {
         <ActivitySubTabs value={subTab} onChange={setSubTab} />
 
         {loading ? (
-          <div className="px-5 pt-1">
-            <ActivityCardListSkeleton count={4} variant={subTab === 'responses' ? 'response' : 'request'} />
+          <div className="min-h-0 flex-1 px-5 pt-1">
+            <ActivityCardListSkeleton
+              count={8}
+              className="min-h-full"
+              variant={subTab === 'responses' ? 'response' : 'request'}
+            />
           </div>
         ) : null}
         {error ? (

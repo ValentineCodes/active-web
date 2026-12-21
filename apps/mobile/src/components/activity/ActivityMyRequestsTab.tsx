@@ -42,7 +42,7 @@ export function ActivityMyRequestsTab() {
   if (isLoading) {
     return (
       <View className="flex-1">
-        <ActivityCardListSkeleton count={4} />
+        <ActivityCardListSkeleton count={8} />
       </View>
     );
   }

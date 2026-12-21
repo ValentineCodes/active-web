@@ -439,12 +439,13 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
       style={{ paddingBottom: scrollPadding }}
       onScroll={onScroll}
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex min-h-full flex-col gap-3">
         {listHeader}
         {listFilter}
         {isLoading ? (
           <ActivityCardListSkeleton
-            count={4}
+            count={8}
+            className="min-h-full flex-1"
             variant={
               activeTab === 'gists'
                 ? 'gist'

@@ -175,11 +175,11 @@ export function MessagesPage() {
           onScroll={onListScroll}
         >
           {inboxSkeleton ? (
-            <>
-              {Array.from({ length: 6 }, (_, index) => (
+            <div className="flex min-h-full flex-col">
+              {Array.from({ length: 10 }, (_, index) => (
                 <MessageInboxListItemSkeleton key={index} showTopDivider={index > 0} />
               ))}
-            </>
+            </div>
           ) : inboxEmpty ? (
             <div className="flex min-h-full flex-col justify-center px-5">
               <EmptyState

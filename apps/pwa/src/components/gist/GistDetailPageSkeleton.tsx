@@ -32,6 +32,7 @@ export function GistDetailPageSkeleton() {
         </div>
       </header>
       <GistDetailBodySkeleton showMediaPlaceholder />
+      <GistDetailBodySkeleton showMediaPlaceholder />
     </div>
   );
 }

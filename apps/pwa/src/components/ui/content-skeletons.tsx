@@ -254,12 +254,16 @@ export function ProjectDetailSkeleton() {
 
 export function RequestDetailSkeleton() {
   return (
-    <div className="flex flex-col gap-4 px-5 pt-4" aria-hidden>
+    <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 pt-4" aria-hidden>
       <SkeletonBlock className="h-56 w-full rounded-2xl" />
       <SkeletonLine className="h-7 w-3/4" />
       <SkeletonLine className="w-full" />
       <SkeletonLine className="w-5/6" />
       <SkeletonBlock className="h-12 w-full rounded-xl" />
+      <SkeletonLine className="mt-2 h-6 w-32" />
+      {Array.from({ length: 4 }, (_, index) => (
+        <SkeletonBlock key={index} className="h-24 w-full rounded-2xl" />
+      ))}
     </div>
   );
 }
@@ -317,21 +321,25 @@ export function MessagesInboxSkeleton({ count = 5 }: { count?: number }) {
   );
 }
 
+const CONVERSATION_SKELETON_BUBBLES = [
+  { align: 'start', className: 'h-16 w-[70%] rounded-2xl rounded-bl-md' },
+  { align: 'end', className: 'h-10 w-[55%] rounded-2xl rounded-br-md' },
+  { align: 'start', className: 'h-12 w-[60%] rounded-2xl rounded-bl-md' },
+  { align: 'end', className: 'h-20 w-[75%] rounded-2xl rounded-br-md' },
+] as const;
+
 export function ConversationMessagesSkeleton() {
   return (
-    <div className="flex flex-col gap-3 px-4 pt-3" aria-hidden>
-      <div className="flex justify-start">
-        <SkeletonBlock className="h-16 w-[70%] rounded-2xl rounded-bl-md" />
-      </div>
-      <div className="flex justify-end">
-        <SkeletonBlock className="h-10 w-[55%] rounded-2xl rounded-br-md" />
-      </div>
-      <div className="flex justify-start">
-        <SkeletonBlock className="h-12 w-[60%] rounded-2xl rounded-bl-md" />
-      </div>
-      <div className="flex justify-end">
-        <SkeletonBlock className="h-20 w-[75%] rounded-2xl rounded-br-md" />
-      </div>
+    <div className="flex min-h-full flex-1 flex-col justify-end gap-3 px-4 py-3" aria-hidden>
+      {Array.from({ length: 10 }, (_, index) => {
+        const bubble = CONVERSATION_SKELETON_BUBBLES[index % CONVERSATION_SKELETON_BUBBLES.length];
+        if (!bubble) return null;
+        return (
+          <div key={index} className={bubble.align === 'end' ? 'flex justify-end' : 'flex justify-start'}>
+            <SkeletonBlock className={bubble.className} />
+          </div>
+        );
+      })}
     </div>
   );
 }

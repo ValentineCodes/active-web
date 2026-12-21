@@ -173,7 +173,7 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
 
   const emptyContent = useMemo(() => {
     if (isLoading) {
-      return <ActivityCardListSkeleton count={4} />;
+      return <ActivityCardListSkeleton count={8} />;
     }
     if (activeTab === 'projects') {
       if (isError) {

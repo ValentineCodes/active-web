@@ -200,12 +200,16 @@ export function ProjectDetailSkeleton() {
 
 export function RequestDetailSkeleton() {
   return (
-    <View className="gap-4 px-5 pt-4">
+    <View className="min-h-0 flex-1 gap-4 px-5 pt-4">
       <SkeletonBlock className="h-56 w-full rounded-2xl" />
       <SkeletonBlock className="h-7 w-3/4 rounded-lg" />
       <SkeletonBlock className="h-4 w-full rounded-lg" />
       <SkeletonBlock className="h-4 w-5/6 rounded-lg" />
       <SkeletonBlock className="h-12 w-full rounded-xl" />
+      <SkeletonBlock className="mt-2 h-6 w-32 rounded-lg" />
+      {Array.from({ length: 4 }, (_, index) => (
+        <SkeletonBlock key={index} className="h-24 w-full rounded-2xl" />
+      ))}
     </View>
   );
 }
@@ -273,17 +277,29 @@ export function MessagesInboxSkeleton({ count = 5 }: { count?: number }) {
   );
 }
 
+const CONVERSATION_SKELETON_BUBBLES = [
+  { align: 'start', className: 'h-16 w-[70%] rounded-2xl' },
+  { align: 'end', className: 'h-10 w-[55%] rounded-2xl' },
+  { align: 'start', className: 'h-12 w-[60%] rounded-2xl' },
+  { align: 'end', className: 'h-20 w-[75%] rounded-2xl' },
+] as const;
+
 export function ConversationMessagesSkeleton() {
   return (
-    <View className="gap-3 px-4 pt-3" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <SkeletonBlock className="h-16 w-[70%] rounded-2xl" />
-      <View className="items-end">
-        <SkeletonBlock className="h-10 w-[55%] rounded-2xl" />
-      </View>
-      <SkeletonBlock className="h-12 w-[60%] rounded-2xl" />
-      <View className="items-end">
-        <SkeletonBlock className="h-20 w-[75%] rounded-2xl" />
-      </View>
+    <View
+      className="min-h-full flex-1 justify-end gap-3 px-4 py-3"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {Array.from({ length: 10 }, (_, index) => {
+        const bubble = CONVERSATION_SKELETON_BUBBLES[index % CONVERSATION_SKELETON_BUBBLES.length];
+        if (!bubble) return null;
+        return (
+          <View key={index} className={bubble.align === 'end' ? 'items-end' : 'items-start'}>
+            <SkeletonBlock className={bubble.className} />
+          </View>
+        );
+      })}
     </View>
   );
 }

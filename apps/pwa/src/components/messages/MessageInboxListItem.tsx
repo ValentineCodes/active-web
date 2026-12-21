@@ -5,6 +5,7 @@ import Link from '@/components/AppLink';
 import { GistGroupMessageAvatar } from '@/components/conversation/GistGroupMessageAvatar';
 import { Avatar } from '@/components/ui/Avatar';
 import { IonIcon } from '@/components/ui/IonIcon';
+import { SkeletonCircle, SkeletonLine } from '@/components/ui/Skeleton';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useColors } from '@/theme/ThemeProvider';
 import { useUserId } from '@/features/auth/use-user-id';
@@ -109,7 +110,7 @@ export function MessageInboxListItemSkeleton({ showTopDivider = false }: { showT
   return (
     <div className="flex w-full flex-row gap-3 px-5" aria-hidden>
       <div className="flex shrink-0 items-center py-3.5">
-        <div className="h-10 w-10 rounded-full bg-surface" />
+        <SkeletonCircle className="h-10 w-10" />
       </div>
       <div
         className={cn(
@@ -119,14 +120,14 @@ export function MessageInboxListItemSkeleton({ showTopDivider = false }: { showT
       >
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">
           <div className="flex flex-row items-center gap-2">
-            <div className="h-4 min-w-0 flex-1 rounded-md bg-surface" />
-            <div className="h-5 w-14 shrink-0 rounded-full bg-surface" />
+            <SkeletonLine className="h-4 min-w-0 flex-1" />
+            <SkeletonLine className="h-5 w-14 shrink-0 rounded-full" />
           </div>
-          <div className="h-3 w-4/5 rounded-md bg-surface" />
+          <SkeletonLine className="h-3 w-4/5" />
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <div className="h-3 w-10 rounded-md bg-surface" />
-          <div className="h-5 w-5 rounded-full bg-surface" />
+          <SkeletonLine className="h-3 w-10" />
+          <SkeletonCircle className="h-5 w-5" />
         </div>
       </div>
     </div>

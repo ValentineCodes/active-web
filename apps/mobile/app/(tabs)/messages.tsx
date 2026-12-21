@@ -21,6 +21,35 @@ import { useUserId } from '@/features/auth/session';
 import { usePullToRefresh } from '@/lib/query/use-pull-to-refresh';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 
+function MessageInboxRowSkeleton({ showTopDivider }: { showTopDivider: boolean }) {
+  return (
+    <View
+      className="flex-row gap-3 px-5"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View className="justify-center py-3.5">
+        <SkeletonBlock className="h-10 w-10 rounded-full" />
+      </View>
+      <View
+        className={`min-w-0 flex-1 flex-row gap-2 py-3.5 ${showTopDivider ? 'border-t border-hairline' : ''}`}
+      >
+        <View className="min-w-0 flex-1 justify-center gap-2">
+          <View className="flex-row items-center gap-2">
+            <SkeletonBlock className="h-4 min-w-0 flex-1 rounded-md" />
+            <SkeletonBlock className="h-5 w-14 rounded-full" />
+          </View>
+          <SkeletonBlock className="h-3 w-4/5 rounded-md" />
+        </View>
+        <View className="shrink-0 items-end justify-center gap-1">
+          <SkeletonBlock className="h-3 w-10 rounded-md" />
+          <SkeletonBlock className="h-5 w-5 rounded-full" />
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function MessageInboxRow({
   item,
   showTopDivider,
@@ -138,10 +167,19 @@ export default function MessagesTabScreen() {
         keyExtractor={(row) => row.conversationId}
         renderItem={renderItem}
         ListHeaderComponent={listHeader}
-        contentContainerStyle={{ paddingBottom: tabBarScrollPadding }}
+        contentContainerStyle={{
+          paddingBottom: tabBarScrollPadding,
+          flexGrow: showSkeleton ? 1 : undefined,
+        }}
         refreshControl={refresh.control}
         ListEmptyComponent={
-          showSkeleton ? <Text className="px-5 py-4 text-subtle">Loading…</Text> : null
+          showSkeleton ? (
+            <View className="min-h-full flex-1">
+              {Array.from({ length: 10 }, (_, index) => (
+                <MessageInboxRowSkeleton key={index} showTopDivider={index > 0} />
+              ))}
+            </View>
+          ) : undefined
         }
       />
     </Screen>
