@@ -6,6 +6,8 @@ import react from '@vitejs/plugin-react';
 import { serwist } from '@serwist/vite';
 import { defineConfig, loadEnv } from 'vite';
 
+import { DEV_SUPABASE_PROXY_PREFIX } from './src/lib/env.ts';
+
 const configDir = path.dirname(fileURLToPath(import.meta.url));
 const monorepoRoot = path.join(configDir, '../..');
 
@@ -26,6 +28,15 @@ export default defineConfig(({ mode }) => {
     env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
     '';
   const vapidPublicKey = env.VITE_PUBLIC_VAPID_PUBLIC_KEY?.trim() || '';
+  const supabaseProxyTarget = (() => {
+    try {
+      const parsed = new URL(supabaseUrl);
+      if (parsed.port === '54321') return 'http://127.0.0.1:54321';
+    } catch {
+      // Unset local URL. The dev proxy still forwards to the API on this machine.
+    }
+    return supabaseUrl || 'http://127.0.0.1:54321';
+  })();
 
   return {
     envDir: configDir,
@@ -53,6 +64,15 @@ export default defineConfig(({ mode }) => {
       port: 3002,
       host: '0.0.0.0',
       strictPort: true,
+      allowedHosts: true,
+      proxy: {
+        [DEV_SUPABASE_PROXY_PREFIX]: {
+          target: supabaseProxyTarget,
+          changeOrigin: true,
+          ws: true,
+          rewrite: (requestPath) => requestPath.replace(new RegExp(`^${DEV_SUPABASE_PROXY_PREFIX}`), ''),
+        },
+      },
     },
     preview: {
       port: 3002,
