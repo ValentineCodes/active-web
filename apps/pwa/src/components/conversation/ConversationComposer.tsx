@@ -1,9 +1,14 @@
 'use client';
 
-import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { isConversationUploadCancelledError } from '@/features/requests/conversation-attachment-upload-state';
 import { ConversationComposerAttachmentPreview } from '@/components/conversation/ConversationComposerAttachmentPreview';
+import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
+import { IonIcon } from '@/components/ui/IonIcon';
+import { ionIcons } from '@/components/ui/ion-icons';
+import { VaulSheet } from '@/components/ui/VaulSheet';
+import { useColors } from '@/theme/ThemeProvider';
 import { CONVERSATION_ATTACHMENTS } from '@/config/index';
 import { prepareConversationAttachment } from '@/features/requests/conversation-attachment-upload';
 import type { PreparedConversationAttachment } from '@/features/requests/conversation-attachment-upload';
@@ -115,9 +120,12 @@ export const ConversationComposer = forwardRef<
   },
   ref,
 ) {
+  const colors = useColors();
   const [text, setText] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState<ComposerPendingAttachment[]>([]);
+  const [locationConfirmOpen, setLocationConfirmOpen] = useState(false);
   const submitLockRef = useRef(false);
+  const wasSharingLocation = useRef(false);
 
   useImperativeHandle(
     ref,
@@ -129,6 +137,16 @@ export const ConversationComposer = forwardRef<
     }),
     [],
   );
+
+  useEffect(() => {
+    if (sharingLocation) {
+      wasSharingLocation.current = true;
+      return;
+    }
+    if (!wasSharingLocation.current) return;
+    wasSharingLocation.current = false;
+    setLocationConfirmOpen(false);
+  }, [sharingLocation]);
 
   const notifyMessagingDisabled = useCallback(() => {
     toast.info(disabledHint ?? 'Messaging is read-only for this conversation.');
@@ -337,7 +355,7 @@ export const ConversationComposer = forwardRef<
 
           <textarea
             aria-label="Message"
-            placeholder={disabled ? (disabledHint ?? 'Read-only') : 'Message'}
+            placeholder={disabled ? (disabledHint ?? 'Read-only') : 'Say something...'}
             maxLength={MAX_LENGTH}
             disabled={disabled || sending || uploadActive}
             value={text}
@@ -346,7 +364,7 @@ export const ConversationComposer = forwardRef<
             className="max-h-32 min-h-[2.25rem] min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-base leading-6 text-ink outline-none placeholder:text-subtle"
           />
 
-          <span className="flex shrink-0 flex-row items-center gap-0.5 self-end">
+          <span className="flex shrink-0 flex-row items-center gap-0.5 self-center">
             <span className={cn('px-2', canShareLocation ? '' : 'opacity-35')}>
               <IconButton
                 icon="location-outline"
@@ -360,7 +378,7 @@ export const ConversationComposer = forwardRef<
                     return;
                   }
                   if (!canShareLocation) return;
-                  void onShareCurrentLocation?.();
+                  setLocationConfirmOpen(true);
                 }}
               />
             </span>
@@ -376,6 +394,53 @@ export const ConversationComposer = forwardRef<
           </span>
         </div>
       </div>
+      <VaulSheet
+        open={locationConfirmOpen}
+        onClose={() => {
+          if (sharingLocation) return;
+          setLocationConfirmOpen(false);
+        }}
+        dismissible={!sharingLocation}
+        elevated
+        className="mx-0 max-w-none rounded-t-3xl"
+        footer={
+          <div className="flex flex-row gap-2">
+            <Button
+              label="Cancel"
+              variant="ghost"
+              className="flex-1"
+              disabled={sharingLocation}
+              onClick={() => setLocationConfirmOpen(false)}
+            />
+            <Button
+              label="Send location"
+              variant="active"
+              className="flex-1"
+              loading={sharingLocation}
+              onClick={() => void onShareCurrentLocation?.()}
+            />
+          </div>
+        }
+      >
+        <div
+          className="flex flex-row items-start gap-3"
+          role="alertdialog"
+          aria-labelledby="share-location-title"
+          aria-describedby="share-location-description"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-active-soft">
+            <IonIcon icon={ionIcons['location-outline']} size={22} color={colors.active} />
+          </span>
+          <div className="min-w-0 flex-1 pt-0.5">
+            <h2 id="share-location-title" className="text-lg font-bold text-ink">
+              Send your current location?
+            </h2>
+            <p id="share-location-description" className="mt-1 text-sm leading-5 text-muted">
+              Let them know where you are right now
+            </p>
+          </div>
+        </div>
+      </VaulSheet>
     </>
   );
 });

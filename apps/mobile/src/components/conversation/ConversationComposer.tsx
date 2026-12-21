@@ -257,7 +257,7 @@ export function ConversationComposer({
       <View className="flex-row items-end gap-1 border-t border-hairline bg-canvas px-4 py-3">
         <TextInput
           accessibilityLabel="Message"
-          placeholder={disabled ? (disabledHint ?? 'Read-only') : 'Message'}
+          placeholder={disabled ? (disabledHint ?? 'Read-only') : 'Say something...'}
           placeholderTextColor={colors.subtle}
           multiline
           maxLength={MAX_LENGTH}
