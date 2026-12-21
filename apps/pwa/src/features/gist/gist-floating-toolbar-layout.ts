@@ -3,23 +3,24 @@
 import { useEffect, useRef, useState } from 'react';
 
 const KEYBOARD_MIN_OVERLAP_PX = 48;
-const CLOSED_BOTTOM_OFFSET_PX = 12;
+/** Same resting gap as the floating tab bar. */
+const CLOSED_BOTTOM_OFFSET = 'max(var(--tab-bar-float-gap), env(safe-area-inset-bottom, 0px))';
 const KEYBOARD_GAP_PX = 8;
 /** Ignore sub-pixel noise while the keyboard animates. */
 const BOTTOM_OFFSET_DEADBAND_PX = 3;
 
-function readFloatingToolbarBottomPx(): number {
+function readFloatingToolbarBottom(): string | number {
   const vv = window.visualViewport;
-  if (!vv) return CLOSED_BOTTOM_OFFSET_PX;
+  if (!vv) return CLOSED_BOTTOM_OFFSET;
   const overlap = window.innerHeight - (vv.offsetTop + vv.height);
-  if (overlap < KEYBOARD_MIN_OVERLAP_PX) return CLOSED_BOTTOM_OFFSET_PX;
+  if (overlap < KEYBOARD_MIN_OVERLAP_PX) return CLOSED_BOTTOM_OFFSET;
   return Math.ceil(overlap) + KEYBOARD_GAP_PX;
 }
 
 /** Bottom offset for a fixed floating toolbar — derived only from the visual viewport (no footer self-measure). */
-export function useGistFloatingToolbarBottomPx(): number {
-  const [bottomPx, setBottomPx] = useState(CLOSED_BOTTOM_OFFSET_PX);
-  const lastPublished = useRef(CLOSED_BOTTOM_OFFSET_PX);
+export function useGistFloatingToolbarBottomPx(): string | number {
+  const [bottomPx, setBottomPx] = useState<string | number>(CLOSED_BOTTOM_OFFSET);
+  const lastPublished = useRef<string | number>(CLOSED_BOTTOM_OFFSET);
 
   useEffect(() => {
     const vv = window.visualViewport;
@@ -27,8 +28,13 @@ export function useGistFloatingToolbarBottomPx(): number {
 
     let raf = 0;
     const publish = () => {
-      const next = readFloatingToolbarBottomPx();
-      if (Math.abs(next - lastPublished.current) < BOTTOM_OFFSET_DEADBAND_PX) return;
+      const next = readFloatingToolbarBottom();
+      const prev = lastPublished.current;
+      if (typeof next === 'number' && typeof prev === 'number') {
+        if (Math.abs(next - prev) < BOTTOM_OFFSET_DEADBAND_PX) return;
+      } else if (next === prev) {
+        return;
+      }
       lastPublished.current = next;
       setBottomPx(next);
     };
