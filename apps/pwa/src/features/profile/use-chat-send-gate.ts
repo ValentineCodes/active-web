@@ -59,7 +59,7 @@ export function useChatSendGate() {
     photoReady,
     capturePhoto: { isPending: false, isError: false, error: null as Error | null },
     permissionBlocked: false,
-    captureButtonLabel: 'Add profile photo',
+    captureButtonLabel: 'Okay',
     gateChatSend,
     runCapture,
     resumePendingSend,

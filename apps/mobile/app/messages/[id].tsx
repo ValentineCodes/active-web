@@ -778,6 +778,7 @@ export default function ConversationScreen() {
                   size="lg"
                   variant="secondary"
                   loading={capturePhoto.isPending}
+                  className="self-center border border-hairline px-8 shadow-lg"
                   icon={permissionBlocked ? 'settings-outline' : undefined}
                   onPress={() => {
                     if (permissionBlocked) {
@@ -788,8 +789,7 @@ export default function ConversationScreen() {
                   }}
                 />
               </View>
-            ) : null}
-            {!requestChatClosed && !withdrawnBannerLabel ? (
+            ) : (
               <ConversationComposer
                 onSend={onComposerSend}
                 sending={composerSending}
@@ -804,7 +804,7 @@ export default function ConversationScreen() {
                 replyTarget={groupChatThreadActions ? replyTarget : null}
                 onClearReply={groupChatThreadActions ? () => setReplyTarget(null) : undefined}
               />
-            ) : null}
+            )}
           </View>
         }
       >

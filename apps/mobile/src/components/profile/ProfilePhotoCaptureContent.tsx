@@ -20,7 +20,7 @@ export function profilePhotoCaptureCopy(variant: ProfilePhotoCaptureVariant): {
 } {
   if (variant === 'chat') {
     return {
-      title: 'Take a moment before you chat',
+      title: 'One moment',
       description: 'Take your profile photo using your camera to start messaging on Active.',
     };
   }

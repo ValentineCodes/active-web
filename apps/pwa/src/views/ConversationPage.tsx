@@ -9,7 +9,6 @@ import {
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { ProfilePhotoPickerSheet } from '@/components/profile/ProfilePhotoPickerSheet';
 import { ProfilePhotoCaptureContent } from '@/components/profile/ProfilePhotoCaptureContent';
 import {
   ConversationComposer,
@@ -57,6 +56,11 @@ import { useRouteParam } from '@/lib/route-param';
 import { useOptionalContextualAuth } from '@/features/auth/ContextualAuthProvider';
 import { useOptionalUserId } from '@/features/auth/use-user-id';
 import { useChatSendGate } from '@/features/profile/use-chat-send-gate';
+import { pickProfilePhotoFile } from '@/features/profile/profile-photo-browse';
+import {
+  squareCropFileToJpegBytes,
+  uploadProfilePhotoFromLibrary,
+} from '@/features/profile/pick-profile-photo';
 import { shouldShowChatDaySeparatorChronological } from '@/features/requests/chat-day-separators';
 import { useConversationMessageListScroll } from '@/features/requests/conversation-message-list-scroll';
 import { isProjectGroupAnnouncementMessage } from '@/features/projects/project-group-announcement';
@@ -214,12 +218,12 @@ export function ConversationPage() {
     gateChatSend,
     photoReady,
     captureButtonLabel,
-    capturePhoto,
     resumePendingSend,
     isChatSendBlockedByProfilePhoto,
   } = useChatSendGate();
   const [focused, setFocused] = useState(true);
-  const [captureOpen, setCaptureOpen] = useState(false);
+  const [captureBusy, setCaptureBusy] = useState(false);
+  const [captureError, setCaptureError] = useState<Error | null>(null);
   const [sharingLocation, setSharingLocation] = useState(false);
   const [replyTarget, setReplyTarget] = useState<ComposerReplyTarget | null>(null);
   const [scrollTargetMessageId, setScrollTargetMessageId] = useState<string | null>(null);
@@ -283,7 +287,25 @@ export function ConversationPage() {
   const composerChromeRef = useRef<HTMLDivElement>(null);
   const [composerInsetPx, setComposerInsetPx] = useState(100);
 
-  const openCapture = () => setCaptureOpen(true);
+  const openCapture = useCallback(() => {
+    if (!userId || captureBusy) return;
+    setCaptureError(null);
+    void (async () => {
+      const file = await pickProfilePhotoFile();
+      if (!file) return;
+      setCaptureBusy(true);
+      try {
+        const bytes = await squareCropFileToJpegBytes(file);
+        await uploadProfilePhotoFromLibrary(userId, bytes);
+        await profile.refetch();
+        await resumePendingSend();
+      } catch (error) {
+        setCaptureError(error instanceof Error ? error : new Error('Could not save the photo.'));
+      } finally {
+        setCaptureBusy(false);
+      }
+    })();
+  }, [captureBusy, profile, resumePendingSend, userId]);
 
   const clearOutgoingUploadState = useCallback((messageId: string) => {
     setOutgoingUploadByMessageId((current) => {
@@ -1422,48 +1444,50 @@ export function ConversationPage() {
                       compact
                       avatarPath={profile.data?.avatar_path}
                       displayName={profile.data?.display_name}
-                      error={capturePhoto.error}
+                      error={captureError}
                     />
                     <Button
                       label={captureButtonLabel}
                       size="lg"
                       variant="secondary"
-                      loading={capturePhoto.isPending}
+                      loading={captureBusy}
+                      className="!w-auto self-center border border-hairline px-8 shadow-raised"
                       onClick={openCapture}
                     />
                   </div>
-                ) : null}
-                <ConversationComposer
-                  ref={composerRef}
-                  onSend={onComposerSend}
-                  uploadActive={attachmentSendUiLocked}
-                  onCancelUpload={
-                    attachmentSendUiLocked
-                      ? () => {
-                          const draft = attachmentSendDraftRef.current;
-                          if (!draft) return;
-                          instantCancelOutgoingAttachmentSend(
-                            draft.pendingId,
-                            draft.body,
-                            draft.pending,
-                          );
-                        }
-                      : undefined
-                  }
-                  onShareCurrentLocation={
-                    messagingEnabled && (photoReady || isGistGroupChat)
-                      ? onShareCurrentLocation
-                      : undefined
-                  }
-                  sending={composerSending}
-                  sharingLocation={sharingLocation}
-                  disabled={!messagingEnabled}
-                  disabledHint="Messaging is read-only for this conversation."
-                  replyTarget={groupChatThreadActions ? replyTarget : null}
-                  onClearReply={groupChatThreadActions ? () => setReplyTarget(null) : undefined}
-                  profilePhotoRequired={requiresProfilePhotoToSend}
-                  onProfilePhotoRequired={requiresProfilePhotoToSend ? openCapture : undefined}
-                />
+                ) : (
+                  <ConversationComposer
+                    ref={composerRef}
+                    onSend={onComposerSend}
+                    uploadActive={attachmentSendUiLocked}
+                    onCancelUpload={
+                      attachmentSendUiLocked
+                        ? () => {
+                            const draft = attachmentSendDraftRef.current;
+                            if (!draft) return;
+                            instantCancelOutgoingAttachmentSend(
+                              draft.pendingId,
+                              draft.body,
+                              draft.pending,
+                            );
+                          }
+                        : undefined
+                    }
+                    onShareCurrentLocation={
+                      messagingEnabled && (photoReady || isGistGroupChat)
+                        ? onShareCurrentLocation
+                        : undefined
+                    }
+                    sending={composerSending}
+                    sharingLocation={sharingLocation}
+                    disabled={!messagingEnabled}
+                    disabledHint="Messaging is read-only for this conversation."
+                    replyTarget={groupChatThreadActions ? replyTarget : null}
+                    onClearReply={groupChatThreadActions ? () => setReplyTarget(null) : undefined}
+                    profilePhotoRequired={requiresProfilePhotoToSend}
+                    onProfilePhotoRequired={requiresProfilePhotoToSend ? openCapture : undefined}
+                  />
+                )}
               </div>
             )}
           </div>
@@ -1575,17 +1599,6 @@ export function ConversationPage() {
         }}
       />
 
-      {captureOpen && userId ? (
-        <ProfilePhotoPickerSheet
-          open={captureOpen}
-          onClose={() => setCaptureOpen(false)}
-          userId={userId}
-          onSaved={async () => {
-            await profile.refetch();
-            await resumePendingSend();
-          }}
-        />
-      ) : null}
     </Screen>
   );
 }

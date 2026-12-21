@@ -110,7 +110,7 @@ export function useChatSendGate() {
     ? 'Open settings'
     : capturePhoto.isPending
       ? 'Opening camera…'
-      : 'Add profile photo';
+      : 'Okay';
 
   return {
     profile,
