@@ -1203,8 +1203,13 @@ export function ConversationPage() {
 
   if (conversation.isPending) {
     return (
-      <Screen>
+      <Screen className="relative min-h-0 flex-1 overflow-hidden">
         <ConversationScreenSkeleton />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col pb-[max(0px,env(safe-area-inset-bottom))]">
+          <div className="pointer-events-auto flex w-full flex-col bg-gradient-to-t from-canvas from-70% to-transparent pt-4">
+            <ConversationComposer onSend={() => {}} sending={false} disabled disabledHint="" />
+          </div>
+        </div>
       </Screen>
     );
   }
