@@ -1,6 +1,6 @@
 'use client';
 
-import { addHours, format, set, startOfTomorrow } from 'date-fns';
+import { addHours, set, startOfTomorrow } from 'date-fns';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import {
@@ -102,7 +102,6 @@ function toTimeInputValue(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-
 function LaterScheduleEditor({
   laterAt,
   laterTimeError,
@@ -112,8 +111,6 @@ function LaterScheduleEditor({
   laterTimeError: boolean;
   onLaterAtChange: (next: Date) => void;
 }) {
-  const dateInputRef = useRef<HTMLInputElement>(null);
-  const timeInputRef = useRef<HTMLInputElement>(null);
   const reviewWhen = formatDetailDeadlineRelative(laterAt.toISOString());
   const minDate = toDateInputValue(new Date());
   const maxDate = toDateInputValue(addHours(new Date(), 24 * 30));
@@ -123,47 +120,29 @@ function LaterScheduleEditor({
       <p className="text-base font-semibold text-ink">{reviewWhen}</p>
       {laterTimeError ? <p className="text-sm text-warning">Choose a time in the future.</p> : null}
       <div className="flex flex-row flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => dateInputRef.current?.showPicker?.() ?? dateInputRef.current?.click()}
-          className="rounded-2xl bg-canvas px-4 py-3 text-base font-semibold text-ink active:opacity-90"
-        >
-          {format(laterAt, 'd MMM yyyy')}
-        </button>
-        <button
-          type="button"
-          onClick={() => timeInputRef.current?.showPicker?.() ?? timeInputRef.current?.click()}
-          className="rounded-2xl bg-canvas px-4 py-3 text-base font-semibold text-ink active:opacity-90"
-        >
-          {format(laterAt, 'HH:mm')}
-        </button>
+        <input
+          type="date"
+          value={toDateInputValue(laterAt)}
+          min={minDate}
+          max={maxDate}
+          onChange={(e) => {
+            const [year, month, day] = e.target.value.split('-').map(Number);
+            if (!year || !month || !day) return;
+            onLaterAtChange(set(laterAt, { year, month: month - 1, date: day }));
+          }}
+          className="rounded-2xl border border-hairline bg-canvas px-4 py-3 text-base font-semibold text-ink"
+        />
+        <input
+          type="time"
+          value={toTimeInputValue(laterAt)}
+          onChange={(e) => {
+            const [hours, minutes] = e.target.value.split(':').map(Number);
+            if (Number.isNaN(hours) || Number.isNaN(minutes)) return;
+            onLaterAtChange(set(laterAt, { hours, minutes, seconds: 0, milliseconds: 0 }));
+          }}
+          className="rounded-2xl border border-hairline bg-canvas px-4 py-3 text-base font-semibold text-ink"
+        />
       </div>
-      <input
-        ref={dateInputRef}
-        type="date"
-        value={toDateInputValue(laterAt)}
-        min={minDate}
-        max={maxDate}
-        onChange={(e) => {
-          const [year, month, day] = e.target.value.split('-').map(Number);
-          if (!year || !month || !day) return;
-          onLaterAtChange(set(laterAt, { year, month: month - 1, date: day }));
-        }}
-        className="sr-only"
-        tabIndex={-1}
-      />
-      <input
-        ref={timeInputRef}
-        type="time"
-        value={toTimeInputValue(laterAt)}
-        onChange={(e) => {
-          const [hours, minutes] = e.target.value.split(':').map(Number);
-          if (Number.isNaN(hours) || Number.isNaN(minutes)) return;
-          onLaterAtChange(set(laterAt, { hours, minutes, seconds: 0, milliseconds: 0 }));
-        }}
-        className="sr-only"
-        tabIndex={-1}
-      />
     </div>
   );
 }
