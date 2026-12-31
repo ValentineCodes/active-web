@@ -2,6 +2,7 @@ import type {
   ConversationInboxItem,
   MessageConversationKind,
 } from '@/features/requests/conversation-inbox-api';
+import { viewerFacingSystemMessageBody } from '@/features/requests/conversation-system-message-display';
 
 export function messageInboxKindLabel(kind: MessageConversationKind): string {
   switch (kind) {
@@ -47,14 +48,21 @@ export function messageInboxPreviewLine(
   viewerUserId: string | null | undefined,
 ): string {
   const trimmedBody = row.latestMessageBody?.trim();
-  const body = trimmedBody
+  const rawBody = trimmedBody
     ? trimmedBody
     : inboxHasLatestMessage(row)
       ? INBOX_ATTACHMENT_ONLY_PREVIEW
       : null;
-  if (!body) {
+  if (!rawBody) {
     return 'No messages yet';
   }
+  const body =
+    row.kind === 'request'
+      ? viewerFacingSystemMessageBody(
+          { body: rawBody, metadata: null, senderId: row.latestMessageSenderId ?? '' },
+          viewerUserId,
+        )
+      : rawBody;
   const sender = isGroupInboxConversation(row.kind)
     ? messageInboxSenderLabel(row, viewerUserId)
     : null;

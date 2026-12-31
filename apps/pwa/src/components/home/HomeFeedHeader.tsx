@@ -100,7 +100,7 @@ export function HomeFeedHeader({
           >
             {bell}
             {unreadCount > 0 ? (
-              <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-active px-1 text-center text-xs font-bold leading-5 text-on-brand">
+              <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-danger px-1 text-center text-xs font-bold leading-5 text-white">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             ) : null}

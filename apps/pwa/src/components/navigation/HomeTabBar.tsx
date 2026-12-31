@@ -62,17 +62,19 @@ function TabIcon({
       className={TAB_CLASS}
     >
       <TabBarSlot>
-        <IonIcon
-          icon={isActive ? iconSelected : iconOutline}
-          size={24}
-          color={isActive ? activeColor : inactiveColor}
-        />
-      </TabBarSlot>
-      {badge != null && badge !== 0 && badge !== '' ? (
-        <span className="absolute right-[calc(50%-1.35rem)] top-0 z-[2] min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-bold text-white">
-          {String(badge)}
+        <span className="relative inline-flex h-10 w-10 items-center justify-center">
+          <IonIcon
+            icon={isActive ? iconSelected : iconOutline}
+            size={24}
+            color={isActive ? activeColor : inactiveColor}
+          />
+          {badge != null && badge !== 0 && badge !== '' ? (
+            <span className="absolute -right-0.5 -top-0.5 z-[2] min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-bold text-white">
+              {String(badge)}
+            </span>
+          ) : null}
         </span>
-      ) : null}
+      </TabBarSlot>
     </Link>
   );
 }
