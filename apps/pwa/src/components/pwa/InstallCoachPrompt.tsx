@@ -21,7 +21,9 @@ import {
 import { useInstallPrompt } from '@/pwa/use-install-prompt';
 
 const COACH_SUN = '#FACC15';
-const PROMPT_DELAY_MS = 5000;
+const PROMPT_DELAY_MS = 1000;
+const BUBBLE_MESSAGE_DELAY_MS = 50;
+const CROWN_WIGGLE_DELAY_MS = 3000;
 
 const brutalBtnBase =
   'inline-flex items-center justify-center font-bold border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] transition-all hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] active:translate-y-0 active:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] px-3 py-1.5 text-xs';
@@ -31,7 +33,7 @@ type CoachPhase = 'ask' | 'instruct' | 'collapsed';
 function CoachBubble({ children }: { children: ReactNode }) {
   return (
     <div
-      className="pointer-events-auto relative mb-4 ml-2 max-w-[220px] border-2 border-black p-3 text-sm font-bold text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+      className="animate-coach-bubble-in pointer-events-auto relative mb-4 ml-2 max-w-[220px] border-2 border-black p-3 text-sm font-bold text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
       style={{ backgroundColor: COACH_SUN }}
     >
       {children}
@@ -60,11 +62,19 @@ export function InstallCoachPrompt() {
   const showsTabBar = routeShowsHomeTabBar(pathname);
   const [bottomOffset, setBottomOffset] = useState<number | string>(24);
   const [promptRevealed, setPromptRevealed] = useState(false);
+  const [bubbleMessageVisible, setBubbleMessageVisible] = useState(false);
+  const [wiggleTick, setWiggleTick] = useState(0);
 
   useEffect(() => {
     const id = window.setTimeout(() => setPromptRevealed(true), PROMPT_DELAY_MS);
     return () => window.clearTimeout(id);
   }, []);
+
+  useEffect(() => {
+    if (!promptRevealed || phase !== 'ask') return;
+    const id = window.setInterval(() => setWiggleTick((n) => n + 1), CROWN_WIGGLE_DELAY_MS);
+    return () => window.clearInterval(id);
+  }, [promptRevealed, phase]);
 
   useLayoutEffect(() => {
     setPermanentlyDismissed(readInstallCoachDismissed());
@@ -103,10 +113,19 @@ export function InstallCoachPrompt() {
     setPhase((current) => (current === 'collapsed' ? 'instruct' : 'collapsed'));
   }, []);
 
-  if (pathname === '/install' || isInstalled || permanentlyDismissed || sessionSnoozed) return null;
-
   const showBubble =
     phase === 'instruct' || (phase === 'ask' && promptRevealed);
+
+  useEffect(() => {
+    if (!showBubble) {
+      setBubbleMessageVisible(false);
+      return;
+    }
+    const id = window.setTimeout(() => setBubbleMessageVisible(true), BUBBLE_MESSAGE_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [showBubble]);
+
+  if (pathname === '/install' || isInstalled || permanentlyDismissed || sessionSnoozed) return null;
 
   return (
     <div
@@ -114,7 +133,7 @@ export function InstallCoachPrompt() {
       style={{ bottom: bottomOffset }}
     >
       <div className="pointer-events-none flex flex-col items-start pl-3">
-        {showBubble ? (
+        {showBubble && bubbleMessageVisible ? (
           <CoachBubble>
             {phase === 'ask' ? (
               <>
@@ -151,7 +170,7 @@ export function InstallCoachPrompt() {
 
         <button
           type="button"
-          className="pointer-events-auto relative z-10 flex h-16 w-16 cursor-pointer items-center justify-center overflow-hidden rounded-full border-4 border-black bg-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-transform active:scale-95"
+          className="animate-respond-cta pointer-events-auto relative z-10 flex h-16 w-16 cursor-pointer items-center justify-center overflow-hidden rounded-full border-4 border-black bg-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-transform active:scale-95"
           aria-label={showBubble ? 'Hide install hint' : 'Install for notifications'}
           aria-expanded={showBubble}
           onClick={() => {
@@ -159,7 +178,11 @@ export function InstallCoachPrompt() {
             else onMascotPress();
           }}
         >
-          <ActiveLogo size={40} className="h-10 w-10" />
+          <ActiveLogo
+            key={wiggleTick}
+            size={40}
+            className={cn('h-10 w-10', wiggleTick > 0 && phase === 'ask' && 'animate-coach-crown-wiggle')}
+          />
         </button>
       </div>
     </div>

@@ -99,6 +99,53 @@
   animation: respond-cta-enter 0.58s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
+@keyframes coach-crown-wiggle {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  15% {
+    transform: translateY(-18%) rotate(0deg) scale(1.08);
+  }
+  30% {
+    transform: translateY(-18%) rotate(-10deg) scale(1.08);
+  }
+  45% {
+    transform: translateY(-18%) rotate(10deg) scale(1.08);
+  }
+  60% {
+    transform: translateY(-18%) rotate(-8deg) scale(1.08);
+  }
+  75% {
+    transform: translateY(-18%) rotate(8deg) scale(1.08);
+  }
+  90% {
+    transform: translateY(-6%) rotate(0deg) scale(1.03);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+}
+
+@utility animate-coach-crown-wiggle {
+  transform-origin: center bottom;
+  animation: coach-crown-wiggle 0.85s ease-in-out both;
+}
+
+@keyframes coach-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility animate-coach-bubble-in {
+  animation: coach-bubble-in 0.3s ease-out both;
+}
+
 @keyframes contribute-scrim-in {
   from {
     opacity: 0;
@@ -161,7 +208,9 @@
   .animate-contribute-scrim,
   .animate-contribute-success,
   .animate-contribute-mark,
-  .animate-contribute-spark {
+  .animate-contribute-spark,
+  .animate-coach-crown-wiggle,
+  .animate-coach-bubble-in {
     animation: none;
   }
 }
