@@ -11,15 +11,18 @@ export function readWalletReturnTo(param: string | string[] | undefined): string
   return validateInternalPath(value) ?? undefined;
 }
 
-export function buildWalletDepositReviewPath(amountMajor: number, returnTo?: string): string {
-  const params = new URLSearchParams({
-    amount: String(amountMajor),
-    ...walletDepositFlowParams({ returnTo }),
-  });
-  return `/wallet/deposit/review?${params.toString()}`;
+export function buildWalletAddPath(amountMajor?: number | null, returnTo?: string): string {
+  const params = new URLSearchParams(
+    walletDepositFlowParams({
+      returnTo,
+      prefillAmountMajor: amountMajor != null && amountMajor > 0 ? amountMajor : undefined,
+    }),
+  );
+  const qs = params.toString();
+  return qs ? `/wallet/add?${qs}` : '/wallet/add';
 }
 
-/** Path to resume add-money after sign-in (review when amount known, else amount entry). */
+/** Path to resume add-money after sign-in, with the amount prefilled when known. */
 export function walletDepositSignInResumePath(options: {
   amountMajor?: number | null;
   returnTo?: string;
@@ -28,12 +31,7 @@ export function walletDepositSignInResumePath(options: {
     options.amountMajor != null && options.amountMajor > 0
       ? options.amountMajor
       : readStoredDepositAmountMajor();
-  if (amount != null && amount > 0) {
-    return buildWalletDepositReviewPath(amount, options.returnTo);
-  }
-  const params = new URLSearchParams(walletDepositFlowParams({ returnTo: options.returnTo }));
-  const qs = params.toString();
-  return qs ? `/wallet/add?${qs}` : '/wallet/add';
+  return buildWalletAddPath(amount, options.returnTo);
 }
 
 type DepositFlowRouter = {

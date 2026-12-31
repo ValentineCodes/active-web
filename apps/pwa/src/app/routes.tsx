@@ -45,7 +45,6 @@ import { ReviewsPage } from '@/views/profile/ReviewsPage';
 import { WalletAddPage } from '@/views/wallet/WalletAddPage';
 import { WalletDepositCallbackPage } from '@/views/wallet/WalletDepositCallbackPage';
 import { WalletDepositCheckoutPage } from '@/views/wallet/WalletDepositCheckoutPage';
-import { WalletDepositReviewPage } from '@/views/wallet/WalletDepositReviewPage';
 import { WalletHistoryPage } from '@/views/wallet/WalletHistoryPage';
 import { WalletPage } from '@/views/wallet/WalletPage';
 import { WalletWithdrawPage } from '@/views/wallet/WalletWithdrawPage';
@@ -130,7 +129,6 @@ const WalletAddPageRoute = withSearchParamsPage(WalletAddPage);
 const WalletWithdrawPageRoute = withSearchParamsPage(WalletWithdrawPage);
 const WalletWithdrawReviewPageRoute = withSearchParamsPage(WalletWithdrawReviewPage);
 const WalletWithdrawResultPageRoute = withSearchParamsPage(WalletWithdrawResultPage);
-const WalletDepositReviewPageRoute = withSearchParamsPage(WalletDepositReviewPage);
 const WalletDepositCallbackPageRoute = withSearchParamsPage(WalletDepositCallbackPage);
 
 export function AppRoutes() {
@@ -204,7 +202,6 @@ export function AppRoutes() {
             <Route path="/wallet/withdraw/result" element={<WalletWithdrawResultPageRoute />} />
             <Route path="/wallet/withdrawal/:id" element={<WalletWithdrawalDetailPage />} />
             <Route path="/wallet/deposit/checkout" element={<WalletDepositCheckoutPage />} />
-            <Route path="/wallet/deposit/review" element={<WalletDepositReviewPageRoute />} />
             <Route path="/wallet/deposit/callback" element={<WalletDepositCallbackPageRoute />} />
           </Route>
         </Route>

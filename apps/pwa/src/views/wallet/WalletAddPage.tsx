@@ -8,16 +8,22 @@ import { Button } from '@/components/ui/Button';
 import { MoneyAmountInput } from '@/components/ui/MoneyAmountInput';
 import { InlineError } from '@/components/ui/StateView';
 import { MARKET, WALLET } from '@/config/index';
+import { initializeWalletDeposit, setCheckoutSession } from '@/features/wallet/deposit-api';
 import { validateDepositAmountMajor } from '@/features/wallet/deposit-limits';
-import { WALLET_RETURN_TO_PARAM, readWalletReturnTo } from '@/features/wallet/deposit-navigation';
+import {
+  WALLET_RETURN_TO_PARAM,
+  buildWalletAddPath,
+  readWalletReturnTo,
+  signInAndResumeWalletDeposit,
+} from '@/features/wallet/deposit-navigation';
 import {
   readWalletTopUpPrefill,
   readWalletTopUpShortfall,
-  walletDepositFlowParams,
   walletTopUpAddSubtitle,
 } from '@/features/wallet/top-up';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
+import { isInvalidOrExpiredSessionMessage, toUserMessage } from '@/lib/supabase/errors';
 
 export function WalletAddPage() {
   const router = useRouter();
@@ -28,28 +34,48 @@ export function WalletAddPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [amount, setAmount] = useState(() => prefill ?? '');
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
 
   const parsedAmount = Number(amount.replace(/[^\d]/g, ''));
   const hasAmount = parsedAmount > 0;
   const currency = MARKET.currency;
+
+  const sessionExpired = error !== null && isInvalidOrExpiredSessionMessage(toUserMessage(error));
 
   const goBack = () => {
     if (returnTo) router.replace(returnTo);
     else router.back();
   };
 
-  const continueToReview = () => {
-    const error = validateDepositAmountMajor(parsedAmount);
-    if (error) {
-      setValidationError(error);
+  const payWithPaystack = async () => {
+    const validation = validateDepositAmountMajor(parsedAmount);
+    if (validation) {
+      setValidationError(validation);
       return;
     }
     setValidationError(null);
-    const params = new URLSearchParams({
-      amount: String(parsedAmount),
-      ...walletDepositFlowParams({ returnTo }),
-    });
-    router.replace(`/wallet/deposit/review?${params.toString()}`);
+    setError(null);
+    setLoading(true);
+    try {
+      const result = await initializeWalletDeposit(parsedAmount);
+      setCheckoutSession({
+        authorizationUrl: result.authorization_url,
+        reference: result.reference,
+        amountKobo: result.amount_kobo,
+        depositId: result.deposit_id,
+        amountMajor: parsedAmount,
+        returnTo,
+      });
+      const params = new URLSearchParams();
+      if (returnTo) params.set(WALLET_RETURN_TO_PARAM, returnTo);
+      const qs = params.toString();
+      router.replace(qs ? `/wallet/deposit/checkout?${qs}` : '/wallet/deposit/checkout');
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error(toUserMessage(err)));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -77,6 +103,7 @@ export function WalletAddPage() {
           onChangeText={(text) => {
             setAmount(text.replace(/[^\d]/g, ''));
             setValidationError(null);
+            setError(null);
           }}
         />
       </button>
@@ -95,6 +122,7 @@ export function WalletAddPage() {
               onClick={() => {
                 setAmount(String(preset));
                 setValidationError(null);
+                setError(null);
               }}
             >
               {formatMoney(preset, currency)}
@@ -108,16 +136,31 @@ export function WalletAddPage() {
       </p>
 
       {validationError ? <InlineError message={validationError} /> : null}
+      {error ? <InlineError error={error} hideSignInButton={sessionExpired} /> : null}
 
-      <Button
-        label="Continue"
-        variant="active"
-        size="lg"
-        corner="2xl"
-        className="w-full"
-        disabled={!hasAmount}
-        onClick={continueToReview}
-      />
+      {sessionExpired ? (
+        <Button
+          label="Sign in"
+          variant="active"
+          size="lg"
+          corner="2xl"
+          className="w-full"
+          onClick={() =>
+            void signInAndResumeWalletDeposit(router, buildWalletAddPath(parsedAmount, returnTo))
+          }
+        />
+      ) : (
+        <Button
+          label="Fund"
+          variant="active"
+          size="lg"
+          corner="2xl"
+          className="w-full"
+          disabled={!hasAmount}
+          loading={loading}
+          onClick={() => void payWithPaystack()}
+        />
+      )}
     </FlowScreen>
   );
 }
