@@ -10,12 +10,15 @@ export function Header({
   onBack,
   onClose,
   right,
+  leading,
   className,
 }: {
   title: string;
   onBack?: () => void;
   onClose?: () => void;
   right?: ReactNode;
+  /** Shown between the back button and the title. */
+  leading?: ReactNode;
   className?: string;
 }) {
   return (
@@ -29,7 +32,8 @@ export function Header({
       {onBack ? (
         <IconButton icon="chevron-back" accessibilityLabel="Go back" onClick={onBack} />
       ) : null}
-      <h1 className={cn('min-w-0 flex-1 truncate text-lg font-bold text-ink', !onBack && 'ml-1')}>{title}</h1>
+      {leading ? <div className="flex shrink-0 items-center">{leading}</div> : null}
+      <h1 className={cn('min-w-0 flex-1 truncate text-lg font-bold text-ink', !onBack && !leading && 'ml-1')}>{title}</h1>
       {right ? <div className="flex h-10 shrink-0 items-center">{right}</div> : null}
       {onClose ? <IconButton icon="close" accessibilityLabel="Close" onClick={onClose} /> : null}
     </header>

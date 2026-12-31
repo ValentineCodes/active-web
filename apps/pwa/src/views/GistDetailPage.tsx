@@ -25,6 +25,7 @@ import {
 } from '@/components/profile/PersonProfileSheet';
 import type { GistDetail } from '@/features/gist/gist-detail';
 import { RequestFlowHeader } from '@/components/request-flow/RequestFlowHeader';
+import { GistPostFeelGlyph } from '@/components/gist/GistPostFeelGlyph';
 import { Avatar } from '@/components/ui/Avatar';
 import { Screen } from '@/components/ui/Screen';
 import { InlineError } from '@/components/ui/StateView';
@@ -269,6 +270,7 @@ function GistDetailLoaded({
         title="Gist"
         onBack={() => router.back()}
         menuActions={showHeaderMenu}
+        leading={<GistPostFeelGlyph feel={gist.feel} size={22} emojiSize={20} />}
       />
       <GistDeleteConfirmModal
         open={deleteConfirmOpen}

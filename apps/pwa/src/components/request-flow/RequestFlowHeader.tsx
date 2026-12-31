@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { OverflowMenuItems } from '@/components/social/OverflowMenuItems';
 import { Header } from '@/components/ui/Header';
@@ -14,9 +14,11 @@ export function RequestFlowHeader({
   onChatPress,
   chatUnreadCount,
   chatAccessibilityLabel = 'Open project chat',
+  leading,
 }: {
   title: string;
   onBack: () => void;
+  leading?: ReactNode;
   menuActions?: OverflowMenuAction[];
   onChatPress?: () => void;
   chatUnreadCount?: number;
@@ -45,6 +47,7 @@ export function RequestFlowHeader({
       <Header
         title={title}
         onBack={onBack}
+        leading={leading}
         right={
           onChatPress || onMore ? (
             <div className="flex flex-row items-center gap-1">

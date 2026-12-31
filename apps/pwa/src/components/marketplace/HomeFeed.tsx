@@ -151,7 +151,13 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null, headerHeigh
         </div>
       ) : showFeedSkeleton ? (
         listReady ? (
-          <div style={{ paddingTop: headerHeight }}>
+          <div
+            className="flex flex-col gap-3"
+            style={{ paddingTop: headerHeight, paddingBottom: tabBarInset + NEXT_CARD_PEEK_PX }}
+          >
+            <FeedCard>
+              <HomeFeedRequestPageSkeleton pageHeight={cardHeight} />
+            </FeedCard>
             <FeedCard>
               <HomeFeedRequestPageSkeleton pageHeight={cardHeight} />
             </FeedCard>
