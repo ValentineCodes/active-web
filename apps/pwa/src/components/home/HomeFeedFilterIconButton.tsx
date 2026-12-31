@@ -51,13 +51,22 @@ function FeedSlidersGlyph({ className }: { className?: string }) {
   );
 }
 
-export function HomeFeedFilterIconButton({ onPress }: { onPress: () => void }) {
+export function HomeFeedFilterIconButton({
+  onPress,
+  active = false,
+}: {
+  onPress: () => void;
+  /** Marks that a non-default filter is applied. */
+  active?: boolean;
+}) {
   return (
     <button
       type="button"
-      aria-label="Filter feed"
+      aria-label={active ? 'Filters, on' : 'Filters'}
       onClick={onPress}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink active:opacity-90"
+      className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border bg-surface active:opacity-90 ${
+        active ? 'border-active/40 text-active' : 'border-hairline text-ink'
+      }`}
     >
       <FeedSlidersGlyph />
     </button>

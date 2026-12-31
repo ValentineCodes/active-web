@@ -13,10 +13,12 @@ import { useCreateComposer } from '@/components/create/CreateComposerProvider';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useConversationInboxUnreadCount } from '@/features/requests/conversation-inbox-api';
-import { useNotificationUnreadCount } from '@/features/notifications/inbox';
 import { useColors } from '@/theme/ThemeProvider';
 
-const TAB_COUNT = 5;
+const TAB_COUNT = 4;
+
+const TAB_CLASS =
+  'relative z-[1] flex h-12 w-[3.75rem] flex-none flex-col items-center justify-center rounded-full active:opacity-90';
 
 function TabBarSlot({ children }: { children: ReactNode }) {
   return <span className="tab-bar-slot">{children}</span>;
@@ -57,7 +59,7 @@ function TabIcon({
       href={href}
       aria-label={label}
       aria-current={isActive ? 'page' : undefined}
-      className="relative z-[1] flex min-h-11 flex-1 flex-col items-center justify-center py-0.5 active:opacity-90"
+      className={TAB_CLASS}
     >
       <TabBarSlot>
         <IonIcon
@@ -80,7 +82,7 @@ function resolveActiveTabIndex(pathname: string, createActive: boolean): number 
   if (pathname === '/home') return 0;
   if (pathname === '/search' || pathname.startsWith('/search/')) return 1;
   if (pathname === '/messages') return 3;
-  if (pathname === '/notifications' || pathname.startsWith('/notifications/')) return 4;
+  if (pathname === '/notifications' || pathname.startsWith('/notifications/')) return -1;
   return 0;
 }
 
@@ -95,15 +97,12 @@ export function HomeTabBar() {
   const hasSession = useHasSession();
   const contextualAuth = useContextualAuth();
   const colors = useColors();
-  const unread = useNotificationUnreadCount();
   const messageUnread = useConversationInboxUnreadCount();
   const { isOpen, openCreateComposer } = useCreateComposer();
 
   const rowRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<(HTMLElement | null)[]>(Array.from({ length: TAB_COUNT }, () => null));
 
-  const notificationBadge =
-    hasSession && unread.data && unread.data > 0 ? unread.data : undefined;
   const messagesBadge =
     hasSession && messageUnread.data && messageUnread.data > 0 ? messageUnread.data : undefined;
 
@@ -115,11 +114,6 @@ export function HomeTabBar() {
   const onMessagesTabPress = () => {
     if (hasSession) router.push('/messages');
     else contextualAuth.requestAuth({ type: 'navigate', path: '/messages' });
-  };
-
-  const onNotificationsTabPress = () => {
-    if (hasSession) router.push('/notifications');
-    else contextualAuth.requestAuth({ type: 'notifications' });
   };
 
   const createActive =
@@ -144,7 +138,10 @@ export function HomeTabBar() {
   const measureSelectionPill = useCallback(() => {
     const row = rowRef.current;
     const slot = slotRefs.current[activeIndex];
-    if (!row || !slot) return;
+    if (!row || !slot) {
+      setPill((current) => ({ ...current, ready: false }));
+      return;
+    }
 
     const rowRect = row.getBoundingClientRect();
     const slotRect = slot.getBoundingClientRect();
@@ -178,15 +175,14 @@ export function HomeTabBar() {
   const homeActive = isTabActive(pathname, '/home', true);
   const searchActive = isTabActive(pathname, '/search');
   const messagesActive = isTabActive(pathname, '/messages', true);
-  const notificationsActive = isTabActive(pathname, '/notifications');
 
   return (
     <nav
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-50 px-3 pb-[max(var(--tab-bar-float-gap),env(safe-area-inset-bottom))]"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-50 flex justify-center px-3 pb-[max(var(--tab-bar-float-gap),env(safe-area-inset-bottom))]"
       aria-label="Main"
     >
-      <div className="tab-bar-glass pointer-events-auto min-h-[var(--tab-bar-pill-height)] px-1.5 py-1">
-        <div ref={rowRef} className="relative flex flex-row items-center">
+      <div className="tab-bar-glass pointer-events-auto p-1">
+        <div ref={rowRef} className="relative flex flex-row items-center gap-0.5">
           <div
             className="tab-bar-selection-pill"
             aria-hidden
@@ -224,7 +220,7 @@ export function HomeTabBar() {
             aria-label="Create request"
             aria-pressed={createActive}
             onClick={onCreateTabPress}
-            className="relative z-[1] flex min-h-11 flex-1 flex-col items-center justify-center py-0.5 active:opacity-90"
+            className={TAB_CLASS}
           >
             <TabBarSlot>
               <IonIcon
@@ -253,42 +249,13 @@ export function HomeTabBar() {
               type="button"
               aria-label="Messages"
               onClick={onMessagesTabPress}
-              className="relative z-[1] flex min-h-11 flex-1 flex-col items-center justify-center py-0.5 active:opacity-90"
+              className={TAB_CLASS}
             >
               <TabBarSlot>
                 <IonIcon
                   icon={messagesActive ? ionIcons.chatbubbles : ionIcons['chatbubbles-outline']}
                   size={24}
                   color={messagesActive ? activeColor : inactiveColor}
-                />
-              </TabBarSlot>
-            </button>
-          )}
-          {hasSession ? (
-            <TabIcon
-              href="/notifications"
-              label="Notifications"
-              isActive={notificationsActive}
-              slotRef={assignTabSlotRef(slotRefs, 4)}
-              iconOutline={ionIcons['notifications-outline']}
-              iconSelected={ionIcons.notifications}
-              badge={notificationBadge}
-              activeColor={activeColor}
-              inactiveColor={inactiveColor}
-            />
-          ) : (
-            <button
-              ref={assignTabSlotRef(slotRefs, 4)}
-              type="button"
-              aria-label="Notifications"
-              onClick={onNotificationsTabPress}
-              className="relative z-[1] flex min-h-11 flex-1 flex-col items-center justify-center py-0.5 active:opacity-90"
-            >
-              <TabBarSlot>
-                <IonIcon
-                  icon={notificationsActive ? ionIcons.notifications : ionIcons['notifications-outline']}
-                  size={24}
-                  color={notificationsActive ? activeColor : inactiveColor}
                 />
               </TabBarSlot>
             </button>

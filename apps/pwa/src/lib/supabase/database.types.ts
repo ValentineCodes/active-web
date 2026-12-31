@@ -5683,6 +5683,29 @@ export type Database = {
           video_poster_path: string
         }[]
       }
+      list_top_gists: {
+        Args: { p_limit?: number }
+        Returns: {
+          chat_message_count: number
+          feel: Database["public"]["Enums"]["gist_post_feel"]
+          gist_id: string
+          location_label: string
+          posted_at: string
+          title: string
+        }[]
+      }
+      list_top_workers: {
+        Args: { p_limit?: number }
+        Returns: {
+          avatar_path: string
+          display_name: string
+          jobs_completed: number
+          rating_average: number
+          rating_count: number
+          user_id: string
+          username: string
+        }[]
+      }
       browse_open_gists: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: {

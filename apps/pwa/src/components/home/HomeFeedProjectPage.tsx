@@ -40,7 +40,7 @@ const DARK_GRID_URI =
   encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"><circle cx="1" cy="1" r="0.75" fill="rgba(255,255,255,0.55)"/></svg>`,
   );
-const DARK_SURFACE = '#111111';
+const DARK_SURFACE = '#1a1c1a';
 const LIGHT_GLOW_GREEN = '#1FA35A';
 const DARK_GLOW_GREEN = '#4ADE80';
 
@@ -94,13 +94,11 @@ export function HomeFeedProjectPage({
   const metaSubClass = lightCopy
     ? 'text-xs font-normal leading-3 text-white/70'
     : 'text-xs font-normal leading-3 text-subtle';
-  const whenChipClass = lightCopy ? 'rounded-full bg-white/15 px-3 py-1' : 'rounded-full bg-surface px-3 py-1';
+  const whenChipClass = lightCopy ? 'rounded-full border border-white/15 bg-black/30 px-4 py-1.5' : 'rounded-full border border-hairline bg-surface px-4 py-1.5';
   const whenTextClass = lightCopy ? 'text-sm font-semibold text-white' : 'text-sm font-semibold text-ink';
   const footerBorderClass = lightCopy ? 'border-t border-white/15' : 'border-t border-hairline';
-  const whenIconColor = lightCopy ? '#ffffff' : colors.ink;
-  const locationIconColor = whenIconColor;
+  const locationIconColor = lightCopy ? '#ffffff' : colors.ink;
   const locationTextClass = lightCopy ? 'text-sm font-medium text-white' : 'text-sm font-medium text-ink';
-  const chevronIconColor = lightCopy ? '#ffffff' : '#1FA35A';
 
   const openProject = () => {
     router.push(`/project/${project.project_id}`);
@@ -158,11 +156,9 @@ export function HomeFeedProjectPage({
       bodyClass={bodyClass}
       whenChipClass={whenChipClass}
       whenTextClass={whenTextClass}
-      whenIconColor={whenIconColor}
       footerBorderClass={footerBorderClass}
       locationIconColor={locationIconColor}
       locationTextClass={locationTextClass}
-      chevronIconColor={chevronIconColor}
     />
   );
 
@@ -185,12 +181,6 @@ export function HomeFeedProjectPage({
             }}
             aria-hidden
           />
-          <div
-            className="pointer-events-none absolute left-5 z-[2] flex flex-row items-center gap-2"
-            style={{ top: '32%' }}
-          >
-            <OpenProjectLabel dark={darkAtmosphere} />
-          </div>
           <button
             type="button"
             aria-label={`View project: ${title}`}
@@ -290,11 +280,9 @@ function ProjectDetails({
   bodyClass,
   whenChipClass,
   whenTextClass,
-  whenIconColor,
   footerBorderClass,
   locationIconColor,
   locationTextClass,
-  chevronIconColor,
 }: {
   title: string;
   description: string | null;
@@ -305,35 +293,31 @@ function ProjectDetails({
   bodyClass: string;
   whenChipClass: string;
   whenTextClass: string;
-  whenIconColor: string;
   footerBorderClass: string;
   locationIconColor: string;
   locationTextClass: string;
-  chevronIconColor: string;
 }) {
   return (
     <>
       <div className="flex flex-row flex-wrap items-center gap-2">
-        <span className="rounded-full bg-active px-3 py-1 text-sm font-bold text-on-brand">
+        <span className="rounded-full bg-active px-4 py-1.5 text-sm font-bold text-on-brand">
           {formatMoney(budgetMajor, MARKET.currency)}
         </span>
         {fundingDeadlineLabel ? (
           <span className={cn(whenChipClass, 'inline-flex items-center gap-1.5')}>
-            <IonIcon icon={ionIcons['hourglass-outline']} size={14} color={whenIconColor} />
             <span className={whenTextClass}>{fundingDeadlineLabel}</span>
           </span>
         ) : null}
       </div>
 
       <h2 className={`line-clamp-3 ${titleClass}`}>{title}</h2>
-      {description ? <p className={`line-clamp-3 ${bodyClass}`}>{description}</p> : null}
+      {description ? <p className={`line-clamp-2 ${bodyClass}`}>{description}</p> : null}
 
-      <div className={`mt-1 flex flex-row items-center justify-between gap-3 pt-3 ${footerBorderClass}`}>
+      <div className={`mt-1 flex flex-row items-center justify-between gap-3 pt-4 ${footerBorderClass}`}>
         <span className="inline-flex items-center gap-1.5">
           <IonIcon icon={ionIcons['location-outline']} size={16} color={locationIconColor} />
           <span className={locationTextClass}>{locationLabel}</span>
         </span>
-        <IonIcon icon={ionIcons['chevron-forward']} size={16} color={chevronIconColor} />
       </div>
     </>
   );
@@ -363,27 +347,6 @@ function glowColor(hex: string, alpha: number) {
     .toString(16)
     .padStart(2, '0');
   return `${hex}${a}`;
-}
-
-function OpenProjectLabel({ dark }: { dark: boolean }) {
-  return (
-    <div className="pointer-events-none flex flex-row items-center gap-2">
-      <span
-        className="h-1.5 w-1.5 rounded-full"
-        style={{ backgroundColor: dark ? DARK_GLOW_GREEN : LIGHT_GLOW_GREEN }}
-      />
-      <span
-        className="font-bold uppercase"
-        style={{
-          fontSize: 12,
-          letterSpacing: 2,
-          color: dark ? 'rgba(255,255,255,0.35)' : 'rgba(17,24,18,0.4)',
-        }}
-      >
-        Open project
-      </span>
-    </div>
-  );
 }
 
 function TextProjectGlow({ dark }: { dark: boolean }) {

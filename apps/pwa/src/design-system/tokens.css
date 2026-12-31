@@ -43,7 +43,7 @@
   --shadow-raised-blur: 24px;
 
   /* Floating tab bar (liquid glass) */
-  --tab-bar-pill-height: 3.25rem;
+  --tab-bar-pill-height: 3.625rem;
   --tab-bar-float-gap: 0.625rem;
   --tab-bar-glass-bg: rgb(var(--token-elevated));
   --tab-bar-glass-highlight: rgb(255 255 255 / 0.7);
@@ -54,8 +54,8 @@
     var(--tab-bar-pill-height) + max(var(--tab-bar-float-gap), env(safe-area-inset-bottom, 0px))
   );
   /* Home feed overlay: tab clearance + 4px content gap + former pb-4 (1rem). */
-  --home-feed-card-touch-bottom: calc(var(--app-tab-bar-inset) + 4px);
-  --home-feed-card-details-bottom: calc(var(--app-tab-bar-inset) + 4px + 1rem);
+  --home-feed-card-touch-bottom: 0px;
+  --home-feed-card-details-bottom: 1rem;
   --home-feed-feel-glass-bg-on-media: rgb(255 255 255 / 0.14);
   --home-feed-feel-glass-bg-on-canvas: rgb(var(--token-elevated) / 0.62);
   --home-feed-feel-glass-edge-on-media: rgb(255 255 255 / 0.32);

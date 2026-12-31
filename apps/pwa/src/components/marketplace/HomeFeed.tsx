@@ -24,8 +24,7 @@ import { useHomeBrowseFeed, type HomeBrowseFeedRow } from '@/features/requests/u
 import type { PublicRequest } from '@/features/requests/browse-api';
 import type { PublicGist } from '@/features/gist/gist-public';
 import { useOptionalUserId } from '@/features/auth/use-user-id';
-import { useHomeFeedChrome } from '@/components/home/HomeFeedChromeContext';
-import { nextHomeHeaderCollapsed } from '@/features/home/home-feed-scroll-chrome';
+import { readAppTabBarInset } from '@/components/ui/tab-bar-insets';
 import { useElementScrollRestoration } from '@/lib/navigation/use-element-scroll-restoration';
 import type { Position } from '@/lib/geolocation';
 import { useColors } from '@/theme/ThemeProvider';
@@ -34,9 +33,15 @@ type Props = {
   searchQuery: string;
   filter: HomeFeedFilterState;
   locationSeed?: Position | null;
+  /** Height of the header overlaying the top of the feed. */
+  headerHeight: number;
 };
 
-export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
+const CARD_GAP_PX = 12;
+/** How much of the next card shows above the tab bar: enough for its author row. */
+const NEXT_CARD_PEEK_PX = 72;
+
+export function HomeFeed({ searchQuery, filter, locationSeed = null, headerHeight }: Props) {
   const feed = useHomeBrowseFeed(searchQuery, true, {
     sortMode: filter.sort,
     seedPosition: locationSeed,
@@ -49,8 +54,6 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [hiddenAuthorIds, setHiddenAuthorIds] = useState<Set<string>>(() => new Set());
   const [activeIndex, setActiveIndex] = useState(0);
-  const { setHeaderCollapsed } = useHomeFeedChrome();
-  const lastScrollTopRef = useRef(0);
 
   const onBlockedAuthor = useCallback((authorUserId: string) => {
     setHiddenAuthorIds((previous) => {
@@ -94,7 +97,12 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
     return () => observer.disconnect();
   }, []);
 
-  const listReady = pageHeight > 0;
+  const tabBarInset = readAppTabBarInset();
+  const cardHeight =
+    pageHeight > 0
+      ? Math.max(360, pageHeight - headerHeight - CARD_GAP_PX - tabBarInset - NEXT_CARD_PEEK_PX)
+      : 0;
+  const listReady = pageHeight > 0 && headerHeight > 0;
   const scrollReady = listReady && visibleRows.length > 0;
   const onPersistScroll = useElementScrollRestoration('screen:home-feed', scrollRef, scrollReady);
 
@@ -110,25 +118,19 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
   const onScroll = useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
       onPersistScroll(event);
-      const scrollTop = event.currentTarget.scrollTop;
-      setHeaderCollapsed((current) =>
-        nextHomeHeaderCollapsed(scrollTop, lastScrollTopRef.current, current),
-      );
-      lastScrollTopRef.current = scrollTop;
-
-      if (pageHeight < 1) return;
-      const index = Math.round(scrollTop / pageHeight);
+      if (cardHeight < 1) return;
+      const index = Math.round(event.currentTarget.scrollTop / (cardHeight + CARD_GAP_PX));
       setActiveIndex(index);
       if (!feed.hasNextPage || feed.isFetchingNextPage) return;
       if (index >= visibleRows.length - 2) feed.fetchNextPage();
     },
-    [feed, onPersistScroll, pageHeight, setHeaderCollapsed, visibleRows.length],
+    [cardHeight, feed, onPersistScroll, visibleRows.length],
   );
 
   return (
     <div ref={containerRef} className="relative flex min-h-0 flex-1 flex-col bg-canvas">
       {feed.isError ? (
-        <div className="px-5 pt-4">
+        <div className="px-5" style={{ paddingTop: headerHeight + 16 }}>
           <InlineError error={feed.error} onRetry={() => void feed.refetch()} />
         </div>
       ) : null}
@@ -149,28 +151,38 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
         </div>
       ) : showFeedSkeleton ? (
         listReady ? (
-          <HomeFeedRequestPageSkeleton pageHeight={pageHeight} />
+          <div style={{ paddingTop: headerHeight }}>
+            <FeedCard>
+              <HomeFeedRequestPageSkeleton pageHeight={cardHeight} />
+            </FeedCard>
+          </div>
         ) : null
       ) : !feed.loading && !feed.filterTransitioning && visibleRows.length === 0 ? (
         <FeedEmptyBody className="min-h-0 flex-1" />
       ) : listReady ? (
         <div
           ref={scrollRef}
-          className="h-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain bg-canvas [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex h-full snap-y snap-mandatory flex-col gap-3 overflow-y-auto overscroll-y-contain bg-canvas [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={{
+            paddingTop: headerHeight,
+            scrollPaddingTop: headerHeight,
+            paddingBottom: tabBarInset + NEXT_CARD_PEEK_PX,
+          }}
           onScroll={onScroll}
         >
           {visibleRows.map((item, index) => (
+            <FeedCard key={rowKey(item)}>
             <HomeFeedRowPage
-              key={rowKey(item)}
               item={item}
               feed={feed}
-              pageHeight={pageHeight}
+              pageHeight={cardHeight}
               isActive={index === activeIndex}
               onRequesterPress={openRequesterProfile}
               onCreatorPress={openCreatorProfile}
               onGistAuthorPress={openGistAuthorProfile}
               onBlockedAuthor={onBlockedAuthor}
             />
+            </FeedCard>
           ))}
         </div>
       ) : null}
@@ -180,6 +192,14 @@ export function HomeFeed({ searchQuery, filter, locationSeed = null }: Props) {
         profile={profilePreview}
         onClose={() => setProfileOpen(false)}
       />
+    </div>
+  );
+}
+
+function FeedCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mx-4 shrink-0 snap-start snap-always overflow-hidden rounded-[28px] border border-hairline">
+      {children}
     </div>
   );
 }

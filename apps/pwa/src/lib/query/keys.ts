@@ -44,6 +44,13 @@ export const queryKeys = {
     latitude: number | null,
     longitude: number | null,
   ) => ['search-discover', category, query, latitude, longitude] as const,
+  topWorkers: ['top-workers'] as const,
+  topGists: ['top-gists'] as const,
+  searchBrowse: (
+    filterKey: string,
+    latitude: number | null,
+    longitude: number | null,
+  ) => ['search-browse', filterKey, latitude, longitude] as const,
   searchPeople: (query: string) => ['search-people', query] as const,
   project: (projectId: string) => ['project', projectId] as const,
   guestProject: (projectId: string) => ['guest-project', projectId] as const,

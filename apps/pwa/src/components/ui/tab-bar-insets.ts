@@ -3,16 +3,27 @@
 import { useLayoutEffect, useState } from 'react';
 
 /** Floating liquid-glass pill; clearance is --app-tab-bar-inset in tokens.css (pill + max(gap, safe-area)). */
-export const TAB_BAR_PILL_HEIGHT = 52;
+export const TAB_BAR_PILL_HEIGHT = 58;
 export const TAB_BAR_FLOAT_GAP = 10;
 export const TAB_BAR_HEIGHT = TAB_BAR_PILL_HEIGHT + TAB_BAR_FLOAT_GAP + 8;
+
+/**
+ * `--app-tab-bar-inset` is a calc() over the device safe area, which reads back as
+ * text. Let the browser resolve it to pixels on a throwaway element.
+ */
+function measureAppTabBarInset(): number {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;height:var(--app-tab-bar-inset)';
+  document.body.appendChild(probe);
+  const height = probe.getBoundingClientRect().height;
+  probe.remove();
+  return height;
+}
 
 /** Clearance from the screen bottom to content sitting above the floating tab pill. */
 export function readAppTabBarInset(extra = 0): number {
   if (typeof window === 'undefined') return TAB_BAR_HEIGHT + extra;
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--app-tab-bar-inset').trim();
-  const base = raw ? Number.parseFloat(raw) : TAB_BAR_HEIGHT + 8;
-  return (Number.isFinite(base) ? base : TAB_BAR_HEIGHT + 8) + extra;
+  return (measureAppTabBarInset() || TAB_BAR_HEIGHT) + extra;
 }
 
 /** Home feed card copy — clears the overlay tab bar without shrinking the snap page. */

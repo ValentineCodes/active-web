@@ -3,105 +3,109 @@
 import { useLayoutEffect, useRef } from 'react';
 import Link from '@/components/AppLink';
 
-import {
-  homeFeedChromeTransitionClass,
-  useHomeFeedChrome,
-} from '@/components/home/HomeFeedChromeContext';
 import { Avatar } from '@/components/ui/Avatar';
-import { HomeFeedFilterIconButton } from '@/components/home/HomeFeedFilterIconButton';
+import { IonIcon } from '@/components/ui/IonIcon';
+import { ionIcons } from '@/components/ui/ion-icons';
 import { SkeletonCircle, SkeletonLine } from '@/components/ui/Skeleton';
-import { type MyAttendance } from '@/features/attendance/api';
+import { useContextualAuth } from '@/features/auth/ContextualAuthProvider';
+import { useNotificationUnreadCount } from '@/features/notifications/inbox';
 import { formatMoney } from '@/lib/format';
-import { cn } from '@/lib/cn';
+import { useColors } from '@/theme/ThemeProvider';
 
 type Props = {
   guest?: boolean;
   loading: boolean;
   displayName: string | null;
   avatarPath: string | null;
-  attendance: MyAttendance | undefined;
   walletAvailable: number | null;
   walletCurrency: string | null;
-  onFilterPress: () => void;
-  className?: string;
+  onHeightChange: (heightPx: number) => void;
 };
+
+const BELL_CLASS =
+  'relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface active:opacity-90';
 
 export function HomeFeedHeader({
   guest = false,
   loading,
   displayName,
   avatarPath,
-  attendance,
   walletAvailable,
   walletCurrency,
-  onFilterPress,
-  className,
+  onHeightChange,
 }: Props) {
-  const { mainHeaderTranslatePx, registerHeaderHeight } = useHomeFeedChrome();
+  const colors = useColors();
+  const contextualAuth = useContextualAuth();
+  const unread = useNotificationUnreadCount();
+  const unreadCount = guest ? 0 : (unread.data ?? 0);
   const headerRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
     const node = headerRef.current;
     if (!node) return;
 
-    const report = () => {
-      const height = Math.round(node.getBoundingClientRect().height);
-      registerHeaderHeight(height);
-    };
-
+    const report = () => onHeightChange(Math.round(node.getBoundingClientRect().height));
     report();
     const observer = new ResizeObserver(report);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [registerHeaderHeight, guest, loading]);
+  }, [onHeightChange]);
+
+  const bell = <IonIcon icon={ionIcons['notifications-outline']} size={22} color={colors.ink} />;
 
   return (
     <header
       ref={headerRef}
-      className={cn(
-        'pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-row items-center gap-3 px-5 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]',
-        homeFeedChromeTransitionClass,
-        className,
-      )}
-      style={{ transform: `translateY(${mainHeaderTranslatePx}px)` }}
+      className="absolute inset-x-0 top-0 z-20 flex flex-row items-center justify-between gap-3 bg-canvas/80 px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md"
     >
-      <div className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center">
-        {guest ? (
-          <Link
-            href="/sign-in"
-            aria-label="Sign in"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full active:opacity-90"
-          >
-            <Avatar size="sm" path={null} name={null} />
-          </Link>
-        ) : loading ? (
-          <SkeletonCircle className="h-10 w-10" />
-        ) : (
-          <Link
-            href="/profile"
-            aria-label="Open your profile"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full active:opacity-90"
-          >
-            <Avatar size="sm" path={avatarPath} name={displayName} />
-          </Link>
-        )}
-      </div>
+      {guest ? (
+        <Link href="/sign-in" aria-label="Sign in" className="rounded-full active:opacity-90">
+          <Avatar size="sm" path={null} name={null} />
+        </Link>
+      ) : loading ? (
+        <SkeletonCircle className="h-10 w-10" />
+      ) : (
+        <Link href="/profile" aria-label="Open your profile" className="rounded-full active:opacity-90">
+          <Avatar size="sm" path={avatarPath} name={displayName} />
+        </Link>
+      )}
 
-      <div className="pointer-events-auto flex h-10 min-w-0 flex-1 items-center justify-center">
-        {guest || loading ? null : walletAvailable != null && walletCurrency ? (
+      <div className="flex min-w-0 flex-row items-center gap-3">
+        {guest ? null : loading ? (
+          <SkeletonLine className="h-11 w-28 rounded-full" />
+        ) : walletAvailable != null && walletCurrency ? (
           <Link
             href="/wallet"
             aria-label={`Wallet balance ${formatMoney(walletAvailable, walletCurrency)}`}
-            className="truncate text-base font-bold leading-none text-active active:opacity-90"
+            className="inline-flex h-11 min-w-0 items-center rounded-full border border-active/25 bg-active/10 px-5 text-base font-bold text-active active:opacity-90"
           >
-            {formatMoney(walletAvailable, walletCurrency)}
+            <span className="truncate">{formatMoney(walletAvailable, walletCurrency)}</span>
           </Link>
         ) : null}
-        {!guest && loading ? <SkeletonLine className="h-7 w-20" /> : null}
-      </div>
 
-      <div className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center">
-        <HomeFeedFilterIconButton onPress={onFilterPress} />
+        {guest ? (
+          <button
+            type="button"
+            aria-label="Notifications"
+            onClick={() => contextualAuth.requestAuth({ type: 'notifications' })}
+            className={BELL_CLASS}
+          >
+            {bell}
+          </button>
+        ) : (
+          <Link
+            href="/notifications"
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+            className={BELL_CLASS}
+          >
+            {bell}
+            {unreadCount > 0 ? (
+              <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-active px-1 text-center text-xs font-bold leading-5 text-on-brand">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            ) : null}
+          </Link>
+        )}
       </div>
     </header>
   );

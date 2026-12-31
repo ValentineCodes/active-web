@@ -123,7 +123,7 @@ export function HomeFeedFilterSheet({ open, filter, onClose, onApply }: Props) {
       className="border-white/10 bg-canvas"
       contentClassName="pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
-      <Drawer.Title className="sr-only">Home feed filters</Drawer.Title>
+      <Drawer.Title className="sr-only">Search filters</Drawer.Title>
 
       <HomeFeedFilterSelect
         label="Sort by"

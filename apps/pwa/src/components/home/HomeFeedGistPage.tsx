@@ -38,7 +38,7 @@ const DARK_GRID_URI =
   encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"><circle cx="1" cy="1" r="0.75" fill="rgba(255,255,255,0.55)"/></svg>`,
   );
-const DARK_SURFACE = '#111111';
+const DARK_SURFACE = '#1a1c1a';
 const LIGHT_GLOW_GREEN = '#1FA35A';
 const DARK_GLOW_GREEN = '#4ADE80';
 
@@ -90,7 +90,6 @@ export function HomeFeedGistPage({
   const footerBorderClass = lightCopy ? 'border-t border-white/15' : 'border-t border-hairline';
   const locationIconColor = lightCopy ? '#ffffff' : colors.ink;
   const locationTextClass = lightCopy ? 'text-sm font-medium text-white' : 'text-sm font-medium text-ink';
-  const chevronIconColor = lightCopy ? '#ffffff' : '#1FA35A';
 
   const openGist = () => {
     seedBrowseGistFromFeed(queryClient, gist, browsePosition, viewerUserId);
@@ -156,7 +155,6 @@ export function HomeFeedGistPage({
       footerBorderClass={footerBorderClass}
       locationIconColor={locationIconColor}
       locationTextClass={locationTextClass}
-      chevronIconColor={chevronIconColor}
       onMedia={lightCopy}
     />
   );
@@ -179,12 +177,6 @@ export function HomeFeedGistPage({
             }}
             aria-hidden
           />
-          <div
-            className="pointer-events-none absolute left-5 z-[2] flex flex-row items-center gap-2"
-            style={{ top: '32%' }}
-          >
-            <GistsAtmosphereLabel dark={darkAtmosphere} />
-          </div>
           <button
             type="button"
             aria-label={`Open gist: ${title}`}
@@ -249,7 +241,6 @@ function GistDetails({
   footerBorderClass,
   locationIconColor,
   locationTextClass,
-  chevronIconColor,
   onMedia,
 }: {
   gist: PublicGist;
@@ -261,7 +252,6 @@ function GistDetails({
   footerBorderClass: string;
   locationIconColor: string;
   locationTextClass: string;
-  chevronIconColor: string;
   onMedia: boolean;
 }) {
   return (
@@ -270,14 +260,13 @@ function GistDetails({
         <GistFeelBadge feel={gist.feel} onMedia={onMedia} />
         <h2 className={`line-clamp-3 ${titleClass}`}>{title}</h2>
       </div>
-      {summary ? <p className={`line-clamp-3 ${bodyClass}`}>{summary}</p> : null}
+      {summary ? <p className={`line-clamp-2 ${bodyClass}`}>{summary}</p> : null}
 
-      <div className={`mt-1 flex flex-row items-center justify-between gap-3 pt-3 ${footerBorderClass}`}>
+      <div className={`mt-1 flex flex-row items-center justify-between gap-3 pt-4 ${footerBorderClass}`}>
         <span className="inline-flex items-center gap-1.5">
           <IonIcon icon={ionIcons['location-outline']} size={16} color={locationIconColor} />
           <span className={locationTextClass}>{proximityLabel}</span>
         </span>
-        <IonIcon icon={ionIcons['chevron-forward']} size={16} color={chevronIconColor} />
       </div>
     </>
   );
@@ -319,26 +308,5 @@ function TextGistGlow({ dark }: { dark: boolean }) {
         aria-hidden
       />
     </>
-  );
-}
-
-function GistsAtmosphereLabel({ dark }: { dark: boolean }) {
-  return (
-    <div className="pointer-events-none flex flex-row items-center gap-2">
-      <span
-        className="h-1.5 w-1.5 rounded-full"
-        style={{ backgroundColor: dark ? DARK_GLOW_GREEN : LIGHT_GLOW_GREEN }}
-      />
-      <span
-        className="font-bold"
-        style={{
-          fontSize: 12,
-          letterSpacing: 2,
-          color: dark ? 'rgba(255,255,255,0.35)' : 'rgba(17,24,18,0.4)',
-        }}
-      >
-        Gist
-      </span>
-    </div>
   );
 }

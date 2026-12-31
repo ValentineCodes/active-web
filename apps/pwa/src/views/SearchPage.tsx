@@ -3,6 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import AppLink from '@/components/AppLink';
+import { HomeFeedFilterIconButton } from '@/components/home/HomeFeedFilterIconButton';
+import { HomeFeedFilterSheet } from '@/components/home/HomeFeedFilterSheet';
+import { HomeFeedNearestLocationSheet } from '@/components/home/HomeFeedNearestLocationSheet';
+import {
+  OpenProjects,
+  ServiceRequestSections,
+  TopGists,
+  TopWorkers,
+} from '@/components/search/SearchHighlights';
+import { IonIcon } from '@/components/ui/IonIcon';
+import { ionIcons } from '@/components/ui/ion-icons';
 import { Screen } from '@/components/ui/Screen';
 import { Button } from '@/components/ui/Button';
 import { SearchResultListSkeleton } from '@/components/ui/content-skeletons';
@@ -16,6 +27,11 @@ import {
 } from '@/features/search/discovery-api';
 import { buildTopDiscoverRows, flattenDiscoverPages } from '@/features/search/discovery-rows';
 import type { SearchDiscoverListRow } from '@/features/search/discovery-types';
+import { useSearchBrowse } from '@/features/search/highlights-api';
+import { buildServiceSections, SERVICE_SECTION_SIZE } from '@/features/search/service-sections';
+import { homeFeedFilterIsDefault } from '@/features/home/home-feed-filter';
+import { useSearchFilter } from '@/features/search/use-search-filter';
+import { useTagCatalogue } from '@/features/requests/tags';
 import { formatMoney, formatProximity } from '@/lib/format';
 import { readPositionIfPermitted, type Position } from '@/lib/geolocation';
 import { useRouter, useSearchParams } from '@/lib/navigation';
@@ -84,6 +100,10 @@ export function SearchPage() {
   const [draft, setDraft] = useState(initialQuery);
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState<SearchDiscoverCategory>('top');
+  const search = useSearchFilter(setPosition);
+  const { filter } = search;
+  const browse = useSearchBrowse(filter, position);
+  const catalogue = useTagCatalogue();
 
   useEffect(() => {
     const handle = window.setTimeout(() => setQuery(draft.trim()), 300);
@@ -122,10 +142,37 @@ export function SearchPage() {
   const rows = useMemo((): SearchDiscoverListRow[] => {
     if (category === 'top') {
       if (!discoverTop.data) return [];
-      return buildTopDiscoverRows(discoverTop.data);
+      return buildTopDiscoverRows({
+        ...discoverTop.data,
+        requests: filter.showRequests ? discoverTop.data.requests : [],
+        projects: filter.showProjects ? discoverTop.data.projects : [],
+      });
     }
     return flattenDiscoverPages(category, discoverPaged.data?.pages ?? []);
-  }, [category, discoverPaged.data, discoverTop.data]);
+  }, [category, discoverPaged.data, discoverTop.data, filter.showProjects, filter.showRequests]);
+
+  const categories = CATEGORIES.filter(
+    (item) =>
+      (item.id !== 'requests' || filter.showRequests) &&
+      (item.id !== 'projects' || filter.showProjects),
+  );
+  useEffect(() => {
+    if (!categories.some((item) => item.id === category)) setCategory('top');
+  }, [categories, category]);
+
+  const { sections, projects } = useMemo(() => {
+    const items = browse.data ?? [];
+    return {
+      sections: buildServiceSections(
+        items.flatMap((item) => (item.kind === 'request' ? [item.request] : [])),
+        catalogue.data ?? [],
+        filter.selectedServices,
+      ),
+      projects: items
+        .flatMap((item) => (item.kind === 'project' ? [item.project] : []))
+        .slice(0, SERVICE_SECTION_SIZE),
+    };
+  }, [browse.data, catalogue.data, filter.selectedServices]);
 
   const isLoading = category === 'top' ? discoverTop.isPending : discoverPaged.isPending;
   const isError = category === 'top' ? discoverTop.isError : discoverPaged.isError;
@@ -153,7 +200,7 @@ export function SearchPage() {
 
   const tabBarInset = readAppTabBarInset(8);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const scrollReady = query.length > 0 && !isLoading;
+  const scrollReady = query.length > 0 ? !isLoading : !browse.isLoading;
   const onPersistScroll = useElementScrollRestoration(
     `screen:search:${category}`,
     scrollRef,
@@ -164,67 +211,91 @@ export function SearchPage() {
     <Screen className="flex h-full min-h-0 flex-1 flex-col bg-canvas">
       <div
         ref={scrollRef}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-2"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5"
         style={{ paddingBottom: tabBarInset }}
         onScroll={onPersistScroll}
       >
-        <h1 className="font-display text-2xl text-ink">Search</h1>
-        <div className="relative">
-          <input
-            type="search"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') commitQuery();
-            }}
-            placeholder="Search by name or @username"
-            aria-label="Search Active"
-            className="w-full rounded-xl bg-surface py-2.5 pl-4 pr-10 text-base text-ink outline-none placeholder:text-subtle"
-          />
-          {draft.length > 0 ? (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={clearSearch}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted"
-            >
-              ×
-            </button>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((item) => {
-            const selected = item.id === category;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onCategory(item.id)}
-                className={cn(
-                  'rounded-full px-4 py-2 text-sm font-medium',
-                  selected ? 'text-canvas' : 'bg-surface text-ink',
-                )}
-                style={selected ? { backgroundColor: colors.active, color: colors.canvas } : { color: colors.ink }}
-              >
-                {item.label}
+        <div className="sticky top-0 z-20 -mx-5 flex shrink-0 flex-row items-center gap-3 bg-canvas/80 px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md">
+          <div className="flex h-12 min-w-0 flex-1 flex-row items-center gap-3 rounded-full border border-hairline bg-surface px-4">
+            <IonIcon icon={ionIcons['search-outline']} size={20} color={colors.ink} />
+            <input
+              type="text"
+              enterKeyHint="search"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') commitQuery();
+              }}
+              placeholder="What do you seek?"
+              aria-label="Search Active"
+              className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted"
+            />
+            {draft.length > 0 ? (
+              <button type="button" aria-label="Clear search" onClick={clearSearch}>
+                <IonIcon icon={ionIcons.close} size={18} color={colors.muted} />
               </button>
-            );
-          })}
+            ) : null}
+          </div>
+          <HomeFeedFilterIconButton
+            onPress={search.openSheet}
+            active={!homeFeedFilterIsDefault(filter)}
+          />
         </div>
 
-        {topRankingDeferred ? (
+        {query.length > 0 ? (
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {categories.map((item) => {
+              const selected = item.id === category;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onCategory(item.id)}
+                  className={cn(
+                    'rounded-full px-4 py-2 text-sm font-medium',
+                    selected ? 'text-canvas' : 'bg-surface text-ink',
+                  )}
+                  style={selected ? { backgroundColor: colors.active, color: colors.canvas } : { color: colors.ink }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {query.length > 0 && topRankingDeferred ? (
           <p className="text-xs text-subtle">
             Top combines fixed slices per type; blended ranking is deferred (UD-11).
           </p>
         ) : null}
 
         {query.length === 0 ? (
-          <EmptyState
-            icon="search-outline"
-            title="Search Active"
-            message="Find requests, people, and projects by name or keyword."
-          />
+          <div className="flex flex-col gap-7">
+            <TopWorkers />
+            {filter.showGists ? <TopGists position={position} /> : null}
+            {browse.isError ? (
+              <InlineError error={browse.error} onRetry={() => void browse.refetch()} />
+            ) : browse.isLoading ? (
+              <SearchResultListSkeleton />
+            ) : (
+              <>
+                <ServiceRequestSections
+                  sections={sections}
+                  onOpenRequest={(request) =>
+                    openRequest(request.request_id, request.requester_id)
+                  }
+                  onSearchService={(title) => {
+                    setDraft(title);
+                    setQuery(title);
+                    setCategory('requests');
+                    scrollRef.current?.scrollTo({ top: 0 });
+                  }}
+                />
+                <OpenProjects projects={projects} />
+              </>
+            )}
+          </div>
         ) : isLoading ? (
           <SearchResultListSkeleton />
         ) : isError ? (
@@ -301,6 +372,8 @@ export function SearchPage() {
           </div>
         )}
       </div>
+      <HomeFeedFilterSheet {...search.sheet} />
+      <HomeFeedNearestLocationSheet {...search.locationSheet} />
     </Screen>
   );
 }
