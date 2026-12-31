@@ -56,19 +56,21 @@ export function HomeFeedHeader({
   return (
     <header
       ref={headerRef}
-      className="absolute inset-x-0 top-0 z-20 flex flex-row items-center justify-between gap-3 bg-canvas/80 px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md"
+      className="absolute inset-x-0 top-0 z-20 flex flex-row items-center justify-between gap-3 bg-canvas px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md"
     >
-      {guest ? (
-        <Link href="/sign-in" aria-label="Sign in" className="rounded-full active:opacity-90">
-          <Avatar size="sm" path={null} name={null} />
-        </Link>
-      ) : loading ? (
-        <SkeletonCircle className="h-10 w-10" />
-      ) : (
-        <Link href="/profile" aria-label="Open your profile" className="rounded-full active:opacity-90">
-          <Avatar size="sm" path={avatarPath} name={displayName} />
-        </Link>
-      )}
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center">
+        {guest ? (
+          <Link href="/sign-in" aria-label="Sign in" className="rounded-full active:opacity-90">
+            <Avatar size="sm" path={null} name={null} />
+          </Link>
+        ) : loading ? (
+          <SkeletonCircle className="h-10 w-10" />
+        ) : (
+          <Link href="/profile" aria-label="Open your profile" className="rounded-full active:opacity-90">
+            <Avatar size="sm" path={avatarPath} name={displayName} />
+          </Link>
+        )}
+      </div>
 
       <div className="flex min-w-0 flex-row items-center gap-3">
         {guest ? null : loading ? (
