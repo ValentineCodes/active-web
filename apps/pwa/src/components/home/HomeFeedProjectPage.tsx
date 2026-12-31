@@ -13,7 +13,7 @@ import { MARKET } from '@/config';
 import {
   formatAgo,
   formatCoarseLocationLabel,
-  formatDetailDeadlineRelative,
+  formatFeedDeadlineRelative,
   formatMoney,
 } from '@/lib/format';
 import {
@@ -81,7 +81,7 @@ export function HomeFeedProjectPage({
   const postedLabel = project.posted_at ? formatAgo(project.posted_at) : null;
   const budgetMajor = project.budget_total_kobo / 100;
   const fundingDeadlineLabel = project.funding_deadline_at
-    ? formatDetailDeadlineRelative(project.funding_deadline_at)
+    ? formatFeedDeadlineRelative(project.funding_deadline_at)
     : null;
   const locationLabel = locationLabelForProject(project);
   const titleClass = lightCopy
@@ -96,8 +96,9 @@ export function HomeFeedProjectPage({
     : 'text-xs font-normal leading-3 text-subtle';
   const whenChipClass = lightCopy ? 'rounded-full border border-white/15 bg-black/30 px-4 py-1.5' : 'rounded-full border border-hairline bg-surface px-4 py-1.5';
   const whenTextClass = lightCopy ? 'text-sm font-semibold text-white' : 'text-sm font-semibold text-ink';
+  const whenIconColor = lightCopy ? '#ffffff' : colors.ink;
   const footerBorderClass = lightCopy ? 'border-t border-white/15' : 'border-t border-hairline';
-  const locationIconColor = lightCopy ? '#ffffff' : colors.ink;
+  const locationIconColor = whenIconColor;
   const locationTextClass = lightCopy ? 'text-sm font-medium text-white' : 'text-sm font-medium text-ink';
 
   const openProject = () => {
@@ -156,6 +157,7 @@ export function HomeFeedProjectPage({
       bodyClass={bodyClass}
       whenChipClass={whenChipClass}
       whenTextClass={whenTextClass}
+      whenIconColor={whenIconColor}
       footerBorderClass={footerBorderClass}
       locationIconColor={locationIconColor}
       locationTextClass={locationTextClass}
@@ -280,6 +282,7 @@ function ProjectDetails({
   bodyClass,
   whenChipClass,
   whenTextClass,
+  whenIconColor,
   footerBorderClass,
   locationIconColor,
   locationTextClass,
@@ -293,6 +296,7 @@ function ProjectDetails({
   bodyClass: string;
   whenChipClass: string;
   whenTextClass: string;
+  whenIconColor: string;
   footerBorderClass: string;
   locationIconColor: string;
   locationTextClass: string;
@@ -305,6 +309,7 @@ function ProjectDetails({
         </span>
         {fundingDeadlineLabel ? (
           <span className={cn(whenChipClass, 'inline-flex items-center gap-1.5')}>
+            <IonIcon icon={ionIcons['hourglass-outline']} size={14} color={whenIconColor} />
             <span className={whenTextClass}>{fundingDeadlineLabel}</span>
           </span>
         ) : null}

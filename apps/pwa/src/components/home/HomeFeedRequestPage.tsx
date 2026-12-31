@@ -14,7 +14,7 @@ import type { Position } from '@/lib/geolocation';
 import {
   formatAgo,
   formatMoney,
-  formatDetailDeadlineRelative,
+  formatFeedDeadlineRelative,
 } from '@/lib/format';
 import {
   HOME_FEED_CARD_DETAILS_OVERLAY_CLASS,
@@ -108,8 +108,9 @@ export function HomeFeedRequestPage({
   const metaSubClass = lightCopy ? 'text-xs font-normal leading-3 text-white/70' : 'text-xs font-normal leading-3 text-subtle';
   const whenChipClass = lightCopy ? 'rounded-full border border-white/15 bg-black/30 px-4 py-1.5' : 'rounded-full border border-hairline bg-surface px-4 py-1.5';
   const whenTextClass = lightCopy ? 'text-sm font-semibold text-white' : 'text-sm font-semibold text-ink';
+  const whenIconColor = lightCopy ? '#ffffff' : colors.ink;
   const footerBorderClass = lightCopy ? 'border-t border-white/15' : 'border-t border-hairline';
-  const locationIconColor = lightCopy ? '#ffffff' : colors.ink;
+  const locationIconColor = whenIconColor;
   const locationTextClass = lightCopy ? 'text-sm font-medium text-white' : 'text-sm font-medium text-ink';
 
   const openDisabled = !isOwnRequest && waiting;
@@ -172,6 +173,7 @@ export function HomeFeedRequestPage({
       bodyClass={bodyClass}
       whenChipClass={whenChipClass}
       whenTextClass={whenTextClass}
+      whenIconColor={whenIconColor}
       footerBorderClass={footerBorderClass}
       locationIconColor={locationIconColor}
       locationTextClass={locationTextClass}
@@ -304,6 +306,7 @@ function RequestDetails({
   bodyClass,
   whenChipClass,
   whenTextClass,
+  whenIconColor,
   footerBorderClass,
   locationIconColor,
   locationTextClass,
@@ -318,6 +321,7 @@ function RequestDetails({
   bodyClass: string;
   whenChipClass: string;
   whenTextClass: string;
+  whenIconColor: string;
   footerBorderClass: string;
   locationIconColor: string;
   locationTextClass: string;
@@ -329,7 +333,8 @@ function RequestDetails({
         {formatMoney(request.offered_amount!, request.currency!)}
       </span>
       <span className={cn(whenChipClass, 'inline-flex items-center gap-1.5')}>
-        <span className={whenTextClass}>{formatDetailDeadlineRelative(request.scheduled_for)}</span>
+        <IonIcon icon={ionIcons['hourglass-outline']} size={14} color={whenIconColor} />
+        <span className={whenTextClass}>{formatFeedDeadlineRelative(request.scheduled_for)}</span>
       </span>
     </div>
 

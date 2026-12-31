@@ -225,25 +225,7 @@ export function formatAgo(iso: string): string {
   return `${distance} ago`;
 }
 
-const DEADLINE_COUNT_WORDS = [
-  'zero',
-  'one',
-  'two',
-  'three',
-  'four',
-  'five',
-  'six',
-  'seven',
-  'eight',
-  'nine',
-  'ten',
-  'eleven',
-  'twelve',
-] as const;
-
 function deadlineCountWord(n: number): string {
-  const word = DEADLINE_COUNT_WORDS[n];
-  if (word !== undefined) return word;
   return String(n);
 }
 
@@ -285,6 +267,21 @@ export function formatDetailDeadlineRelative(
   return formatDeadlineRelativePlain(deadlineIso, now);
 }
 
+/** Feed post cards — prefixes “Ends …” (future) or “Ended …” (past). */
+export function formatFeedDeadlineRelative(
+  deadlineIso: string | null | undefined,
+  now = new Date(),
+): string {
+  if (!deadlineIso) return 'ends today';
+
+  const date = new Date(deadlineIso);
+  if (Number.isNaN(date.getTime())) return 'ends today';
+
+  const { future, phrase } = deadlineRelativeParts(date, now);
+  const label = future ? `ends ${phrase}` : `ended ${phrase}`;
+  return label.toLowerCase();
+}
+
 /** For “respond by …” / “until …” copy — avoids “by in five days”. */
 export function formatDeadlineRespondByPhrase(
   deadlineIso: string | null | undefined,
@@ -308,13 +305,12 @@ function deadlineRelativeParts(date: Date, now: Date): DeadlineRelativeParts {
       const minutes = Math.max(1, differenceInMinutes(now, date));
       return {
         future: false,
-        phrase:
-          minutes === 1 ? 'one minute ago' : `${deadlineCountWord(minutes)} minutes ago`,
+        phrase: minutes === 1 ? '1 minute ago' : `${deadlineCountWord(minutes)} minutes ago`,
       };
     }
     return {
       future: false,
-      phrase: hours === 1 ? 'one hour ago' : `${deadlineCountWord(hours)} hours ago`,
+      phrase: hours === 1 ? '1 hour ago' : `${deadlineCountWord(hours)} hours ago`,
     };
   }
 
