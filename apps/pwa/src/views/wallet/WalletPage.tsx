@@ -65,14 +65,22 @@ export function WalletPage() {
   const hasLockedFunds = locked > 0 || pending > 0;
 
   return (
-    <FlowScreen title="Wallet" onBack={() => router.back()} bodyClassName="space-y-6">
+    <FlowScreen title="Wallet" onBack={() => router.back()} bodyClassName="space-y-6 !px-4">
       <div className="relative z-10 shrink-0 overflow-hidden rounded-3xl border border-hairline bg-elevated">
-        <div className="flex flex-col gap-2 px-5 pb-4 pt-5">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(120% 90% at 100% 0%, rgb(var(--token-active) / 0.16) 0%, rgb(var(--token-active) / 0) 60%)',
+          }}
+          aria-hidden
+        />
+        <div className="relative flex flex-col gap-2 px-5 pb-4 pt-5">
           <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Available</p>
           <p className="text-4xl font-bold text-ink">{formatMoney(available, currency)}</p>
         </div>
-        <WalletHairline />
-        <div className="flex flex-row">
+        <div className="relative"><WalletHairline /></div>
+        <div className="relative flex flex-row">
           <div className="flex flex-1 flex-col gap-1 px-5 py-4">
             <p className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-subtle">
               Locked
@@ -88,8 +96,8 @@ export function WalletPage() {
             <p className="text-lg font-semibold text-ink">{formatMoney(total, currency)}</p>
           </div>
         </div>
-        <WalletHairline />
-        <div className="flex flex-row gap-3 border-t border-hairline p-4">
+        <div className="relative"><WalletHairline /></div>
+        <div className="relative flex flex-row gap-3 p-4">
           <Button
             label="Add Money"
             variant="active"
@@ -136,7 +144,7 @@ export function WalletPage() {
             message="Deposits and payments for requests will show up here."
           />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-hairline bg-elevated px-4">
+          <div>
             {preview.map((row, index) => (
               <WalletActivityRow
                 key={row.id!}
@@ -165,7 +173,7 @@ function LockedNotice({ amount, className }: { amount: string; className?: strin
   return (
     <div
       className={cn(
-        'flex flex-row items-center gap-3 rounded-2xl border border-hairline bg-elevated px-4 py-3.5',
+        'flex flex-row items-center gap-3 rounded-2xl border border-warning/25 bg-warning-soft px-4 py-3.5',
         className,
       )}
     >

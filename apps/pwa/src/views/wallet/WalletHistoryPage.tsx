@@ -47,7 +47,7 @@ export function WalletHistoryPage() {
   }
 
   return (
-    <FlowScreen title="Transaction history" backTo="/wallet" bodyClassName="flex flex-col gap-4">
+    <FlowScreen title="Transaction history" backTo="/wallet" bodyClassName="flex flex-col gap-4 !px-4">
       {sections.length === 0 ? (
         activity.isPending ? (
           <ActivityCardListSkeleton count={6} />
@@ -63,7 +63,7 @@ export function WalletHistoryPage() {
         sections.map((section) => (
           <section key={section.key} className="flex flex-col gap-2">
             <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-subtle">{section.title}</h2>
-            <div className="overflow-hidden rounded-2xl border border-hairline bg-elevated px-4">
+            <div>
               {section.items.map((item, index) => (
                 <WalletActivityRow
                   key={item.id}
