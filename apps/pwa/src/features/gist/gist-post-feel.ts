@@ -1,16 +1,16 @@
 /** Order is the order shown in the picker. */
 export const GIST_POST_FEELS = [
   'info',
-  'happy',
-  'love',
   'laugh',
-  'wow',
+  'love',
+  'crying',
+  'angry',
   'celebrate',
+  'happy',
+  'wow',
   'thinking',
   'sad',
-  'crying',
   'scared',
-  'angry',
 ] as const;
 
 export type GistPostFeel = (typeof GIST_POST_FEELS)[number];
