@@ -151,6 +151,12 @@ import {
   formatGroupMemberNames,
   groupMemberLineLabels,
 } from '@/features/projects/project-group-chat-display';
+import {
+  conversationMuteMenuAction,
+  useMutedConversationIds,
+  useSetConversationMuted,
+} from '@/features/requests/conversation-mute-api';
+import { ConversationMuteConfirmSheet } from '@/components/conversation/ConversationMuteConfirmSheet';
 import { useMarkConversationReadWhenVisible } from '@/features/requests/conversation-inbox-api';
 import {
   closeRequestConversation,
@@ -700,6 +706,10 @@ export function ConversationPage() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.requestConversation(requestId) });
   }, [conversationId, queryClient, requestId]);
 
+  const mutedConversationIds = useMutedConversationIds();
+  const setConversationMuted = useSetConversationMuted();
+  const [muteConfirmOpen, setMuteConfirmOpen] = useState(false);
+
   const [gistChatCloseConfirmOpen, setGistChatCloseConfirmOpen] = useState(false);
   const [gistChatCloseLoading, setGistChatCloseLoading] = useState(false);
   const [gistChatCloseError, setGistChatCloseError] = useState<string | null>(null);
@@ -1228,6 +1238,14 @@ export function ConversationPage() {
   const gistChatClosed =
     isGistGroupChat && conversation.data.chatAccessMode === 'closed';
   const viewerIsRequestOwner = userId === conversation.data.requesterId;
+  const muteAction = conversationId
+    ? conversationMuteMenuAction({
+        muted: mutedConversationIds.has(conversationId),
+        chatOpen: conversation.data.chatAccessMode !== 'closed' && !viewerGistChatBlocked,
+        onMute: () => setMuteConfirmOpen(true),
+        onUnmute: () => setConversationMuted.mutate({ conversationId, muted: false }),
+      })
+    : null;
   const viewerIsWorker = userId === conversation.data.selectedUserId;
   const requestChatClosed =
     isRequestChat && conversation.data.chatAccessMode === 'closed';
@@ -1282,6 +1300,7 @@ export function ConversationPage() {
         actions={
           isRequestChat ? (
             <RequestChatHeaderMenu
+              muteAction={muteAction}
               viewerIsOwner={viewerIsRequestOwner}
               chatAccessMode={conversation.data.chatAccessMode}
               onGoToRequest={() => router.push(`/request/${requestId}`)}
@@ -1291,12 +1310,14 @@ export function ConversationPage() {
             />
           ) : isProjectChat ? (
             <ProjectChatHeaderMenu
+              muteAction={muteAction}
               onGoToProject={() => router.push(`/project/${requestId}`)}
               onRequestDelete={() => setMarketplaceChatHideConfirmOpen(true)}
             />
           ) : isGistGroupChat && gistId ? (
             viewerIsGistOwner ? (
               <GistChatOwnerHeaderMenu
+                muteAction={muteAction}
                 onGoToGists={() => router.push(`/gist/${gistId}`)}
                 chatAccessMode={conversation.data.chatAccessMode}
                 onRequestCloseChat={() => setGistChatCloseConfirmOpen(true)}
@@ -1304,11 +1325,12 @@ export function ConversationPage() {
               />
             ) : userId ? (
               <GistChatMemberHeaderMenu
+                muteAction={muteAction}
                 onGoToGists={() => router.push(`/gist/${gistId}`)}
                 onRequestDelete={() => setGistChatLeaveConfirmOpen(true)}
               />
             ) : (
-              <GistChatMemberHeaderMenu onGoToGists={() => router.push(`/gist/${gistId}`)} />
+              <GistChatMemberHeaderMenu muteAction={muteAction} onGoToGists={() => router.push(`/gist/${gistId}`)} />
             )
           ) : undefined
         }
@@ -1551,6 +1573,19 @@ export function ConversationPage() {
         loading={blockingMember}
         onClose={() => setBlockGistMemberMessage(null)}
         onConfirm={() => void confirmBlockGistMember()}
+      />
+
+      <ConversationMuteConfirmSheet
+        open={muteConfirmOpen}
+        loading={setConversationMuted.isPending}
+        onClose={() => setMuteConfirmOpen(false)}
+        onConfirm={() => {
+          if (!conversationId) return;
+          setConversationMuted.mutate(
+            { conversationId, muted: true },
+            { onSuccess: () => setMuteConfirmOpen(false) },
+          );
+        }}
       />
 
       <GistChatCloseConfirmModal

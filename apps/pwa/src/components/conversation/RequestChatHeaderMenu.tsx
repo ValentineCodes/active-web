@@ -2,10 +2,13 @@
 
 import { useMemo } from 'react';
 
+import { withMuteAction } from '@/features/requests/conversation-mute-api';
+import type { OverflowMenuAction } from '@/features/social/overflow-menu-actions';
 import { PostOverflowMenuButton } from '@/components/social/PostOverflowMenuButton';
 import { requestChatHeaderMenuActions } from '@/features/requests/request-chat-header-menu';
 
 export function RequestChatHeaderMenu({
+  muteAction,
   viewerIsOwner,
   chatAccessMode,
   onGoToRequest,
@@ -13,6 +16,7 @@ export function RequestChatHeaderMenu({
   onReopenChat,
   onRequestDelete,
 }: {
+  muteAction?: OverflowMenuAction | null;
   viewerIsOwner: boolean;
   chatAccessMode: Parameters<typeof requestChatHeaderMenuActions>[0]['chatAccessMode'];
   onGoToRequest: () => void;
@@ -36,7 +40,7 @@ export function RequestChatHeaderMenu({
   return (
     <PostOverflowMenuButton
       crossAlign="center"
-      menuActions={menuActions}
+      menuActions={withMuteAction(menuActions, muteAction)}
       accessibilityLabel="Request chat options"
     />
   );

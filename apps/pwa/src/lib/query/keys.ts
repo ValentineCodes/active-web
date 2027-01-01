@@ -87,6 +87,7 @@ export const queryKeys = {
   projectGroupConversationMembers: (conversationId: string) =>
     ['project-group-conversation-members', conversationId] as const,
   conversationInbox: ['conversation-inbox'] as const,
+  conversationMutes: ['conversation-mutes'] as const,
   conversationInboxUnreadCount: ['conversation-inbox-unread-count'] as const,
   avatarUrl: (path: string) => ['avatar-url', path] as const,
   requestAttachmentUrl: (path: string) => ['request-attachment-url', path] as const,

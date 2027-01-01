@@ -2,6 +2,8 @@
 
 import { useMemo } from 'react';
 
+import { withMuteAction } from '@/features/requests/conversation-mute-api';
+import type { OverflowMenuAction } from '@/features/social/overflow-menu-actions';
 import { PostOverflowMenuButton } from '@/components/social/PostOverflowMenuButton';
 import {
   gistChatOwnerHeaderMenuActions,
@@ -9,11 +11,13 @@ import {
 } from '@/features/gist/gist-chat-owner-header-menu';
 
 export function GistChatOwnerHeaderMenu({
+  muteAction,
   onGoToGists,
   chatAccessMode,
   onRequestCloseChat,
   onReopenChat,
 }: {
+  muteAction?: OverflowMenuAction | null;
   onGoToGists: () => void;
   chatAccessMode: GistChatAccessMode | null | undefined;
   onRequestCloseChat: () => void;
@@ -33,7 +37,7 @@ export function GistChatOwnerHeaderMenu({
   return (
     <PostOverflowMenuButton
       crossAlign="center"
-      menuActions={menuActions}
+      menuActions={withMuteAction(menuActions, muteAction)}
       accessibilityLabel="Gist chat options"
     />
   );

@@ -9,6 +9,24 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      conversation_mutes: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       admin_audit_events: {
         Row: {
           action: string
@@ -4909,6 +4927,10 @@ export type Database = {
       }
     }
     Functions: {
+      set_conversation_muted: {
+        Args: { p_conversation_id: string; p_muted: boolean }
+        Returns: undefined
+      }
       _append_project_group_worker_assigned_message: {
         Args: {
           p_assignment_id: string

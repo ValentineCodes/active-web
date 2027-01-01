@@ -1,8 +1,12 @@
 'use client';
 
+import { useCallback, useRef, useState } from 'react';
+
 import Link from '@/components/AppLink';
 
 import { GistGroupMessageAvatar } from '@/components/conversation/GistGroupMessageAvatar';
+import { useGroupChatMessageLongPress } from '@/components/conversation/use-group-chat-message-long-press';
+import { InboxChatActionsSheet } from '@/components/messages/InboxChatActionsSheet';
 import { Avatar } from '@/components/ui/Avatar';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { SkeletonCircle, SkeletonLine } from '@/components/ui/Skeleton';
@@ -14,6 +18,7 @@ import {
   messageInboxKindLabel,
   messageInboxPreviewLine,
 } from '@/features/requests/message-inbox-display';
+import { useMutedConversationIds } from '@/features/requests/conversation-mute-api';
 import { conversationHref } from '@/lib/conversation-navigation';
 import type { ConversationInboxItem } from '@/features/requests/conversation-inbox-api';
 import { cn } from '@/lib/cn';
@@ -34,10 +39,36 @@ export function MessageInboxListItem({
     userId,
   );
   const kind = messageInboxKindLabel(row.kind);
+  const muted = useMutedConversationIds().has(row.conversationId);
+  const [actionsMounted, setActionsMounted] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const longPressedRef = useRef(false);
+  const openActions = useCallback(() => {
+    longPressedRef.current = true;
+    setActionsMounted(true);
+    setActionsOpen(true);
+  }, []);
+  const longPress = useGroupChatMessageLongPress(openActions, true);
 
   return (
+    <>
+    <div
+      className="touch-pan-y select-none [-webkit-touch-callout:none]"
+      {...longPress}
+      onPointerDown={(event) => {
+        longPressedRef.current = false;
+        longPress.onPointerDown(event);
+      }}
+      // Lifting the finger after a long press must not also open the chat.
+      onClickCapture={(event) => {
+        if (!longPressedRef.current) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
     <Link
       href={conversationHref(row.conversationId, '/messages')}
+      draggable={false}
       className="flex w-full flex-row gap-3 px-5 active:opacity-80"
     >
       <span className="flex shrink-0 items-center py-3.5">
@@ -60,13 +91,24 @@ export function MessageInboxListItem({
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-row items-center gap-2">
-            <span
-              className={cn(
-                'min-w-0 flex-1 truncate text-base text-ink',
-                unread ? 'font-bold' : 'font-semibold',
-              )}
-            >
-              {row.title}
+            <span className="flex min-w-0 flex-1 flex-row items-center gap-1">
+              <span
+                className={cn(
+                  'min-w-0 truncate text-base text-ink',
+                  unread ? 'font-bold' : 'font-semibold',
+                )}
+              >
+                {row.title}
+              </span>
+              {muted ? (
+                <span className="flex shrink-0" aria-label="Muted">
+                  <IonIcon
+                    icon={ionIcons['notifications-off-outline']}
+                    size={14}
+                    color={colors.muted}
+                  />
+                </span>
+              ) : null}
             </span>
             <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-subtle">
               {kind}
@@ -103,6 +145,11 @@ export function MessageInboxListItem({
         </span>
       </span>
     </Link>
+    </div>
+    {actionsMounted ? (
+      <InboxChatActionsSheet row={row} open={actionsOpen} onClose={() => setActionsOpen(false)} />
+    ) : null}
+    </>
   );
 }
 

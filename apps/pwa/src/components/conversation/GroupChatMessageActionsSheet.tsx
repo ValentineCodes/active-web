@@ -28,7 +28,7 @@ function GroupChatMessageSheetActionIcon({
   return <IonIcon icon={action.icon.src} size={22} color={color} />;
 }
 
-function GroupChatMessageSheetActionRow({
+export function GroupChatMessageSheetActionRow({
   action,
   onSelect,
 }: {
