@@ -13,7 +13,11 @@ import {
 import { ConversationAttachmentUploadOverlay } from '@/components/conversation/ConversationComposerAttachmentPreview';
 import { ConversationImageCountBadge } from '@/components/conversation/ConversationImageCountBadge';
 import { FileAttachmentRow } from '@/components/conversation/FileAttachmentRow';
-import { ConversationAttachmentViewer, ConversationImageGalleryViewer } from '@/components/conversation/ConversationMediaViewer';
+import {
+  ConversationAttachmentViewer,
+  ConversationFileViewer,
+  ConversationImageGalleryViewer,
+} from '@/components/conversation/ConversationMediaViewer';
 import { attachmentToMediaItem } from '@/components/media/media-viewer-types';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
@@ -187,21 +191,18 @@ function ImageGalleryStack({
   const hasStorage = Boolean(lead && lead.storagePath.length > 0);
   const localPreviewUri = lead ? resolveAttachmentLocalPreviewUri(lead) : undefined;
   const signedUrl = useConversationAttachmentUrl(
-    !batch.manualRequired && hasStorage && lead ? lead.storagePath : null,
+    !batch.manualRequired && hasStorage && lead && !localPreviewUri ? lead.storagePath : null,
   );
 
-  const autoThumbUri =
-    signedUrl.data ??
-    (localPreviewUri && (signedUrl.isPending || signedUrl.isError) ? localPreviewUri : null);
+  const autoThumbUri = localPreviewUri ?? signedUrl.data ?? null;
 
   const resolvedThumbUri = batch.manualRequired ? batch.leadUri : autoThumbUri;
 
   const openGallery = useCallback(() => {
     if (batch.manualRequired && batch.accessPhase !== 'ready') return;
     if (!resolvedThumbUri) return;
-    if (!batch.manualRequired && signedUrl.isPending) return;
     setViewerOpen(true);
-  }, [batch.accessPhase, batch.manualRequired, resolvedThumbUri, signedUrl.isPending]);
+  }, [batch.accessPhase, batch.manualRequired, resolvedThumbUri]);
 
   if (!lead) return null;
 
@@ -245,9 +246,7 @@ function ImageGalleryStack({
 
   const galleryItems = images.map((attachment) => ({
     ...attachmentToMediaItem(attachment),
-    uri: batch.manualRequired
-      ? batch.urisById[attachment.id] ?? attachment.localPreviewUri
-      : undefined,
+    uri: batch.urisById[attachment.id] ?? resolveAttachmentLocalPreviewUri(attachment),
   }));
 
   return (
@@ -310,8 +309,11 @@ function AttachmentTile({
   const access = useConversationAttachmentAccess(attachment);
   const label = attachmentAccessibilityLabel(attachment);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [fileViewerOpen, setFileViewerOpen] = useState(false);
   const showUploadOverlay = shouldShowAttachmentUploadOverlay(attachment, upload);
   const downloadLabel = `Download ${label}`;
+  const filePreviewable =
+    attachment.mimeType === 'application/pdf' || attachment.mimeType.startsWith('text/');
 
   const uploadOverlay = showUploadOverlay ? (
     <ConversationAttachmentUploadOverlay
@@ -328,12 +330,25 @@ function AttachmentTile({
 
   const openFile = useCallback(() => {
     if (!access.openUri) return;
+    /** `window.open` is unreliable for installed iOS PWAs. Previewable files (PDF, text) open
+     * in an in-app viewer instead of navigating away; other types fall back to a direct download,
+     * same as a desktop browser would do for a file it can't render inline. */
+    if (filePreviewable) {
+      setFileViewerOpen(true);
+      return;
+    }
     try {
-      window.open(access.openUri, '_blank', 'noopener,noreferrer');
+      const link = document.createElement('a');
+      link.href = access.openUri;
+      link.download = attachment.fileName ?? '';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
     } catch {
       toast.error('Could not open this file.');
     }
-  }, [access.openUri]);
+  }, [access.openUri, attachment.fileName, filePreviewable]);
 
   if (access.accessPhase === 'prompt') {
     return (
@@ -401,6 +416,15 @@ function AttachmentTile({
           minWidth={THUMB_WIDTH}
         />
         {uploadOverlay}
+        {fileViewerOpen ? (
+          <ConversationFileViewer
+            visible
+            fileUri={viewerUri}
+            downloadUri={access.openUri}
+            fileName={attachment.fileName ?? 'File'}
+            onClose={() => setFileViewerOpen(false)}
+          />
+        ) : null}
       </div>
     );
   }

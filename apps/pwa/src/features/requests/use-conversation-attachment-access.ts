@@ -27,7 +27,8 @@ function attachmentNeedsManualDownload(
 ): boolean {
   if (autoDownload) return false;
   if (attachment.storagePath.length === 0) return false;
-  return true;
+  // A local preview means this device sent it, so there is nothing to download.
+  return !resolveAttachmentLocalPreviewUri(attachment);
 }
 
 function attachmentCacheMeta(attachment: RequestMessageAttachment): ConversationAttachmentCacheMeta {
@@ -46,11 +47,7 @@ export function useConversationAttachmentAccess(attachment: RequestMessageAttach
   const [autoDownload] = useChatAttachmentAutoDownloadPreference();
   const hasStorage = attachment.storagePath.length > 0;
   const manualRequired = attachmentNeedsManualDownload(attachment, autoDownload);
-  const localPreviewUri = manualRequired
-    ? hasStorage
-      ? undefined
-      : resolveAttachmentLocalPreviewUri(attachment)
-    : resolveAttachmentLocalPreviewUri(attachment);
+  const localPreviewUri = resolveAttachmentLocalPreviewUri(attachment);
   const cacheMeta = useMemo(
     () => attachmentCacheMeta(attachment),
     [attachment.fileName, attachment.fileSize, attachment.mimeType],
@@ -110,6 +107,37 @@ export function useConversationAttachmentAccess(attachment: RequestMessageAttach
       setProgress(null);
     }
   }, [manualRequired]);
+
+  const backgroundCacheRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (manualRequired || !hasStorage || localPreviewUri || persistedUri) return;
+    if (backgroundCacheRef.current === attachment.storagePath) return;
+    backgroundCacheRef.current = attachment.storagePath;
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    /** Auto-download only streams a signed URL for display; cache the bytes too so toggling
+     * auto-download off later doesn't require a full redownload. */
+    void downloadConversationAttachmentToBlobUrl(
+      attachment.storagePath,
+      () => {},
+      controller.signal,
+      cacheMeta,
+    )
+      .then((blobUrl) => {
+        if (!cancelled) revokeBlobUrl(blobUrl);
+      })
+      .catch(() => {
+        if (!cancelled) backgroundCacheRef.current = null;
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [manualRequired, hasStorage, localPreviewUri, persistedUri, attachment.storagePath, cacheMeta]);
 
   const readyUri = persistedUri;
 

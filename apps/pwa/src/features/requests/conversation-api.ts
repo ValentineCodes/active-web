@@ -13,6 +13,7 @@ import {
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { useOptionalUserId } from '@/features/auth/use-user-id';
+import { cacheSentConversationAttachment } from '@/features/requests/conversation-attachment-download';
 import {
   parseRequestMessageAttachments,
   type RequestMessage,
@@ -1357,7 +1358,23 @@ export function useSendRequestMessageAttachment(
         shouldCancel,
         onAttachmentStateChange,
         onUploadProgress,
-        onMessageReserved,
+        onMessageReserved: (messageId, slots) => {
+          // The server assigns new ids and paths, so file the local copy under those too.
+          slots.forEach((slot, index) => {
+            const prepared = items[index]?.prepared;
+            if (!prepared) return;
+            rememberOutgoingAttachmentLocalPreview(
+              { id: slot.attachmentId, storagePath: slot.storagePath },
+              prepared.localUri,
+            );
+            void cacheSentConversationAttachment(slot.storagePath, prepared.localUri, {
+              fileName: prepared.fileName,
+              mimeType: prepared.mimeType,
+              fileSize: prepared.fileSize,
+            });
+          });
+          onMessageReserved?.(messageId);
+        },
       });
 
       return {

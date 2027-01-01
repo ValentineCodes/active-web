@@ -10,9 +10,6 @@ const DB_NAME = 'active-conversation-attachment-cache';
 const DB_VERSION = 1;
 const STORE_NAME = 'blobs';
 
-/** Stay conservative for low-memory devices (e.g. Raspberry Pi-class browsers). */
-export const CONVERSATION_ATTACHMENT_CACHE_MAX_BYTES = 96 * 1024 * 1024;
-
 export type ConversationAttachmentCacheMeta = {
   fileName: string | null;
   mimeType: string;
@@ -57,7 +54,6 @@ function runTransaction<T>(
         const store = tx.objectStore(STORE_NAME);
         const result = run(store);
         tx.oncomplete = () => resolve(result instanceof IDBRequest ? result.result : undefined);
-        tx.onerror = () => reject(tx.error ?? new Error('Attachment cache transaction failed.'));
         tx.onabort = () => reject(tx.error ?? new Error('Attachment cache transaction aborted.'));
       }),
   );
@@ -88,32 +84,45 @@ async function deleteRecord(storagePath: string): Promise<void> {
   await runTransaction('readwrite', (store) => store.delete(key));
 }
 
-async function sumCacheBytes(): Promise<number> {
-  const rows = await listRecordsByLastAccessedAsc();
-  return rows.reduce((total, row) => total + row.byteSize, 0);
-}
-
-async function evictOldestUntilUnderLimit(keepStoragePath: string, incomingByteSize: number) {
-  let total = await sumCacheBytes();
-  const existing = await readRecord(keepStoragePath);
-  if (existing) total -= existing.byteSize;
-  total += incomingByteSize;
-
-  if (total <= CONVERSATION_ATTACHMENT_CACHE_MAX_BYTES) return;
-
-  const rows = await listRecordsByLastAccessedAsc();
-  for (const row of rows) {
-    if (total <= CONVERSATION_ATTACHMENT_CACHE_MAX_BYTES) break;
-    if (row.storagePath === keepStoragePath) continue;
-    await deleteRecord(row.storagePath);
-    total -= row.byteSize;
+/** No size cap: old files are dropped only when the device refuses a write for lack of space. */
+async function putEvictingWhenFull(record: ConversationAttachmentCacheRecord): Promise<void> {
+  let oldest: ConversationAttachmentCacheRecord[] | null = null;
+  for (;;) {
+    try {
+      await runTransaction('readwrite', (store) => store.put(record));
+      return;
+    } catch (error) {
+      if (!(error instanceof DOMException) || error.name !== 'QuotaExceededError') throw error;
+      oldest ??= (await listRecordsByLastAccessedAsc()).filter(
+        (row) => row.storagePath !== record.storagePath,
+      );
+      const victim = oldest.shift();
+      if (!victim) throw error;
+      await deleteRecord(victim.storagePath);
+    }
   }
 }
 
+/** Asks the browser not to clear the cache on its own; it may decline. */
+function requestPersistentStorage() {
+  if (typeof navigator === 'undefined') return;
+  void navigator.storage?.persist?.().catch(() => undefined);
+}
+
+/** Buckets share one IndexedDB store; prefixing keeps a request-media path from ever
+ * colliding with a conversation-media path of the same shape. */
+function cacheKey(bucket: AttachmentCacheBucket, storagePath: string): string {
+  return `${bucket}:${normalizeConversationAttachmentStoragePath(storagePath)}`;
+}
+
+export type AttachmentCacheBucket = 'conversation' | 'request';
+
 export async function readConversationAttachmentCacheBlob(
   storagePath: string,
+  bucket: AttachmentCacheBucket = 'conversation',
 ): Promise<Blob | null> {
-  const record = await readRecord(storagePath);
+  const key = cacheKey(bucket, storagePath);
+  const record = await readRecord(key);
   if (!record) return null;
 
   const blob = await displayableBlobFromCacheBytes(record.blob, record.mimeType);
@@ -124,7 +133,7 @@ export async function readConversationAttachmentCacheBlob(
     (declaredMime.startsWith('video/') &&
       !attachmentVideoCacheBlobIsComplete(blob.size, record.fileSize))
   ) {
-    await deleteRecord(storagePath);
+    await deleteRecord(key);
     return null;
   }
 
@@ -135,14 +144,15 @@ export async function writeConversationAttachmentCache(
   storagePath: string,
   blob: Blob,
   meta: ConversationAttachmentCacheMeta,
+  bucket: AttachmentCacheBucket = 'conversation',
 ): Promise<void> {
-  const key = normalizeConversationAttachmentStoragePath(storagePath);
+  const key = cacheKey(bucket, storagePath);
   const cachedBlob = await prepareAttachmentBlobForCache(blob, meta.mimeType);
   if (!attachmentCacheBlobMeetsDeclaredSize(cachedBlob.size, meta.fileSize)) {
     return;
   }
   const byteSize = cachedBlob.size;
-  await evictOldestUntilUnderLimit(key, byteSize);
+  requestPersistentStorage();
   const now = Date.now();
   const record: ConversationAttachmentCacheRecord = {
     storagePath: key,
@@ -154,5 +164,5 @@ export async function writeConversationAttachmentCache(
     cachedAtMs: now,
     lastAccessedMs: now,
   };
-  await runTransaction('readwrite', (store) => store.put(record));
+  await putEvictingWhenFull(record);
 }

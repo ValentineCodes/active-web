@@ -13,7 +13,7 @@ import { ionIcons } from '@/components/ui/ion-icons';
 import { useAvatarUrl } from '@/features/profile/avatar-url';
 import { useCatalogueMediaUrl } from '@/features/profile/catalogue-api';
 import { useConversationAttachmentUrl } from '@/features/requests/conversation-attachment-url';
-import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
+import { useRequestAttachmentCachedUri, useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 import { zIndex } from '@/design-system/layout';
 import { cn } from '@/lib/cn';
 
@@ -30,6 +30,7 @@ function useResolvedMediaUri(item: MediaViewerItem): string | null {
     storage === 'conversation' && item.path.length > 0 ? item.path : null,
   );
   const requestUrl = useRequestAttachmentUrl(storage === 'request' ? item.path : null);
+  const requestCachedUri = useRequestAttachmentCachedUri(storage === 'request' ? item.path : null);
 
   if (item.uri) return item.uri;
 
@@ -43,7 +44,7 @@ function useResolvedMediaUri(item: MediaViewerItem): string | null {
     );
   }
   if (storage === 'avatar') return avatarUrl.data ?? null;
-  if (storage === 'request') return requestUrl.data ?? null;
+  if (storage === 'request') return requestCachedUri ?? requestUrl.data ?? null;
   return catalogueUrl.data ?? null;
 }
 

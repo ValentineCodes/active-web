@@ -270,7 +270,7 @@ export async function uploadConversationChatMessage(input: {
     attachmentId: string,
     state: ConversationAttachmentUploadState,
   ) => void;
-  onMessageReserved?: (messageId: string) => void;
+  onMessageReserved?: (messageId: string, slots: ReservedConversationAttachmentSlot[]) => void;
 }): Promise<ConversationChatMessageUploadResult> {
   const {
     conversationId,
@@ -354,7 +354,7 @@ export async function uploadConversationChatMessage(input: {
       throw new Error(CONVERSATION_ATTACHMENT_USER_ERRORS.uploadFailed);
     }
 
-    onMessageReserved?.(messageId);
+    onMessageReserved?.(messageId, reservedSlots);
 
     const slotByAttachmentId = new Map(reservedSlots.map((slot) => [slot.attachmentId, slot]));
 

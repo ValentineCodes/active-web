@@ -82,12 +82,7 @@ export function SettingsPage() {
             <ToggleSwitch
               aria-label="Auto-download chat media"
               checked={chatAutoDownload}
-              onChange={(next) => {
-                setChatAutoDownload(next);
-                toast.success(
-                  next ? 'Chat media will download automatically' : 'Tap to download chat attachments',
-                );
-              }}
+              onChange={(next) => setChatAutoDownload(next)}
             />
           </div>
           <div className="flex flex-col gap-3 px-4 py-4">

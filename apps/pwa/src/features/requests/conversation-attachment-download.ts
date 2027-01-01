@@ -161,3 +161,18 @@ export async function downloadConversationAttachmentToBlobUrl(
   });
   return blobUrl;
 }
+/** Keeps the sender's own bytes so sent media never needs downloading, even after a reload. */
+export async function cacheSentConversationAttachment(
+  storagePath: string,
+  localUri: string,
+  meta: ConversationAttachmentCacheMeta,
+): Promise<void> {
+  try {
+    const blob = await (await fetch(localUri)).blob();
+    await writeConversationAttachmentCache(storagePath, blob, meta);
+  } catch (error) {
+    logDownloadStage('sent_cache_write_failed', {
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
