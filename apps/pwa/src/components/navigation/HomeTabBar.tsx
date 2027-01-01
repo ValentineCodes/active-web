@@ -69,7 +69,7 @@ function TabIcon({
             color={isActive ? activeColor : inactiveColor}
           />
           {badge != null && badge !== 0 && badge !== '' ? (
-            <span className="absolute -right-0.5 -top-0.5 z-[2] min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-bold text-white">
+            <span className="absolute right-0.5 top-0.5 z-[2] min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-bold text-white">
               {String(badge)}
             </span>
           ) : null}
