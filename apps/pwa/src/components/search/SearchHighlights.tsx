@@ -6,7 +6,8 @@ import AppLink from '@/components/AppLink';
 import { Avatar } from '@/components/ui/Avatar';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
-import { GIST_POST_FEEL_EMOJI, type GistPostFeel } from '@/features/gist/gist-post-feel';
+import { GistPostFeelGlyph } from '@/components/gist/GistPostFeelGlyph';
+import type { GistPostFeel } from '@/features/gist/gist-post-feel';
 import type { PublicProject } from '@/features/projects/project-browse-api';
 import type { PublicRequest } from '@/features/requests/browse-api';
 import { useTopGists, useTopWorkers } from '@/features/search/highlights-api';
@@ -84,7 +85,7 @@ export function TopGists({ position }: { position: Position | null }) {
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-active/5 text-xl"
                   aria-hidden
                 >
-                  {feel === 'info' ? '💡' : GIST_POST_FEEL_EMOJI[feel]}
+                  <GistPostFeelGlyph feel={feel} size={22} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-bold text-ink">{gist.title}</span>

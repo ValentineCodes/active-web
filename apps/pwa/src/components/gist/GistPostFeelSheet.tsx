@@ -30,7 +30,9 @@ export function GistPostFeelSheet({
           How should people feel about this gist?
         </h2>
         <div
-          className="flex w-full flex-row items-center justify-between gap-1 px-1"
+          className="flex w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden touch-pan-x flex-row items-center gap-2 overflow-x-auto p-1"
+          // Swiping the row sideways must not drag the sheet.
+          data-vaul-no-drag
           role="radiogroup"
           aria-label="Gist reaction"
         >
@@ -45,7 +47,7 @@ export function GistPostFeelSheet({
                 aria-label={gistPostFeelLabel(feel)}
                 onClick={() => onSelectFeel(feel)}
                 className={cn(
-                  'flex h-14 min-w-0 flex-1 max-w-14 items-center justify-center rounded-2xl text-3xl active:opacity-80',
+                  'flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-3xl active:opacity-80',
                   selected ? 'bg-active-soft ring-2 ring-active/35' : 'bg-surface',
                 )}
               >

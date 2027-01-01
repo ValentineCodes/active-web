@@ -8544,7 +8544,7 @@ export type Database = {
         | "active"
         | "removed"
         | "blocked"
-      gist_post_feel: "info" | "angry" | "laugh" | "love" | "wow"
+      gist_post_feel: "info" | "angry" | "laugh" | "love" | "wow" | "happy" | "celebrate" | "thinking" | "sad" | "crying" | "scared"
       gist_viewer_reaction: "like" | "dislike"
       marketplace_content_report_reason:
         | "spam"
@@ -8882,7 +8882,7 @@ export const Constants = {
         "removed",
         "blocked",
       ],
-      gist_post_feel: ["info", "angry", "laugh", "love", "wow"],
+      gist_post_feel: ["info", "angry", "laugh", "love", "wow", "happy", "celebrate", "thinking", "sad", "crying", "scared"],
       gist_viewer_reaction: ["like", "dislike"],
       marketplace_content_report_reason: [
         "spam",

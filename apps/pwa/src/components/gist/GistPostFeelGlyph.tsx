@@ -4,6 +4,7 @@ import {
   GIST_POST_FEEL_EMOJI,
   type GistPostFeel,
 } from '@/features/gist/gist-post-feel';
+import { AnimatedGistEmoji } from '@/components/gist/AnimatedGistEmoji';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { cn } from '@/lib/cn';
@@ -24,17 +25,10 @@ export function GistPostFeelGlyph({
   infoIconColor?: string;
 }) {
   const colors = useColors();
-  if (feel === 'info') {
-    return (
-      <IonIcon
-        icon={ionIcons['bulb-outline']}
-        size={size}
-        color={infoIconColor ?? colors.warning}
-        className={cn('m-0 p-0 leading-none', className)}
-      />
-    );
-  }
-  const feelFontSize = emojiSize ?? size;
+  const isInfo = feel === 'info';
+  // The bulb fills the box; emoji feels may be drawn smaller inside it.
+  const glyphSize = isInfo ? size : (emojiSize ?? size);
+
   return (
     <span
       aria-hidden
@@ -42,9 +36,24 @@ export function GistPostFeelGlyph({
         'm-0 inline-flex shrink-0 items-center justify-center p-0 leading-none',
         className,
       )}
-      style={emojiSize != null ? { width: size, height: size, fontSize: feelFontSize } : { fontSize: feelFontSize }}
+      style={{ width: size, height: size }}
     >
-      {GIST_POST_FEEL_EMOJI[feel]}
+      <AnimatedGistEmoji
+        feel={feel}
+        size={glyphSize}
+        fallback={
+          isInfo ? (
+            <IonIcon
+              icon={ionIcons['bulb-outline']}
+              size={size}
+              color={infoIconColor ?? colors.warning}
+              className="m-0 p-0 leading-none"
+            />
+          ) : (
+            <span style={{ fontSize: glyphSize }}>{GIST_POST_FEEL_EMOJI[feel]}</span>
+          )
+        }
+      />
     </span>
   );
 }
