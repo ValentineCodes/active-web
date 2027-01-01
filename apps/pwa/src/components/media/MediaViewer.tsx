@@ -172,7 +172,7 @@ function MediaViewerBody({
 
   const shellClassName =
     layout === 'sheet'
-      ? 'h-full w-full'
+      ? 'relative h-full w-full'
       : 'fixed inset-0';
 
   return (
@@ -186,22 +186,20 @@ function MediaViewerBody({
       onPointerDown={(event) => event.stopPropagation()}
       onTouchStart={(event) => event.stopPropagation()}
     >
-      <div className="flex h-14 shrink-0 items-center justify-end bg-canvas px-4">
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex size-11 items-center justify-center rounded-full bg-elevated text-ink ring-1 ring-hairline active:opacity-80"
-          aria-label="Close"
-        >
-          <IonIcon icon={ionIcons.close} size={28} color="currentColor" />
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        className="absolute right-4 top-[calc(env(safe-area-inset-top)+0.375rem)] z-10 flex size-11 items-center justify-center rounded-full bg-elevated text-ink ring-1 ring-hairline active:opacity-80"
+        aria-label="Close"
+      >
+        <IonIcon icon={ionIcons.close} size={28} color="currentColor" />
+      </button>
 
       <div
         ref={scrollRef}
         className={cn(
           'min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]',
-          items.length === 1 && 'flex flex-col justify-center',
+          items.length === 1 ? 'flex flex-col justify-center' : 'pt-14',
         )}
         onTouchMove={(event) => event.stopPropagation()}
       >
