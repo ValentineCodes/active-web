@@ -35,7 +35,8 @@ export function StarPicker({
   onChange,
 }: {
   value: number | null;
-  onChange: (stars: number) => void;
+  /** Omit to show a rating that can no longer be changed. */
+  onChange?: (stars: number) => void;
 }) {
   const colors = useColors();
 
@@ -50,8 +51,9 @@ export function StarPicker({
             role="radio"
             aria-checked={value === star}
             aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
-            className="rounded-full p-1 active:opacity-80"
-            onClick={() => onChange(star)}
+            className={cn('rounded-full p-1', onChange && 'active:opacity-80')}
+            disabled={!onChange}
+            onClick={() => onChange?.(star)}
           >
             <IonIcon
               icon={filled ? ionIcons.star : ionIcons['star-outline']}

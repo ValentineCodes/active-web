@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { SubmittedRatingView } from '@/components/ratings/SubmittedRatingView';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Header } from '@/components/ui/Header';
@@ -12,6 +13,7 @@ import { StarPicker } from '@/components/ui/Stars';
 import { TextAreaField } from '@/components/ui/TextField';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
+import { useMyRating } from '@/features/ratings/my-rating-api';
 import { useProjectAssignment, useRateProjectAssignment } from '@/features/projects/project-api';
 import { projectAssignmentReturnToFromSearch } from '@/lib/project-assignment-rating-navigation';
 import { useRouter, useSearchParams } from '@/lib/navigation';
@@ -36,6 +38,7 @@ export function ProjectAssignmentRatePage() {
   const assignment = useProjectAssignment(assignmentId);
   const rate = useRateProjectAssignment(projectId, assignmentId);
   const search = useSearchParams();
+  const myRating = useMyRating({ assignmentId });
 
   const [stars, setStars] = useState<number | null>(null);
   const [comment, setComment] = useState('');
@@ -49,7 +52,7 @@ export function ProjectAssignmentRatePage() {
     router.replace(returnTo);
   };
 
-  if (showQuerySkeleton(assignment)) {
+  if (showQuerySkeleton(assignment) || showQuerySkeleton(myRating)) {
     return (
       <Screen className="flex min-h-[100dvh] flex-col">
         <RateFormSkeleton />
@@ -71,6 +74,19 @@ export function ProjectAssignmentRatePage() {
           action={{ label: 'Go back', onPress: exitRating }}
         />
       </Screen>
+    );
+  }
+
+  if (myRating.data) {
+    return (
+      <SubmittedRatingView
+        title="Assignment complete"
+        counterpartyName={row.counterparty_display_name}
+        counterpartyAvatarPath={row.counterparty_avatar_path}
+        stars={myRating.data.stars}
+        comment={myRating.data.comment}
+        onClose={exitRating}
+      />
     );
   }
 
@@ -160,6 +176,7 @@ export function ProjectAssignmentRatePage() {
                 onSuccess: () => {
                   router.replace(returnTo);
                 },
+                onError: () => void myRating.refetch(),
               },
             )
           }

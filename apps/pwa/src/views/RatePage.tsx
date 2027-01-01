@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { SubmittedRatingView } from '@/components/ratings/SubmittedRatingView';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Header } from '@/components/ui/Header';
@@ -12,6 +13,7 @@ import { StarPicker } from '@/components/ui/Stars';
 import { TextAreaField } from '@/components/ui/TextField';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
+import { useMyRating } from '@/features/ratings/my-rating-api';
 import { useEngagement, useRateRequest } from '@/features/requests/requester-api';
 import { useRouter } from '@/lib/navigation';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
@@ -33,11 +35,12 @@ export function RatePage() {
 
   const engagement = useEngagement(id);
   const rate = useRateRequest(id);
+  const myRating = useMyRating({ requestId: id });
 
   const [stars, setStars] = useState<number | null>(null);
   const [comment, setComment] = useState('');
 
-  if (showQuerySkeleton(engagement)) {
+  if (showQuerySkeleton(engagement) || showQuerySkeleton(myRating)) {
     return (
       <Screen className="flex min-h-[100dvh] flex-col">
         <RateFormSkeleton />
@@ -66,6 +69,19 @@ export function RatePage() {
 
   const data = engagement.data;
   const firstName = data.counterparty_display_name?.split(' ')[0] ?? 'them';
+
+  if (myRating.data) {
+    return (
+      <SubmittedRatingView
+        title="Request completed!"
+        counterpartyName={data.counterparty_display_name}
+        counterpartyAvatarPath={data.counterparty_avatar_path}
+        stars={myRating.data.stars}
+        comment={myRating.data.comment}
+        onClose={() => router.back()}
+      />
+    );
+  }
 
   return (
     <Screen className="flex min-h-[100dvh] flex-col">
@@ -115,7 +131,11 @@ export function RatePage() {
           onClick={() =>
             rate.mutate(
               { stars: stars as number, comment: comment.trim() || null },
-              { onSuccess: () => router.back() },
+              {
+                onSuccess: () => router.back(),
+                // Already rated elsewhere: show that rating instead of the error.
+                onError: () => void myRating.refetch(),
+              },
             )
           }
         />
