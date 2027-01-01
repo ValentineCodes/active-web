@@ -23,6 +23,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { cn } from '@/lib/cn';
 import type { Position } from '@/lib/geolocation';
 
+import { homeFeedGlowColor } from '@/components/home/home-feed-glow-color';
 import {
   HOME_FEED_PHOTO_BOTTOM_SCRIM,
   HOME_FEED_PHOTO_TOP_SCRIM,
@@ -39,8 +40,6 @@ const DARK_GRID_URI =
     `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"><circle cx="1" cy="1" r="0.75" fill="rgba(255,255,255,0.55)"/></svg>`,
   );
 const DARK_SURFACE = '#1a1c1a';
-const LIGHT_GLOW_GREEN = '#1FA35A';
-const DARK_GLOW_GREEN = '#4ADE80';
 
 type Props = {
   gist: PublicGist;
@@ -167,7 +166,7 @@ export function HomeFeedGistPage({
         className="relative w-full shrink-0 snap-start snap-always overflow-hidden bg-canvas"
       >
         <div className="relative h-full min-h-0 overflow-hidden" style={{ backgroundColor: surfaceTone }}>
-          <TextGistGlow dark={darkAtmosphere} />
+          <TextGistGlow postId={gist.gist_id} dark={darkAtmosphere} />
           <div
             className="pointer-events-none absolute inset-0"
             style={{
@@ -279,8 +278,8 @@ function glowColor(hex: string, alpha: number) {
   return `${hex}${a}`;
 }
 
-function TextGistGlow({ dark }: { dark: boolean }) {
-  const color = dark ? DARK_GLOW_GREEN : LIGHT_GLOW_GREEN;
+function TextGistGlow({ postId, dark }: { postId: string; dark: boolean }) {
+  const color = homeFeedGlowColor(postId, dark);
   const peak = dark ? 0.16 : 0.2;
   return (
     <>
