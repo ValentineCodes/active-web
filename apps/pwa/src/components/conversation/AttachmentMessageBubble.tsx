@@ -350,6 +350,34 @@ function AttachmentTile({
     }
   }, [access.openUri, attachment.fileName, filePreviewable]);
 
+  // Documents wait for download as a file row; the square tiles below are for photos and video.
+  if (
+    attachment.attachmentType === 'file' &&
+    (access.accessPhase === 'prompt' ||
+      access.accessPhase === 'downloading' ||
+      access.accessPhase === 'failed' ||
+      access.accessPhase === 'auto_loading') &&
+    attachment.storagePath.length > 0
+  ) {
+    return (
+      <div className="relative w-full self-stretch">
+        <FileAttachmentRow
+          fileName={attachment.fileName ?? 'File'}
+          fileSize={attachment.fileSize}
+          onOpen={access.startDownload}
+          minWidth={THUMB_WIDTH}
+          download={{
+            progress: access.progress,
+            busy: access.accessPhase === 'downloading' || access.accessPhase === 'auto_loading',
+            failed: access.accessPhase === 'failed',
+            onCancel: access.cancelDownload,
+            onRetry: access.retryDownload,
+          }}
+        />
+      </div>
+    );
+  }
+
   if (access.accessPhase === 'prompt') {
     return (
       <ManualDownloadTile
@@ -396,7 +424,6 @@ function AttachmentTile({
           <FileAttachmentRow
             fileName={attachment.fileName ?? 'File'}
             fileSize={attachment.fileSize}
-            isOutgoing={isOutgoing}
             onOpen={() => {}}
             disabled
             minWidth={THUMB_WIDTH}
@@ -411,7 +438,6 @@ function AttachmentTile({
         <FileAttachmentRow
           fileName={attachment.fileName ?? 'File'}
           fileSize={attachment.fileSize}
-          isOutgoing={isOutgoing}
           onOpen={openFile}
           minWidth={THUMB_WIDTH}
         />
