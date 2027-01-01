@@ -43,6 +43,12 @@ export function NotificationsPage() {
   const [filter, setFilter] = useState<InboxFilter>('all');
   const [markingAll, setMarkingAll] = useState(false);
 
+  // Opened straight from a push notification there is no earlier page to return to.
+  const goBack = () => {
+    if ((window.history.state?.idx ?? 0) > 0) router.back();
+    else router.replace('/home');
+  };
+
   const unreadCount = unread.data ?? 0;
   const filteredItems = useMemo(() => {
     if (!inbox.data) return [];
@@ -160,6 +166,7 @@ export function NotificationsPage() {
   if (inbox.isError) {
     return (
       <Screen className="px-5 pt-4">
+        <IconButton icon="chevron-back" accessibilityLabel="Go back" onClick={goBack} />
         <InlineError error={inbox.error} onRetry={refresh} />
       </Screen>
     );
@@ -169,6 +176,9 @@ export function NotificationsPage() {
     <Screen className="h-full min-h-0 overflow-hidden">
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex flex-row items-center justify-between gap-3 px-5 pb-3 pt-2">
+          <div className="-ml-2 shrink-0">
+            <IconButton icon="chevron-back" accessibilityLabel="Go back" onClick={goBack} />
+          </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h1 className="text-2xl font-bold text-ink">Notifications</h1>
             {inboxSkeleton ? (
