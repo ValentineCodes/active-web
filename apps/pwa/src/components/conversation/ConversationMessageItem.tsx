@@ -11,7 +11,6 @@ import type { GroupChatIncomingClusterIdentity } from '@/components/conversation
 import type { GroupChatThreadActions } from '@/components/conversation/group-chat-thread-actions';
 import { MessageBubble } from '@/components/conversation/MessageBubble';
 import { GroupAnnouncementRow } from '@/components/conversation/GroupAnnouncementRow';
-import { SystemMessageRow } from '@/components/conversation/SystemMessageRow';
 import type { RequestMessage } from '@/features/requests/conversation-message-model';
 import type { ConversationAttachmentUploadState } from '@/features/requests/conversation-attachment-upload-state';
 import {
@@ -190,16 +189,8 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
 
   const wrap = groupChat ? wrapGroup : wrapDirect;
 
-  if (isProjectGroupAnnouncementMessage(message)) {
-    return (
-      <GroupAnnouncementRow
-        body={viewerFacingSystemMessageBody(message, viewerUserId)}
-      />
-    );
-  }
-
-  if (isSystemMessage(message)) {
-    return <SystemMessageRow message={message} viewerUserId={viewerUserId} />;
+  if (isProjectGroupAnnouncementMessage(message) || isSystemMessage(message)) {
+    return <GroupAnnouncementRow body={viewerFacingSystemMessageBody(message, viewerUserId)} />;
   }
 
   if (blockedSenderMessage && groupChat) {
@@ -265,5 +256,5 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
     return null;
   }
 
-  return <SystemMessageRow message={message} viewerUserId={viewerUserId} />;
+  return <GroupAnnouncementRow body={viewerFacingSystemMessageBody(message, viewerUserId)} />;
 });
