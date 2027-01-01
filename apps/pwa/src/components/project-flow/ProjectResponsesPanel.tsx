@@ -27,10 +27,13 @@ import {
   type ProjectResponseListRow,
 } from '@/features/projects/project-response-list';
 import { useOpenProjectPreHandshakeConversation } from '@/features/projects/project-conversation-api';
+import { useRejectProjectWorkerResponse } from '@/features/projects/project-responses-api';
+import { useAcceptFundedWorker } from '@/features/projects/project-funding-api';
 import {
-  useAcceptProjectWorkerResponse,
-  useRejectProjectWorkerResponse,
-} from '@/features/projects/project-responses-api';
+  ProjectWorkerFundingSheet,
+  type WorkerToFund,
+} from '@/components/project-flow/ProjectWorkerFundingSheet';
+import { queryKeys } from '@/lib/query/keys';
 import {
   conversationUnreadFromMap,
   useConversationUnreadByIdMap,
@@ -70,7 +73,8 @@ export function ProjectResponsesPanel({
   const router = useRouter();
   const queryClient = useQueryClient();
   const openProjectChat = useOpenProjectPreHandshakeConversation();
-  const acceptResponse = useAcceptProjectWorkerResponse(projectId);
+  const acceptResponse = useAcceptFundedWorker(projectId);
+  const [workerToFund, setWorkerToFund] = useState<WorkerToFund | null>(null);
   const rejectResponse = useRejectProjectWorkerResponse(projectId);
   const [filter, setFilter] = useState<ProjectResponseFilter>('all');
   const [profilePreview, setProfilePreview] = useState<ProjectResponderProfilePreview | null>(null);
@@ -87,7 +91,7 @@ export function ProjectResponsesPanel({
         .mutateAsync(assignmentId)
         .then((openedId) => {
           queryClient.setQueryData<NonNullable<typeof responses.data>>(
-            responses.queryKey,
+            queryKeys.projectResponses(projectId),
             (current) =>
               current?.map((row) =>
                 row.assignment_id === assignmentId
@@ -101,7 +105,7 @@ export function ProjectResponsesPanel({
           toast.error(error instanceof Error ? error.message : 'Could not open chat');
         });
     },
-    [openProjectChat, projectId, queryClient, responses.queryKey, router],
+    [openProjectChat, projectId, queryClient, router],
   );
 
   const navigateToAssignment = useCallback(
@@ -140,9 +144,32 @@ export function ProjectResponsesPanel({
     [],
   );
 
-  const governanceRow = responses.data?.find(
-    (row) => row.project_requires_contributor_governance,
-  );
+  const acceptWorker = (assignmentId: string) => {
+    const row = responses.data?.find((r) => r.assignment_id === assignmentId);
+    if (!row) return;
+    // Funding already under way: send the creator to it instead of starting another.
+    if (row.obligation_status === 'open') {
+      dismissPreview();
+      router.push(`/project/${projectId}?tab=decisions`);
+      return;
+    }
+    if (row.obligation_status !== 'funded') {
+      dismissPreview();
+      setWorkerToFund({
+        assignmentId,
+        name: row.display_name?.trim() || 'This worker',
+        feeMajor: Number(row.quoted_amount),
+      });
+      return;
+    }
+    acceptResponse.mutate(assignmentId, {
+      onSuccess: () => {
+        dismissPreview();
+        toast.success('Worker accepted');
+      },
+      onError: (error) => toast.error(toUserMessage(error)),
+    });
+  };
 
   const profileSheetActions: ResponderProfileSheetActions | undefined =
     profilePreview?.pendingResponse && allowReview
@@ -150,32 +177,7 @@ export function ProjectResponsesPanel({
           responderAvailable: profilePreview.pendingResponse.responderAvailable,
           acceptLoading: acceptResponse.isPending,
           declineLoading: rejectResponse.isPending,
-          onAccept: () => {
-            const assignmentId = profilePreview.pendingResponse!.assignmentId;
-            const responseRow = responses.data?.find((r) => r.assignment_id === assignmentId);
-            const requiresGovernance =
-              responseRow?.project_requires_contributor_governance ??
-              governanceRow?.project_requires_contributor_governance ??
-              false;
-            acceptResponse.mutate(
-              { assignmentId, requiresContributorGovernance: requiresGovernance },
-              {
-              onSuccess: (result) => {
-                dismissPreview();
-                if (result.kind === 'vote') {
-                  router.push(`/project/${projectId}?tab=decisions`);
-                  toast.success('Contributor vote started');
-                  return;
-                }
-                toast.success('Worker assigned');
-              },
-              onError: (error) => {
-                toast.error(toUserMessage(error));
-                void responses.refetch();
-              },
-            },
-            );
-          },
+          onAccept: () => acceptWorker(profilePreview.pendingResponse!.assignmentId),
           onDecline: (reason) => {
             const assignmentId = profilePreview.pendingResponse!.assignmentId;
             rejectResponse.mutate(
@@ -277,6 +279,12 @@ export function ProjectResponsesPanel({
           })}
         </ul>
       )}
+
+      <ProjectWorkerFundingSheet
+        projectId={projectId}
+        worker={workerToFund}
+        onClose={() => setWorkerToFund(null)}
+      />
 
       <ResponderProfileSheet
         open={profilePreview != null}

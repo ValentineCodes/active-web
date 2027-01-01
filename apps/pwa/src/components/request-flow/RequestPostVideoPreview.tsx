@@ -6,6 +6,7 @@ import { WizardMediaOverlayActions } from '@/components/create-flow/wizard-chrom
 import { MediaViewer } from '@/components/media/MediaViewer';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
+import { videoFirstFrameSrc } from '@/lib/video-first-frame';
 
 type Props = {
   uri: string;
@@ -44,7 +45,7 @@ export function RequestPostVideoPreview({
         ) : null}
         <video
           key={uri}
-          src={uri}
+          src={videoFirstFrameSrc(uri, posterUri)}
           className="pointer-events-none relative z-[1] h-full w-full object-cover"
           muted
           playsInline

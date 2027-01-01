@@ -64,6 +64,8 @@ export function projectResponseRowCardStatus(row: ProjectResponseListRow): {
       return { label: 'Assigned', tone: 'info' };
     case 'offered':
     case 'terms_negotiation':
+      if (row.obligation_status === 'open') return { label: 'Funding', tone: 'info' };
+      if (row.obligation_status === 'funded') return { label: 'Ready to accept', tone: 'brand' };
       return { label: 'Awaiting review', tone: 'warning' };
     case 'cancelled':
       return { label: 'Cancelled', tone: 'neutral' };

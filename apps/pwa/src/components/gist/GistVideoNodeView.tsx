@@ -12,6 +12,7 @@ import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { cn } from '@/lib/cn';
+import { videoFirstFrameSrc } from '@/lib/video-first-frame';
 
 export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewProps) {
   const actions = useOptionalGistMediaActions();
@@ -101,8 +102,7 @@ export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewPr
             <video
               ref={videoRef}
               key={uri}
-              // Without a poster, iOS paints nothing until asked to seek to a first frame.
-              src={poster ? uri : `${uri}#t=0.001`}
+              src={videoFirstFrameSrc(uri, poster)}
               poster={poster}
               playsInline
               preload="metadata"

@@ -6,6 +6,16 @@ create extension if not exists pgtap with schema extensions;
 
 select no_plan();
 
+-- Same positional shape the older fixtures used; the minimum-target argument no longer exists.
+create function pg_temp.create_project_for_tests(
+  p_title text, p_description text, p_attachment text, p_tags uuid[],
+  p_visibility public.project_funding_visibility, p_budget numeric, p_unused numeric, p_min numeric,
+  p_date date, p_time time, p_tz text, p_lat double precision, p_lng double precision, p_label text
+) returns uuid language sql as $$
+  select public.create_project(p_title, p_description, p_attachment, null, null, null, p_tags, p_visibility,
+    p_budget, p_min, p_date, p_time, p_tz, p_lat, p_lng, p_label)
+$$;
+
 create function pg_temp.make_user(p_id uuid, p_name text, p_phone text)
 returns text language plpgsql as $$
 begin
@@ -49,7 +59,7 @@ select pg_temp.make_user('e3333333-3333-3333-3333-333333333333', 'Group Stranger
 select pg_temp.act_as('e1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok($$select public.start_premium_trial()$$, 'premium creator');
 
-select public.create_project_for_tests(
+select pg_temp.create_project_for_tests(
   'Group chat project',
   'Membership test',
   null,
@@ -86,12 +96,6 @@ select lives_ok(
   'fund creator wallet'
 );
 
-select pg_temp.act_as('e1111111-1111-1111-1111-111111111111') as _ \gset
-select lives_ok(
-  format('select public.contribute_to_project(%L::uuid, 15000, %L)', :'group_project_id', 'group-full-pool'),
-  'fully fund project pool'
-);
-
 select pg_temp.act_as_owner() as _ \gset
 select lives_ok(
   $$select public.wallet_record_deposit(
@@ -125,7 +129,7 @@ select is(
 
 select pg_temp.act_as('e1111111-1111-1111-1111-111111111111') as _ \gset
 select lives_ok(
-  format('select public.accept_project_worker_response(%L::uuid)', :'pending_assignment_id'),
+  format('select public.fund_and_accept_project_worker(%L::uuid)', :'pending_assignment_id'),
   'creator accepts worker'
 );
 

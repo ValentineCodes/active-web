@@ -24,6 +24,7 @@ export type PendingFollowUp =
   | {
       kind: 'wallet_project_contribute';
       projectId: string;
+      obligationId: string;
       amountMajor: number;
       savedAt: number;
     };
@@ -31,7 +32,7 @@ export type PendingFollowUp =
 export type PendingFollowUpInput =
   | { kind: 'gist_reaction'; gistId: string; reaction: GistViewerReaction }
   | { kind: 'wallet_accept_response'; requestId: string; responseId: string }
-  | { kind: 'wallet_project_contribute'; projectId: string; amountMajor: number };
+  | { kind: 'wallet_project_contribute'; projectId: string; obligationId: string; amountMajor: number };
 
 export function validatePendingFollowUp(raw: unknown): PendingFollowUp | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -55,15 +56,17 @@ export function validatePendingFollowUp(raw: unknown): PendingFollowUp | null {
   }
   if (kind === 'wallet_project_contribute') {
     const projectId = typeof record.projectId === 'string' ? record.projectId.trim() : '';
+    const obligationId = typeof record.obligationId === 'string' ? record.obligationId.trim() : '';
     const amountMajor = record.amountMajor;
-    if (!isUuid(projectId)) return null;
+    if (!isUuid(projectId) || !isUuid(obligationId)) return null;
     if (typeof amountMajor !== 'number' || !Number.isFinite(amountMajor) || amountMajor <= 0) {
       return null;
     }
     return {
       kind: 'wallet_project_contribute',
       projectId,
-      amountMajor: Math.trunc(amountMajor),
+      obligationId,
+      amountMajor,
       savedAt,
     };
   }

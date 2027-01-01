@@ -38,9 +38,8 @@ import { ProfileGistCard } from '@/components/profile/ProfileGistCard';
 import {
   myCreatedProjectContributorCountLine,
   projectDetailBadge,
-  projectFundingProgressPct,
-  projectShowsFundingRaised,
 } from '@/features/projects/project-status';
+import { projectFundingProgressPct } from '@/features/projects/project-funding';
 import type { Database } from '@/lib/supabase/database.types';
 import { isWorkerActiveAssignmentStatus } from '@/features/projects/project-worker-work';
 import { formatMoney } from '@/lib/format';
@@ -52,7 +51,6 @@ import { useElementScrollRestoration } from '@/lib/navigation/use-element-scroll
 import type { ProfileHubTab } from '@/components/profile/ProfileStickyTabs';
 
 type ProjectStatus = Database['public']['Enums']['project_status'];
-type ProjectFundingStatus = Database['public']['Enums']['project_funding_status'];
 type AssignmentStatus = Database['public']['Enums']['project_assignment_status'];
 
 const PAGE_SIZE = 20;
@@ -407,24 +405,19 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
         {projectPage.visibleItems.map((row) => {
           const contributedMajor = row.contributed_total_kobo / 100;
           const budgetMajor = row.budget_total_kobo / 100;
-          const fundingStatus = row.funding_status as ProjectFundingStatus;
-          const showFundingRaised = projectShowsFundingRaised(fundingStatus);
           return (
             <ActivityMyProjectCard
               key={row.project_id}
               title={row.title}
               raisedLine={formatMoney(contributedMajor, MARKET.currency)}
-              showFundingRaised={showFundingRaised}
+              showFundingRaised
               progressPct={projectFundingProgressPct(
                 row.contributed_total_kobo,
                 row.budget_total_kobo,
               )}
               metaLine={myCreatedProjectContributorCountLine(row.contributor_count)}
               amount={formatMoney(budgetMajor, MARKET.currency)}
-              badge={projectDetailBadge({
-                status: row.status as ProjectStatus,
-                funding_status: fundingStatus,
-              })}
+              badge={projectDetailBadge(row.status as ProjectStatus)}
               to={`/project/${row.project_id}`}
             />
           );

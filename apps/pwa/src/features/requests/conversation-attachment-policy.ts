@@ -76,6 +76,8 @@ function extensionMatchesMime(extension: string, mimeType: string): boolean {
       return extension === '3gp';
     case 'video/3gpp2':
       return extension === '3g2';
+    case 'video/webm':
+      return extension === 'webm';
     case 'application/pdf':
       return extension === 'pdf';
     case 'text/plain':
@@ -213,6 +215,10 @@ export function assertConversationAttachmentFileSignature(bytes: Uint8Array, mim
     throw new Error(CONVERSATION_ATTACHMENT_USER_ERRORS.unsupportedType);
   }
   if (normalized === 'application/pdf' && !isPdf) {
+    throw new Error(CONVERSATION_ATTACHMENT_USER_ERRORS.unsupportedType);
+  }
+  const isWebm = bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  if (normalized === 'video/webm' && !isWebm) {
     throw new Error(CONVERSATION_ATTACHMENT_USER_ERRORS.unsupportedType);
   }
   if (

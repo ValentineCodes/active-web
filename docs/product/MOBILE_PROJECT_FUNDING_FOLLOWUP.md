@@ -1,25 +1,11 @@
-# Mobile follow-up: project funding and governance (PWA parity)
+# Mobile follow-up: projects
 
-PWA shipped the full-budget funding model, contributor vote execute flow, and Refunds tab first. Track mobile parity in a **separate PR** (not blocking the PWA merge).
+The database and web app moved to obligation funding (`PROJECTS_REDESIGN_AUDIT.md`). `apps/mobile/` was not changed and its project screens fail against the new schema.
 
-## Scope
+Mirror the web app:
 
-Mirror PWA changes under `apps/mobile/`:
+- `apps/pwa/src/features/projects/project-funding-api.ts` — new RPCs.
+- `apps/pwa/src/components/project-flow/` — Workers, Contributors, Decisions and Finances sections, Close project.
+- `apps/pwa/src/views/ProjectAssignmentDetailPage.tsx` — Accept submission / Request changes.
 
-- **Create / edit:** Remove minimum funding target from the wizard; show minimum contribution prefilled at **₦100** (`PROJECT_MIN_CONTRIBUTION_MAJOR` / `MARKET.depositMinMajor`); allow raising only, not lowering below ₦100.
-- **Detail funding:** Progress toward **budget only**; drop min-target labels and `target_met` UX.
-- **`project-contribute.ts`:** Treat open funding as `['open']` only (drop `target_met`).
-- **Decisions:** Call `execute_project_vote_proposal` for Assign / Release; show **passed, not executed** rows; disable assign until `funding_status === 'fully_funded'`.
-- **Refunds tab:** `list_project_refund_contributions` + `claim_project_contribution_refund` when funding ended unsuccessfully or the viewer has eligible rows.
-
-## Reference (PWA)
-
-- `apps/pwa/src/config/index.ts` — `PROJECT_MIN_CONTRIBUTION_MAJOR`
-- `apps/pwa/src/components/project-flow/ProjectCreateWizard.tsx`
-- `apps/pwa/src/components/project-flow/ProjectFundingCard.tsx`
-- `apps/pwa/src/components/project-flow/ProjectDecisionsPanel.tsx`
-- `apps/pwa/src/features/projects/project-vote-api.ts`
-- `apps/pwa/src/components/project-flow/ProjectRefundsPanel.tsx`
-- `apps/pwa/src/features/projects/project-refunds-api.ts`
-
-Server behavior is defined in `supabase/migrations/20271220140000_project_full_budget_funding_governance.sql` and product docs §6.4 / §7.x.
+Remove mobile calls to the dropped pool, contribution, refund, milestone and weighted-vote functions, then regenerate its database types (`pnpm db:types`).

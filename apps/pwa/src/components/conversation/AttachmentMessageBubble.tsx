@@ -46,6 +46,7 @@ import {
 import { MessageBubbleDeliveryStatus } from '@/components/conversation/MessageBubbleDeliveryStatus';
 import type { GroupChatReactionChip } from '@/features/gist/group-chat-emoji-reactions';
 import { cn } from '@/lib/cn';
+import { videoFirstFrameSrc } from '@/lib/video-first-frame';
 import { toast } from 'sonner';
 
 const THUMB_WIDTH = 224;
@@ -491,7 +492,7 @@ function AttachmentTile({
           className="relative overflow-hidden bg-surface active:opacity-95"
           style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }}
         >
-          <video src={displayUri} muted playsInline className="h-full w-full object-cover" preload="metadata" />
+          <video src={videoFirstFrameSrc(displayUri)} muted playsInline className="h-full w-full object-cover" preload="metadata" />
           <span className="absolute inset-0 flex items-center justify-center bg-black/25">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/50 pl-0.5">
               <IonIcon icon={ionIcons.play} size={26} color="#ffffff" />

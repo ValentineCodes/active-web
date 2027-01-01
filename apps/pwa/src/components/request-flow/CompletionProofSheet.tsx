@@ -15,6 +15,7 @@ import { mapConversationAttachmentError } from '@/features/requests/conversation
 import type { CompletionProofStagedMedia } from '@/features/requests/send-completion-proof-message';
 import { toast } from 'sonner';
 import { useColors } from '@/theme/ThemeProvider';
+import { videoFirstFrameSrc } from '@/lib/video-first-frame';
 
 export type CompletionProofFailure = {
   phase: 'upload' | 'send';
@@ -205,7 +206,13 @@ export function CompletionProofSheet({
                 className="max-h-72 w-full object-contain"
               />
             ) : (
-              <video src={staged.localFile.uri} controls className="max-h-72 w-full" />
+              <video
+                  src={videoFirstFrameSrc(staged.localFile.uri)}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="max-h-72 w-full"
+                />
             )}
           </div>
         </div>

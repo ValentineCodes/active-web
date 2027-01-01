@@ -9,14 +9,13 @@ import {
 import { ProjectAssignmentCompletionSection } from '@/components/project-flow/ProjectAssignmentCompletionSection';
 import { ProjectAssignmentDeadlineCard } from '@/components/project-flow/ProjectAssignmentDeadlineCard';
 import { ProjectGroupChatFab } from '@/components/project-flow/ProjectGroupChatFab';
-import { MilestonePlanCard } from '@/components/request-flow/MilestonePlanCard';
 import { RequestCallout } from '@/components/request-flow/RequestCallout';
 import { RequestFlowHeader } from '@/components/request-flow/RequestFlowHeader';
 import { RequestPersonCard } from '@/components/request-flow/RequestPersonCard';
 import { RequestTitleSection } from '@/components/request-flow/RequestTitleSection';
 import { ReportIssueModal } from '@/components/support/ReportIssueModal';
 import { Badge } from '@/components/ui/Badge';
-import { BottomSheet } from '@/components/ui/BottomSheet';
+import { ProjectConfirmSheet } from '@/components/project-flow/ProjectConfirmSheet';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
@@ -24,32 +23,24 @@ import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { SkeletonBlock } from '@/components/ui/Skeleton';
 import { MARKET } from '@/config';
 import {
-  useApproveProjectAssignmentPayout,
   useProject,
   useProjectAssignment,
-  useProjectAssignmentMilestones,
   useReportProjectAssignmentProblem,
 } from '@/features/projects/project-api';
 import {
-  assignmentReleasePaymentOwnerButtons,
+  useOpenPaymentVote,
+  useRequestProjectChanges,
+} from '@/features/projects/project-funding-api';
+import {
   personProfileFromProjectAssignment,
   projectAssignmentSectionHeading,
   projectAssignmentStatusBadge,
-  resolveAssignmentOpenReleasePaymentVote,
-  viewerIsProjectOwner,
 } from '@/features/projects/project-assignment-presentation';
-import {
-  useFinalizePassingProjectVoteProposal,
-  useOpenProjectVotes,
-  useProjectVoteProposal,
-  useRejectSubmissionForFailingOpenReleaseVote,
-} from '@/features/projects/project-vote-api';
-import { projectReleasePaymentOwnerActions } from '@/features/projects/project-vote-presentation';
 import { overflowMenuIcons } from '@/features/social/overflow-menu-actions';
 import { REQUEST_REPORT_ISSUES } from '@/features/support/report-issue-options';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { projectAssignmentRateHref } from '@/lib/project-assignment-rating-navigation';
-import { formatDetailDeadlineRelative, formatMoney } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
 import { useRouter } from '@/lib/navigation';
 import { useRouteParam } from '@/lib/route-param';
 import { toUserMessage } from '@/lib/supabase/errors';
@@ -66,59 +57,20 @@ export function ProjectAssignmentDetailPage() {
 
   const project = useProject(projectId);
   const assignment = useProjectAssignment(assignmentId);
-  const milestones = useProjectAssignmentMilestones(assignmentId);
 
   const row = assignment.data;
 
-  const approvePayout = useApproveProjectAssignmentPayout(projectId);
   const reportProblem = useReportProjectAssignmentProblem(assignmentId);
-  const voteProjectId = row?.project_id ?? projectId;
-  const viewerIsProjectOwnerFlag = viewerIsProjectOwner({
-    projectViewerIsCreator: project.data?.viewer_is_creator,
-    assignmentViewerIsCreator: row?.viewer_is_creator,
-  });
-  const openVotes = useOpenProjectVotes(
-    viewerIsProjectOwnerFlag && voteProjectId ? voteProjectId : undefined,
-  );
-  const releaseProposalIdToFetch = useMemo(() => {
-    if (!viewerIsProjectOwnerFlag || !row) return undefined;
-    if (row.open_release_vote_proposal_id) return row.open_release_vote_proposal_id;
-    return resolveAssignmentOpenReleasePaymentVote(row, openVotes.data)?.proposal_id;
-  }, [openVotes.data, row, viewerIsProjectOwnerFlag]);
-
-  const openReleaseProposal = useProjectVoteProposal(releaseProposalIdToFetch);
-  const finalizePassingReleaseVote = useFinalizePassingProjectVoteProposal(projectId);
-  const rejectSubmissionVote = useRejectSubmissionForFailingOpenReleaseVote(projectId);
-
+  const acceptSubmission = useOpenPaymentVote(projectId);
+  const requestChanges = useRequestProjectChanges(projectId);
   const [reportOpen, setReportOpen] = useState(false);
-  const [rejectSubmissionConfirmOpen, setRejectSubmissionConfirmOpen] = useState(false);
+  const [acceptOpen, setAcceptOpen] = useState(false);
+  const [changesOpen, setChangesOpen] = useState(false);
+  const [changesNote, setChangesNote] = useState('');
   const [workerProfilePreview, setWorkerProfilePreview] = useState<PersonProfilePreview | null>(
     null,
   );
   const projectMismatch = Boolean(row && row.project_id !== projectId);
-
-  const { vote: openReleasePaymentVote, actions: releasePaymentOwnerActions } = useMemo(() => {
-    if (!row || !viewerIsProjectOwnerFlag) {
-      return {
-        vote: null,
-        actions: projectReleasePaymentOwnerActions(null),
-      };
-    }
-    return assignmentReleasePaymentOwnerButtons(row, openVotes.data, openReleaseProposal.data);
-  }, [openReleaseProposal.data, openVotes.data, row, viewerIsProjectOwnerFlag]);
-
-  const showReleasePaymentFromVote = releasePaymentOwnerActions.showReleasePayment;
-  const showDeclinePaymentFromVote = releasePaymentOwnerActions.showDeclinePayment;
-
-  const milestoneItems = useMemo(() => {
-    if (!milestones.data?.length) return null;
-    return milestones.data.map((m) => ({
-      position: m.milestone_position,
-      title: m.title,
-      description: '',
-      amount: koboToMajor(m.amount_kobo),
-    }));
-  }, [milestones.data]);
 
   const assignmentHref = `/project/${projectId}/assignment/${assignmentId}`;
   const projectHref = `/project/${projectId}`;
@@ -137,72 +89,37 @@ export function ProjectAssignmentDetailPage() {
     }
   }, [projectId, row?.viewer_is_worker, router]);
 
-  const finalizeReleaseVoteAndPay = () => {
-    if (!row || !openReleasePaymentVote) return;
-    const shouldPromptRate = row.viewer_may_rate && !row.viewer_has_rated;
-    finalizePassingReleaseVote.mutate(
-      { proposalId: openReleasePaymentVote.proposal_id, assignmentId: row.assignment_id },
-      {
-        onSuccess: () => {
-          toast.success('Payment released');
-          void assignment.refetch();
-          void openVotes.refetch();
-          void project.refetch();
-          if (shouldPromptRate && projectId && assignmentId) {
+  const confirmAccept = () => {
+    if (!row?.pending_submission_id) return;
+    acceptSubmission.mutate(row.pending_submission_id, {
+      onSuccess: () => {
+        setAcceptOpen(false);
+        // Paid at once when nobody else has to vote; otherwise the vote is now open.
+        void assignment.refetch().then(({ data }) => {
+          if (data?.status === 'completed') {
+            toast.success('Payment released');
             router.replace(
               projectAssignmentRateHref(projectId, assignmentId, { returnTo: assignmentHref }),
             );
-          }
-        },
-        onError: (error) => toast.error(toUserMessage(error)),
-      },
-    );
-  };
-
-  const confirmRejectSubmissionFromVote = () => {
-    if (!row || !openReleasePaymentVote) return;
-    rejectSubmissionVote.mutate(
-      {
-        proposalId: openReleasePaymentVote.proposal_id,
-        assignmentId: row.assignment_id,
-        note: null,
-      },
-      {
-        onSuccess: () => {
-          setRejectSubmissionConfirmOpen(false);
-          toast.success('Submission sent back to worker');
-          void assignment.refetch();
-          void openVotes.refetch();
-        },
-        onError: (error) => toast.error(toUserMessage(error)),
-      },
-    );
-  };
-
-  const releasePayment = () => {
-    if (!row?.creator_may_release_payment) return;
-    const shouldPromptRate = row.viewer_may_rate && !row.viewer_has_rated;
-    const requiresGovernance = row.project_requires_contributor_governance ?? false;
-    approvePayout.mutate(
-      {
-        assignmentId: row.assignment_id,
-        milestoneId: row.release_payment_milestone_id,
-        requiresContributorGovernance: requiresGovernance,
-      },
-      {
-        onSuccess: (result) => {
-          if (result.kind === 'vote') {
-            toast.success('Contributor vote started');
-            router.push(`/project/${projectId}?tab=decisions`);
             return;
           }
-          toast.success('Payment released');
-          void project.refetch();
-          if (shouldPromptRate && projectId && assignmentId) {
-            router.replace(
-              projectAssignmentRateHref(projectId, assignmentId, { returnTo: assignmentHref }),
-            );
-          }
+          toast.success('Payment vote opened');
+          router.push(`/project/${projectId}?tab=decisions`);
+        });
+      },
+      onError: (error) => toast.error(toUserMessage(error)),
+    });
+  };
+
+  const confirmChanges = () => {
+    if (!row?.pending_submission_id) return;
+    requestChanges.mutate(
+      { submissionId: row.pending_submission_id, note: changesNote.trim() },
+      {
+        onSuccess: () => {
+          setChangesOpen(false);
+          setChangesNote('');
+          toast.success('Changes requested');
         },
         onError: (error) => toast.error(toUserMessage(error)),
       },
@@ -333,54 +250,10 @@ export function ProjectAssignmentDetailPage() {
             proposedDeliveryDurationUnit={row.proposed_delivery_duration_unit}
           />
 
-          {!row.reservation_secured ? (
-            <RequestCallout tone="warning" title="Compensation not secured">
-              <p className="text-sm text-muted">
-                Secure compensation from the project pool before work can start.
-              </p>
-            </RequestCallout>
-          ) : null}
-
           {row.has_open_dispute ? (
             <RequestCallout tone="danger" title="Open dispute">
               <p className="text-sm text-muted">Payment release is paused while a dispute is open.</p>
             </RequestCallout>
-          ) : null}
-
-          {milestoneItems && milestoneItems.length >= 2 ? (
-            <MilestonePlanCard
-              paymentStructure="milestone"
-              totalMajor={koboToMajor(row.compensation_total_kobo)}
-              milestones={milestoneItems}
-              currency={MARKET.currency}
-              heading="Milestone plan"
-              variant="default"
-            />
-          ) : null}
-
-          {milestones.data && milestones.data.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              <p className="text-sm font-semibold text-ink">Milestone progress</p>
-              <ul className="flex flex-col gap-2">
-                {milestones.data.map((milestone) => (
-                  <li
-                    key={milestone.milestone_id}
-                    className="rounded-xl border border-hairline bg-surface px-3 py-2"
-                  >
-                    <p className="font-medium text-ink">
-                      {milestone.milestone_position}. {milestone.title}
-                    </p>
-                    <p className="text-sm capitalize text-muted">
-                      {milestone.status.replaceAll('_', ' ')} ·{' '}
-                      {formatMoney(koboToMajor(milestone.amount_kobo), MARKET.currency)}
-                      {row.status !== 'completed' && milestone.due_at
-                        ? ` · ${formatDetailDeadlineRelative(milestone.due_at)}`
-                        : ''}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </div>
           ) : null}
 
           {row.status === 'completed' ? (
@@ -394,10 +267,9 @@ export function ProjectAssignmentDetailPage() {
             />
           ) : null}
 
-          {row.open_release_vote_proposal_id &&
-          (row.viewer_may_vote_release || row.viewer_is_creator) ? (
+          {row.open_payment_decision_id ? (
             <Button
-              label="View pending decisions"
+              label="View payment vote"
               variant="secondary"
               size="lg"
               corner="2xl"
@@ -405,44 +277,26 @@ export function ProjectAssignmentDetailPage() {
             />
           ) : null}
 
-          <div className="flex flex-col gap-2 pt-2">
-            {showReleasePaymentFromVote ? (
+          {row.creator_may_review_submission ? (
+            <div className="flex flex-col gap-2 pt-2">
+              <p className="text-sm text-muted">
+                Work was submitted. Check it in the team chat, then choose.
+              </p>
               <Button
-                label={finalizePassingReleaseVote.isPending ? 'Releasing…' : 'Release payment'}
+                label="Accept submission"
                 size="lg"
                 corner="2xl"
-                loading={finalizePassingReleaseVote.isPending}
-                onClick={finalizeReleaseVoteAndPay}
+                onClick={() => setAcceptOpen(true)}
               />
-            ) : null}
-
-            {showDeclinePaymentFromVote ? (
               <Button
-                label="Decline payment"
+                label="Request changes"
                 variant="secondary"
                 size="lg"
                 corner="2xl"
-                onClick={() => setRejectSubmissionConfirmOpen(true)}
+                onClick={() => setChangesOpen(true)}
               />
-            ) : null}
-
-            {row.viewer_is_creator && row.creator_may_release_payment ? (
-              <Button
-                label={
-                  approvePayout.isPending
-                    ? 'Submitting…'
-                    : row.project_requires_contributor_governance
-                      ? 'Accept submission'
-                      : 'Release payment'
-                }
-                size="lg"
-                corner="2xl"
-                loading={approvePayout.isPending}
-                onClick={releasePayment}
-              />
-            ) : null}
-
-          </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -466,37 +320,37 @@ export function ProjectAssignmentDetailPage() {
         onClose={() => setWorkerProfilePreview(null)}
       />
 
-      <BottomSheet
-        open={rejectSubmissionConfirmOpen}
-        title="Decline payment"
-        onClose={() => setRejectSubmissionConfirmOpen(false)}
-        dismissible={!rejectSubmissionVote.isPending}
-        footer={
-          <div className="flex flex-col gap-2">
-            <Button
-              label={rejectSubmissionVote.isPending ? 'Declining…' : 'Decline payment'}
-              variant="danger"
-              size="lg"
-              corner="2xl"
-              loading={rejectSubmissionVote.isPending}
-              onClick={() => confirmRejectSubmissionFromVote()}
-            />
-            <Button
-              label="Cancel"
-              variant="secondary"
-              size="lg"
-              corner="2xl"
-              disabled={rejectSubmissionVote.isPending}
-              onClick={() => setRejectSubmissionConfirmOpen(false)}
-            />
-          </div>
-        }
+      <ProjectConfirmSheet
+        open={acceptOpen}
+        title="Accept submission"
+        confirmLabel="Accept and start payment vote"
+        pending={acceptSubmission.isPending}
+        onClose={() => setAcceptOpen(false)}
+        onConfirm={confirmAccept}
       >
-        <p className="text-base leading-relaxed text-ink">
-          Contributor votes are against releasing payment for this submission. Send it back so the
-          worker can update their work and submit again?
+        <p>
+          This asks everyone who funded this worker to approve paying {compensationLabel}. They have
+          24 hours; no response counts as Yes. If you funded it, your Yes is recorded now.
         </p>
-      </BottomSheet>
+      </ProjectConfirmSheet>
+
+      <ProjectConfirmSheet
+        open={changesOpen}
+        title="Request changes"
+        confirmLabel="Send back"
+        pending={requestChanges.isPending}
+        onClose={() => setChangesOpen(false)}
+        onConfirm={confirmChanges}
+      >
+        <textarea
+          value={changesNote}
+          onChange={(event) => setChangesNote(event.target.value.slice(0, 500))}
+          rows={4}
+          aria-label="What needs to change"
+          placeholder="What needs to change?"
+          className="w-full resize-none rounded-2xl bg-surface px-4 py-3 text-base text-ink outline-none"
+        />
+      </ProjectConfirmSheet>
     </Screen>
   );
 }

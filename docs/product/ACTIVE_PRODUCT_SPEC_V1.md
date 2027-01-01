@@ -334,6 +334,8 @@ Search must **not** silently filter Home. Home may deep-link from Search but sho
 
 ## 6. Projects (**PLANNED**)
 
+> **Superseded:** funding, voting and payment rules in this section were replaced. See `PROJECTS_REDESIGN_AUDIT.md`.
+
 ### 6.0 Domain (settled)
 
 Projects are a **separate product domain** from individual **Requests**. Do **not** implement Projects as Requests with multiple Workers.
@@ -405,6 +407,8 @@ When **any non-creator** has net positive contributions in the project pool, con
 ---
 
 ## 7. Project funding (**PLANNED**)
+
+> **Superseded:** funding, voting and payment rules in this section were replaced. See `PROJECTS_REDESIGN_AUDIT.md`.
 
 ### 7.1 Funding configuration (settled)
 

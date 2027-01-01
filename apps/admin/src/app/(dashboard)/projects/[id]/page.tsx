@@ -23,7 +23,7 @@ export default async function ProjectDetailPage({ params }: Props) {
   }
 
   const project = data.project as Record<string, unknown>;
-  const pool = data.pool as Record<string, number>;
+  const money = data.money as Record<string, number>;
   const assignments = (data.assignments ?? []) as Array<Record<string, unknown>>;
   const disputes = (data.disputes ?? []) as Array<Record<string, unknown>>;
 
@@ -37,16 +37,9 @@ export default async function ProjectDetailPage({ params }: Props) {
         <p className="text-sm text-muted">{id}</p>
       </div>
 
-      {typeof data.refund_note === 'string' ? (
-        <p className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-muted">
-          {data.refund_note}
-        </p>
-      ) : null}
-
       <section className="rounded-xl border border-border bg-elevated p-4 shadow-card">
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={project.status as string} />
-          <StatusBadge status={project.funding_status as string} />
         </div>
         <p className="mt-3 text-sm text-ink">{project.description as string}</p>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -62,21 +55,24 @@ export default async function ProjectDetailPage({ params }: Props) {
             <dt className="text-muted">Budget</dt>
             <dd>{formatNgnFromKobo(project.budget_total_kobo as number)}</dd>
           </div>
+          {(
+            [
+              ['Contributed', 'contributed'],
+              ['Reserved', 'reserved'],
+              ['Secured', 'secured'],
+              ['Paid to workers', 'paid_out'],
+              ['Service fees', 'fees'],
+              ['Refunded', 'refunded'],
+            ] as const
+          ).map(([label, key]) => (
+            <div key={key}>
+              <dt className="text-muted">{label}</dt>
+              <dd>{formatNgnFromKobo(money[key] ?? 0)}</dd>
+            </div>
+          ))}
           <div>
-            <dt className="text-muted">Contributed</dt>
-            <dd>{formatNgnFromKobo(pool.contributed_total_kobo ?? 0)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Reserved</dt>
-            <dd>{formatNgnFromKobo(pool.reserved_total_kobo ?? 0)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Committed compensation</dt>
-            <dd>{formatNgnFromKobo(pool.committed_compensation_kobo ?? 0)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Contributions</dt>
-            <dd>{String(data.contribution_count ?? 0)}</dd>
+            <dt className="text-muted">Obligations</dt>
+            <dd>{String(data.obligation_count ?? 0)}</dd>
           </div>
         </dl>
       </section>

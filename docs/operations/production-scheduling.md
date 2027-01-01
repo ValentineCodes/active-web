@@ -7,8 +7,7 @@ Database migrations define **callable** maintenance RPCs; they do **not** instal
 | Job | Function | Purpose |
 |-----|----------|---------|
 | Request auto-complete | `auto_complete_due_requests(p_limit)` | Completes `completion_pending` requests after `completion_confirm_by` (single-pay path). |
-| Project funding evaluation | `evaluate_due_project_funding(p_limit)` | Evaluates funding status when `funding_deadline_at` has passed. |
-| Contributor vote close | `close_due_project_vote_proposals(p_limit)` | Closes open project vote proposals after `closes_at`, tallies ballots (non-voters count as yes), and finalizes accept or payout when passed. |
+| Project maintenance | `run_project_maintenance(p_limit)` | Expires funding decisions and releases their reservations, releases unused funded money after 48h, closes payment votes (no response counts as Yes, paused by an open dispute) and sends reminders. Safe to run repeatedly. Run at least every 15 minutes. |
 
 All are granted to **`service_role` only** (not authenticated clients).
 
@@ -66,4 +65,4 @@ Do **not** claim full production readiness while:
 
 - **UD-19** — contributor refund allocation unset.
 - **UD-04 / UD-05** — project financial closure rules unset.
-- **OV-01** — no scheduled invoker for `auto_complete_due_requests` / `evaluate_due_project_funding`.
+- **OV-01** — no scheduled invoker for `auto_complete_due_requests` / `run_project_maintenance`.

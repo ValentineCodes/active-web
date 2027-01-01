@@ -94,6 +94,17 @@ export function notificationVisual(
       return { icon: 'checkmark-circle', ...blue };
     case 'project_contribution_received':
       return { icon: 'notifications-outline', ...green, useNairaSymbol: true };
+    case 'project_offer_received':
+    case 'project_funding_opened':
+    case 'project_membership':
+    case 'project_closed':
+    case 'project_work_update':
+      return { icon: 'notifications-outline', ...blue };
+    case 'project_funding_reached':
+      return { icon: 'checkmark-circle', ...green };
+    case 'project_funding_expired':
+    case 'project_vote_reminder':
+      return { icon: 'notifications-outline', ...amber };
     case 'completion_requested':
       return { icon: 'checkmark-circle', ...purple };
     case 'payment_secured':

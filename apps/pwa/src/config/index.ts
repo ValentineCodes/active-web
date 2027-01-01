@@ -50,7 +50,7 @@ export const CONVERSATION_ATTACHMENTS = {
   },
   mimeTypes: {
     image: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'] as const,
-    video: ['video/mp4', 'video/quicktime', 'video/3gpp', 'video/3gpp2'] as const,
+    video: ['video/mp4', 'video/quicktime', 'video/3gpp', 'video/3gpp2', 'video/webm'] as const,
     file: [
       'application/pdf',
       'text/plain',
@@ -66,7 +66,7 @@ export const CONVERSATION_ATTACHMENTS = {
   },
   extensions: {
     image: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'] as const,
-    video: ['mp4', 'mov', '3gp', '3g2'] as const,
+    video: ['mp4', 'mov', '3gp', '3g2', 'webm'] as const,
     file: ['pdf', 'txt', 'csv', 'doc', 'docx', 'xls', 'xlsx', 'rtf', 'odt', 'ods'] as const,
   },
   blockedExtensions: [
@@ -89,9 +89,6 @@ export const CONVERSATION_ATTACHMENTS = {
 export const REQUEST_POST_VIDEO = {
   maxDurationMs: 10_000,
   maxBytes: CONVERSATION_ATTACHMENTS.maxBytes.video,
-  mimeTypes: [
-    ...CONVERSATION_ATTACHMENTS.mimeTypes.video,
-    'video/webm',
-  ] as const,
-  extensions: [...CONVERSATION_ATTACHMENTS.extensions.video, 'webm'] as const,
+  mimeTypes: CONVERSATION_ATTACHMENTS.mimeTypes.video,
+  extensions: CONVERSATION_ATTACHMENTS.extensions.video,
 } as const;

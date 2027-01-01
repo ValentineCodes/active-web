@@ -4,7 +4,6 @@ export type ProjectListItem = {
   id: string;
   title: string;
   status: string;
-  funding_status: string;
   funding_visibility: string;
   budget_total_kobo: number;
   funding_deadline_at: string | null;

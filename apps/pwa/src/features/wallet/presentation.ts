@@ -42,8 +42,10 @@ export function walletActivityVisual(
   const incoming = amount !== null ? amount > 0 : INCOMING_KINDS.has(kind);
 
   let statusTag: WalletActivityStatusTag | null = null;
-  if (kind === 'escrow_lock') statusTag = 'locked';
-  else if (kind === 'refund' || kind === 'escrow_partial_refund') statusTag = 'returned';
+  if (kind === 'escrow_lock' || kind === 'project_commitment') statusTag = 'locked';
+  else if (kind === 'refund' || kind === 'escrow_partial_refund' || kind === 'project_release') {
+    statusTag = 'returned';
+  }
   else if (kind === 'manual_withdraw') {
     if (withdrawalStatus === 'completed') statusTag = 'completed';
   } else if (
@@ -145,6 +147,12 @@ export function walletActivityWhatHappened(kind: string): string {
       return 'Your offer increased, so more money was set aside for this request.';
     case 'project_contribution':
       return 'You contributed this money to a project.';
+    case 'project_commitment':
+      return 'This money is reserved for a project. It is only spent if the worker is paid.';
+    case 'project_release':
+      return 'A project commitment ended, so the money returned to your available balance.';
+    case 'project_settlement':
+      return 'Your reserved money was used to pay a project worker.';
     case 'project_assignment_payout':
       return 'You received this payment for project work.';
     case 'withdrawal_release':

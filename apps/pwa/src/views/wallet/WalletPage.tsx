@@ -1,5 +1,7 @@
 'use client';
 
+import { commitmentStatusLabel } from '@/features/projects/project-funding';
+import { useMyProjectCommitments } from '@/features/projects/project-funding-api';
 import Link from '@/components/AppLink';
 import { useRouter } from '@/lib/navigation';
 import { useMemo } from 'react';
@@ -121,7 +123,10 @@ export function WalletPage() {
       </div>
 
       {hasLockedFunds ? (
-        <LockedNotice amount={formatMoney(locked + pending, currency)} className="shrink-0" />
+        <div className="flex shrink-0 flex-col gap-2">
+          <LockedNotice amount={formatMoney(locked + pending, currency)} />
+          <ProjectCommitmentList currency={currency} />
+        </div>
       ) : null}
 
       <section className="relative z-0 flex shrink-0 flex-col gap-3">
@@ -182,8 +187,39 @@ function LockedNotice({ amount, className }: { amount: string; className?: strin
       </span>
       <p className="flex-1 text-sm leading-5 text-muted">
         <span className="font-semibold text-ink">{amount}</span> is locked because it&apos;s committed to an active
-        request.
+        request or project.
       </p>
     </div>
+  );
+}
+
+/** Where project money is held, so a locked balance is never unexplained. */
+function ProjectCommitmentList({ currency }: { currency: string }) {
+  const commitments = useMyProjectCommitments();
+  if (!commitments.data?.length) return null;
+
+  return (
+    <ul className="flex flex-col divide-y divide-hairline rounded-2xl border border-hairline bg-elevated px-4">
+      {commitments.data.map((row, index) => (
+        <li key={`${row.project_id}-${index}`}>
+          <Link
+            href={`/project/${row.project_id}?tab=decisions`}
+            className="flex items-center justify-between gap-3 py-3 active:opacity-80"
+          >
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold text-ink">
+                {row.project_title}
+              </span>
+              <span className="block truncate text-xs text-muted">
+                {row.label} · {commitmentStatusLabel(row.status)}
+              </span>
+            </span>
+            <span className="text-sm font-semibold text-ink">
+              {formatMoney(row.amount_kobo / 100, currency)}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

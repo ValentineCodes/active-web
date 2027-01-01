@@ -16,6 +16,7 @@ import { useConversationAttachmentUrl } from '@/features/requests/conversation-a
 import { useRequestAttachmentCachedUri, useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 import { zIndex } from '@/design-system/layout';
 import { cn } from '@/lib/cn';
+import { videoFirstFrameSrc } from '@/lib/video-first-frame';
 
 import type { MediaViewerItem } from './media-viewer-types';
 
@@ -98,7 +99,8 @@ function MediaViewerStackedItem({
         />
       ) : (
         <video
-          src={mediaUri}
+          src={videoFirstFrameSrc(mediaUri)}
+          preload="metadata"
           controls
           playsInline
           className="mx-auto block w-full object-contain"

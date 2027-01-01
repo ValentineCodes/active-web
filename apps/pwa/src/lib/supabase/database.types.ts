@@ -7,26 +7,33 @@ export type Json =
   | Json[]
 
 export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
-      conversation_mutes: {
-        Row: {
-          conversation_id: string
-          created_at: string
-          user_id: string
-        }
-        Insert: {
-          conversation_id: string
-          created_at?: string
-          user_id: string
-        }
-        Update: {
-          conversation_id?: string
-          created_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       admin_audit_events: {
         Row: {
           action: string
@@ -176,6 +183,32 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "admin_user_notes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_mutes: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_mutes_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -1518,7 +1551,6 @@ export type Database = {
           approved_by: string
           created_at: string
           id: string
-          milestone_id: string | null
           payment_id: string | null
           submission_id: string
         }
@@ -1526,7 +1558,6 @@ export type Database = {
           approved_by: string
           created_at?: string
           id?: string
-          milestone_id?: string | null
           payment_id?: string | null
           submission_id: string
         }
@@ -1534,7 +1565,6 @@ export type Database = {
           approved_by?: string
           created_at?: string
           id?: string
-          milestone_id?: string | null
           payment_id?: string | null
           submission_id?: string
         }
@@ -1544,13 +1574,6 @@ export type Database = {
             columns: ["approved_by"]
             isOneToOne: false
             referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_assignment_approvals_milestone_id_fkey"
-            columns: ["milestone_id"]
-            isOneToOne: false
-            referencedRelation: "project_assignment_milestones"
             referencedColumns: ["id"]
           },
           {
@@ -1620,118 +1643,12 @@ export type Database = {
           },
         ]
       }
-      project_assignment_milestones: {
-        Row: {
-          amount_major: number
-          approved_at: string | null
-          approved_by: string | null
-          assignment_id: string
-          created_at: string
-          description: string
-          fee_kobo: number
-          id: string
-          payout_reference: string | null
-          position: number
-          provider_kobo: number
-          revision_requested_at: string | null
-          revision_requested_by: string | null
-          status: Database["public"]["Enums"]["milestone_status"]
-          submitted_at: string | null
-          submitted_by: string | null
-          terms_id: string
-          title: string
-          total_kobo: number
-          updated_at: string
-        }
-        Insert: {
-          amount_major: number
-          approved_at?: string | null
-          approved_by?: string | null
-          assignment_id: string
-          created_at?: string
-          description?: string
-          fee_kobo: number
-          id?: string
-          payout_reference?: string | null
-          position: number
-          provider_kobo: number
-          revision_requested_at?: string | null
-          revision_requested_by?: string | null
-          status?: Database["public"]["Enums"]["milestone_status"]
-          submitted_at?: string | null
-          submitted_by?: string | null
-          terms_id: string
-          title: string
-          total_kobo: number
-          updated_at?: string
-        }
-        Update: {
-          amount_major?: number
-          approved_at?: string | null
-          approved_by?: string | null
-          assignment_id?: string
-          created_at?: string
-          description?: string
-          fee_kobo?: number
-          id?: string
-          payout_reference?: string | null
-          position?: number
-          provider_kobo?: number
-          revision_requested_at?: string | null
-          revision_requested_by?: string | null
-          status?: Database["public"]["Enums"]["milestone_status"]
-          submitted_at?: string | null
-          submitted_by?: string | null
-          terms_id?: string
-          title?: string
-          total_kobo?: number
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "project_assignment_milestones_approved_by_fkey"
-            columns: ["approved_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_assignment_milestones_assignment_id_fkey"
-            columns: ["assignment_id"]
-            isOneToOne: false
-            referencedRelation: "project_assignments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_assignment_milestones_revision_requested_by_fkey"
-            columns: ["revision_requested_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_assignment_milestones_submitted_by_fkey"
-            columns: ["submitted_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_assignment_milestones_terms_id_fkey"
-            columns: ["terms_id"]
-            isOneToOne: false
-            referencedRelation: "project_assignment_terms"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       project_assignment_payments: {
         Row: {
           assignment_id: string
           created_at: string
           fee_kobo: number
           id: string
-          milestone_id: string | null
           provider_kobo: number
           total_kobo: number
           wallet_reference: string
@@ -1741,7 +1658,6 @@ export type Database = {
           created_at?: string
           fee_kobo: number
           id?: string
-          milestone_id?: string | null
           provider_kobo: number
           total_kobo: number
           wallet_reference: string
@@ -1751,7 +1667,6 @@ export type Database = {
           created_at?: string
           fee_kobo?: number
           id?: string
-          milestone_id?: string | null
           provider_kobo?: number
           total_kobo?: number
           wallet_reference?: string
@@ -1762,52 +1677,6 @@ export type Database = {
             columns: ["assignment_id"]
             isOneToOne: false
             referencedRelation: "project_assignments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_assignment_payments_milestone_id_fkey"
-            columns: ["milestone_id"]
-            isOneToOne: false
-            referencedRelation: "project_assignment_milestones"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      project_assignment_reservations: {
-        Row: {
-          amount_kobo: number
-          assignment_id: string
-          pool_reservation_id: string
-          released_kobo: number
-          secured_at: string
-        }
-        Insert: {
-          amount_kobo: number
-          assignment_id: string
-          pool_reservation_id: string
-          released_kobo?: number
-          secured_at?: string
-        }
-        Update: {
-          amount_kobo?: number
-          assignment_id?: string
-          pool_reservation_id?: string
-          released_kobo?: number
-          secured_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "project_assignment_reservations_assignment_id_fkey"
-            columns: ["assignment_id"]
-            isOneToOne: true
-            referencedRelation: "project_assignments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_assignment_reservations_pool_reservation_id_fkey"
-            columns: ["pool_reservation_id"]
-            isOneToOne: true
-            referencedRelation: "project_pool_reservations"
             referencedColumns: ["id"]
           },
         ]
@@ -1858,7 +1727,6 @@ export type Database = {
           evidence_paths: string[]
           group_message_id: string | null
           id: string
-          milestone_id: string | null
           note: string | null
           submitted_by: string
         }
@@ -1868,7 +1736,6 @@ export type Database = {
           evidence_paths?: string[]
           group_message_id?: string | null
           id?: string
-          milestone_id?: string | null
           note?: string | null
           submitted_by: string
         }
@@ -1878,7 +1745,6 @@ export type Database = {
           evidence_paths?: string[]
           group_message_id?: string | null
           id?: string
-          milestone_id?: string | null
           note?: string | null
           submitted_by?: string
         }
@@ -1895,13 +1761,6 @@ export type Database = {
             columns: ["group_message_id"]
             isOneToOne: false
             referencedRelation: "project_group_messages"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_assignment_submissions_milestone_id_fkey"
-            columns: ["milestone_id"]
-            isOneToOne: false
-            referencedRelation: "project_assignment_milestones"
             referencedColumns: ["id"]
           },
           {
@@ -1923,8 +1782,6 @@ export type Database = {
           description: string
           due_at: string
           id: string
-          milestones_json: Json | null
-          payment_structure: Database["public"]["Enums"]["payment_structure"]
           proposed_by: string
           proposed_delivery_duration_seconds: number | null
           proposed_delivery_duration_unit:
@@ -1945,8 +1802,6 @@ export type Database = {
           description?: string
           due_at: string
           id?: string
-          milestones_json?: Json | null
-          payment_structure: Database["public"]["Enums"]["payment_structure"]
           proposed_by: string
           proposed_delivery_duration_seconds?: number | null
           proposed_delivery_duration_unit?:
@@ -1967,8 +1822,6 @@ export type Database = {
           description?: string
           due_at?: string
           id?: string
-          milestones_json?: Json | null
-          payment_structure?: Database["public"]["Enums"]["payment_structure"]
           proposed_by?: string
           proposed_delivery_duration_seconds?: number | null
           proposed_delivery_duration_unit?:
@@ -2009,7 +1862,6 @@ export type Database = {
           creator_id: string
           due_at: string
           id: string
-          payment_structure: Database["public"]["Enums"]["payment_structure"]
           project_id: string
           status: Database["public"]["Enums"]["project_assignment_status"]
           updated_at: string
@@ -2026,7 +1878,6 @@ export type Database = {
           creator_id: string
           due_at: string
           id?: string
-          payment_structure?: Database["public"]["Enums"]["payment_structure"]
           project_id: string
           status?: Database["public"]["Enums"]["project_assignment_status"]
           updated_at?: string
@@ -2043,7 +1894,6 @@ export type Database = {
           creator_id?: string
           due_at?: string
           id?: string
-          payment_structure?: Database["public"]["Enums"]["payment_structure"]
           project_id?: string
           status?: Database["public"]["Enums"]["project_assignment_status"]
           updated_at?: string
@@ -2080,89 +1930,73 @@ export type Database = {
           },
         ]
       }
-      project_contribution_reservation_allocations: {
-        Row: {
-          amount_kobo: number
-          contribution_id: string
-          created_at: string
-          id: string
-          reservation_id: string
-        }
-        Insert: {
-          amount_kobo: number
-          contribution_id: string
-          created_at?: string
-          id?: string
-          reservation_id: string
-        }
-        Update: {
-          amount_kobo?: number
-          contribution_id?: string
-          created_at?: string
-          id?: string
-          reservation_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "project_contribution_reservation_allocatio_contribution_id_fkey"
-            columns: ["contribution_id"]
-            isOneToOne: false
-            referencedRelation: "project_contributions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_contribution_reservation_allocation_reservation_id_fkey"
-            columns: ["reservation_id"]
-            isOneToOne: false
-            referencedRelation: "project_pool_reservations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      project_contributions: {
+      project_commitments: {
         Row: {
           amount_kobo: number
           contributor_id: string
           created_at: string
+          currency: string
           id: string
+          obligation_id: string
           project_id: string
-          refunded_kobo: number
-          reserved_kobo: number
-          wallet_reference: string
+          revision: number
+          source_obligation_id: string | null
+          status: Database["public"]["Enums"]["project_commitment_status"]
+          updated_at: string
         }
         Insert: {
           amount_kobo: number
           contributor_id: string
           created_at?: string
+          currency?: string
           id?: string
+          obligation_id: string
           project_id: string
-          refunded_kobo?: number
-          reserved_kobo?: number
-          wallet_reference: string
+          revision?: number
+          source_obligation_id?: string | null
+          status?: Database["public"]["Enums"]["project_commitment_status"]
+          updated_at?: string
         }
         Update: {
           amount_kobo?: number
           contributor_id?: string
           created_at?: string
+          currency?: string
           id?: string
+          obligation_id?: string
           project_id?: string
-          refunded_kobo?: number
-          reserved_kobo?: number
-          wallet_reference?: string
+          revision?: number
+          source_obligation_id?: string | null
+          status?: Database["public"]["Enums"]["project_commitment_status"]
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "project_contributions_contributor_id_fkey"
+            foreignKeyName: "project_commitments_contributor_id_fkey"
             columns: ["contributor_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_contributions_project_id_fkey"
+            foreignKeyName: "project_commitments_obligation_id_fkey"
+            columns: ["obligation_id"]
+            isOneToOne: false
+            referencedRelation: "project_funding_obligations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_commitments_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_commitments_source_obligation_id_fkey"
+            columns: ["source_obligation_id"]
+            isOneToOne: false
+            referencedRelation: "project_funding_obligations"
             referencedColumns: ["id"]
           },
         ]
@@ -2209,6 +2043,45 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_contributors: {
+        Row: {
+          joined_at: string
+          project_id: string
+          removed_at: string | null
+          status: Database["public"]["Enums"]["project_contributor_status"]
+          user_id: string
+        }
+        Insert: {
+          joined_at?: string
+          project_id: string
+          removed_at?: string | null
+          status?: Database["public"]["Enums"]["project_contributor_status"]
+          user_id: string
+        }
+        Update: {
+          joined_at?: string
+          project_id?: string
+          removed_at?: string | null
+          status?: Database["public"]["Enums"]["project_contributor_status"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_contributors_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_contributors_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2272,31 +2145,153 @@ export type Database = {
           },
         ]
       }
-      project_funding_pools: {
+      project_events: {
         Row: {
-          committed_compensation_kobo: number
-          contributed_total_kobo: number
+          actor_id: string | null
+          created_at: string
+          data: Json
+          event_type: string
+          id: string
+          is_public: boolean
           project_id: string
-          reserved_total_kobo: number
+          subject_user_id: string | null
+          summary: string
         }
         Insert: {
-          committed_compensation_kobo?: number
-          contributed_total_kobo?: number
+          actor_id?: string | null
+          created_at?: string
+          data?: Json
+          event_type: string
+          id?: string
+          is_public?: boolean
           project_id: string
-          reserved_total_kobo?: number
+          subject_user_id?: string | null
+          summary: string
         }
         Update: {
-          committed_compensation_kobo?: number
-          contributed_total_kobo?: number
+          actor_id?: string | null
+          created_at?: string
+          data?: Json
+          event_type?: string
+          id?: string
+          is_public?: boolean
           project_id?: string
-          reserved_total_kobo?: number
+          subject_user_id?: string | null
+          summary?: string
         }
         Relationships: [
           {
-            foreignKeyName: "project_funding_pools_project_id_fkey"
+            foreignKeyName: "project_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_events_project_id_fkey"
             columns: ["project_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_events_subject_user_id_fkey"
+            columns: ["subject_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_funding_obligations: {
+        Row: {
+          accept_by_at: string | null
+          amount_kobo: number
+          assignment_id: string | null
+          closed_at: string | null
+          created_at: string
+          created_by: string
+          deadline_at: string | null
+          funded_at: string | null
+          id: string
+          kind: Database["public"]["Enums"]["project_obligation_kind"]
+          project_id: string
+          reason: string | null
+          settlement: Json | null
+          status: Database["public"]["Enums"]["project_obligation_status"]
+          target_user_id: string | null
+          terms_id: string | null
+        }
+        Insert: {
+          accept_by_at?: string | null
+          amount_kobo: number
+          assignment_id?: string | null
+          closed_at?: string | null
+          created_at?: string
+          created_by: string
+          deadline_at?: string | null
+          funded_at?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["project_obligation_kind"]
+          project_id: string
+          reason?: string | null
+          settlement?: Json | null
+          status?: Database["public"]["Enums"]["project_obligation_status"]
+          target_user_id?: string | null
+          terms_id?: string | null
+        }
+        Update: {
+          accept_by_at?: string | null
+          amount_kobo?: number
+          assignment_id?: string | null
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string
+          deadline_at?: string | null
+          funded_at?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["project_obligation_kind"]
+          project_id?: string
+          reason?: string | null
+          settlement?: Json | null
+          status?: Database["public"]["Enums"]["project_obligation_status"]
+          target_user_id?: string | null
+          terms_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_funding_obligations_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "project_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_funding_obligations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_funding_obligations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_funding_obligations_target_user_id_fkey"
+            columns: ["target_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_funding_obligations_terms_id_fkey"
+            columns: ["terms_id"]
+            isOneToOne: false
+            referencedRelation: "project_assignment_terms"
             referencedColumns: ["id"]
           },
         ]
@@ -2545,56 +2540,126 @@ export type Database = {
           },
         ]
       }
-      project_pool_reservations: {
+      project_payment_decisions: {
         Row: {
-          amount_kobo: number
-          assignment_id: string | null
+          assignment_id: string
+          closes_at: string
           created_at: string
           id: string
-          note: string | null
+          initiated_by: string
+          obligation_id: string
+          payment_id: string | null
           project_id: string
-          release_reference: string | null
-          released_at: string | null
-          reserve_reference: string
-          status: Database["public"]["Enums"]["project_pool_reservation_status"]
+          reminder_sent_at: string | null
+          resolved_at: string | null
+          status: Database["public"]["Enums"]["project_payment_decision_status"]
+          submission_id: string
         }
         Insert: {
-          amount_kobo: number
-          assignment_id?: string | null
+          assignment_id: string
+          closes_at: string
           created_at?: string
           id?: string
-          note?: string | null
+          initiated_by: string
+          obligation_id: string
+          payment_id?: string | null
           project_id: string
-          release_reference?: string | null
-          released_at?: string | null
-          reserve_reference: string
-          status?: Database["public"]["Enums"]["project_pool_reservation_status"]
+          reminder_sent_at?: string | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["project_payment_decision_status"]
+          submission_id: string
         }
         Update: {
-          amount_kobo?: number
-          assignment_id?: string | null
+          assignment_id?: string
+          closes_at?: string
           created_at?: string
           id?: string
-          note?: string | null
+          initiated_by?: string
+          obligation_id?: string
+          payment_id?: string | null
           project_id?: string
-          release_reference?: string | null
-          released_at?: string | null
-          reserve_reference?: string
-          status?: Database["public"]["Enums"]["project_pool_reservation_status"]
+          reminder_sent_at?: string | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["project_payment_decision_status"]
+          submission_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "project_pool_reservations_assignment_id_fkey"
+            foreignKeyName: "project_payment_decisions_assignment_id_fkey"
             columns: ["assignment_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "project_assignments"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_pool_reservations_project_id_fkey"
+            foreignKeyName: "project_payment_decisions_initiated_by_fkey"
+            columns: ["initiated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_payment_decisions_obligation_id_fkey"
+            columns: ["obligation_id"]
+            isOneToOne: false
+            referencedRelation: "project_funding_obligations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_payment_decisions_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "project_assignment_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_payment_decisions_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_payment_decisions_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "project_assignment_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_payment_votes: {
+        Row: {
+          decision_id: string
+          vote: boolean | null
+          voted_at: string | null
+          voter_id: string
+        }
+        Insert: {
+          decision_id: string
+          vote?: boolean | null
+          voted_at?: string | null
+          voter_id: string
+        }
+        Update: {
+          decision_id?: string
+          vote?: boolean | null
+          voted_at?: string | null
+          voter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_payment_votes_decision_id_fkey"
+            columns: ["decision_id"]
+            isOneToOne: false
+            referencedRelation: "project_payment_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_payment_votes_voter_id_fkey"
+            columns: ["voter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2629,207 +2694,22 @@ export type Database = {
           },
         ]
       }
-      project_vote_ballots: {
-        Row: {
-          cast_at: string
-          proposal_id: string
-          vote: boolean
-          voter_id: string
-          weight_kobo: number
-        }
-        Insert: {
-          cast_at?: string
-          proposal_id: string
-          vote: boolean
-          voter_id: string
-          weight_kobo: number
-        }
-        Update: {
-          cast_at?: string
-          proposal_id?: string
-          vote?: boolean
-          voter_id?: string
-          weight_kobo?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "project_vote_ballots_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "project_vote_proposals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_vote_ballots_voter_id_fkey"
-            columns: ["voter_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      project_vote_proposals: {
-        Row: {
-          assignment_id: string
-          assignment_terms_id: string | null
-          closes_at: string
-          created_at: string
-          executed_at: string | null
-          id: string
-          initiated_by: string
-          kind: Database["public"]["Enums"]["project_vote_proposal_kind"]
-          milestone_id: string | null
-          no_weight_kobo: number | null
-          opens_at: string
-          payout_idempotency_key: string | null
-          project_id: string
-          resolved_at: string | null
-          status: Database["public"]["Enums"]["project_vote_proposal_status"]
-          submission_id: string | null
-          total_weight_kobo: number
-          yes_weight_kobo: number | null
-        }
-        Insert: {
-          assignment_id: string
-          assignment_terms_id?: string | null
-          closes_at: string
-          created_at?: string
-          executed_at?: string | null
-          id?: string
-          initiated_by: string
-          kind: Database["public"]["Enums"]["project_vote_proposal_kind"]
-          milestone_id?: string | null
-          no_weight_kobo?: number | null
-          opens_at?: string
-          payout_idempotency_key?: string | null
-          project_id: string
-          resolved_at?: string | null
-          status?: Database["public"]["Enums"]["project_vote_proposal_status"]
-          submission_id?: string | null
-          total_weight_kobo: number
-          yes_weight_kobo?: number | null
-        }
-        Update: {
-          assignment_id?: string
-          assignment_terms_id?: string | null
-          closes_at?: string
-          created_at?: string
-          executed_at?: string | null
-          id?: string
-          initiated_by?: string
-          kind?: Database["public"]["Enums"]["project_vote_proposal_kind"]
-          milestone_id?: string | null
-          no_weight_kobo?: number | null
-          opens_at?: string
-          payout_idempotency_key?: string | null
-          project_id?: string
-          resolved_at?: string | null
-          status?: Database["public"]["Enums"]["project_vote_proposal_status"]
-          submission_id?: string | null
-          total_weight_kobo?: number
-          yes_weight_kobo?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "project_vote_proposals_assignment_id_fkey"
-            columns: ["assignment_id"]
-            isOneToOne: false
-            referencedRelation: "project_assignments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_vote_proposals_assignment_terms_id_fkey"
-            columns: ["assignment_terms_id"]
-            isOneToOne: false
-            referencedRelation: "project_assignment_terms"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_vote_proposals_initiated_by_fkey"
-            columns: ["initiated_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_vote_proposals_milestone_id_fkey"
-            columns: ["milestone_id"]
-            isOneToOne: false
-            referencedRelation: "project_assignment_milestones"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_vote_proposals_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_vote_proposals_submission_id_fkey"
-            columns: ["submission_id"]
-            isOneToOne: false
-            referencedRelation: "project_assignment_submissions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      project_vote_voter_snapshots: {
-        Row: {
-          contributor_id: string
-          proposal_id: string
-          weight_kobo: number
-        }
-        Insert: {
-          contributor_id: string
-          proposal_id: string
-          weight_kobo: number
-        }
-        Update: {
-          contributor_id?: string
-          proposal_id?: string
-          weight_kobo?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "project_vote_voter_snapshots_contributor_id_fkey"
-            columns: ["contributor_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_vote_voter_snapshots_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "project_vote_proposals"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       projects: {
         Row: {
           attachment_path: string | null
           budget_total_kobo: number
+          closed_at: string | null
           created_at: string
           creator_id: string
           description: string | null
-          early_commencement_enabled: boolean
-          fully_funded_at: string | null
           funding_deadline_at: string | null
-          funding_opened_at: string | null
-          funding_status: Database["public"]["Enums"]["project_funding_status"]
           funding_timezone: string
-          funding_unsuccessful_at: string | null
           funding_visibility: Database["public"]["Enums"]["project_funding_visibility"]
           id: string
           location: unknown
           location_label: string | null
           min_contribution_kobo: number
-          min_funding_target_kobo: number
-          min_target_reached_at: string | null
           project_visibility: Database["public"]["Enums"]["project_visibility"]
-          source_project_id: string | null
           status: Database["public"]["Enums"]["project_status"]
           title: string
           updated_at: string
@@ -2840,25 +2720,18 @@ export type Database = {
         Insert: {
           attachment_path?: string | null
           budget_total_kobo: number
+          closed_at?: string | null
           created_at?: string
           creator_id: string
           description?: string | null
-          early_commencement_enabled?: boolean
-          fully_funded_at?: string | null
           funding_deadline_at?: string | null
-          funding_opened_at?: string | null
-          funding_status?: Database["public"]["Enums"]["project_funding_status"]
           funding_timezone?: string
-          funding_unsuccessful_at?: string | null
           funding_visibility: Database["public"]["Enums"]["project_funding_visibility"]
           id?: string
           location?: unknown
           location_label?: string | null
           min_contribution_kobo: number
-          min_funding_target_kobo: number
-          min_target_reached_at?: string | null
           project_visibility?: Database["public"]["Enums"]["project_visibility"]
-          source_project_id?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           title: string
           updated_at?: string
@@ -2869,25 +2742,18 @@ export type Database = {
         Update: {
           attachment_path?: string | null
           budget_total_kobo?: number
+          closed_at?: string | null
           created_at?: string
           creator_id?: string
           description?: string | null
-          early_commencement_enabled?: boolean
-          fully_funded_at?: string | null
           funding_deadline_at?: string | null
-          funding_opened_at?: string | null
-          funding_status?: Database["public"]["Enums"]["project_funding_status"]
           funding_timezone?: string
-          funding_unsuccessful_at?: string | null
           funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
           id?: string
           location?: unknown
           location_label?: string | null
           min_contribution_kobo?: number
-          min_funding_target_kobo?: number
-          min_target_reached_at?: string | null
           project_visibility?: Database["public"]["Enums"]["project_visibility"]
-          source_project_id?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           title?: string
           updated_at?: string
@@ -2901,13 +2767,6 @@ export type Database = {
             columns: ["creator_id"]
             isOneToOne: false
             referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "projects_source_project_id_fkey"
-            columns: ["source_project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
         ]
@@ -4927,10 +4786,6 @@ export type Database = {
       }
     }
     Functions: {
-      set_conversation_muted: {
-        Args: { p_conversation_id: string; p_muted: boolean }
-        Returns: undefined
-      }
       _append_project_group_worker_assigned_message: {
         Args: {
           p_assignment_id: string
@@ -4940,36 +4795,196 @@ export type Database = {
         }
         Returns: undefined
       }
-      _close_due_project_vote_proposals_for_project: {
+      _project_accept_worker: {
+        Args: { p_assignment_id: string }
+        Returns: undefined
+      }
+      _project_assert_live: {
+        Args: { p_project: Database["public"]["Tables"]["projects"]["Row"] }
+        Returns: undefined
+      }
+      _project_close_obligation: {
+        Args: {
+          p_actor?: string
+          p_obligation_id: string
+          p_status: Database["public"]["Enums"]["project_obligation_status"]
+        }
+        Returns: undefined
+      }
+      _project_closure_blockers: {
         Args: { p_project_id: string }
+        Returns: string[]
+      }
+      _project_committed_kobo: {
+        Args: { p_obligation_id: string }
+        Returns: number
+      }
+      _project_execute_removal: {
+        Args: { p_obligation_id: string }
         Returns: undefined
       }
-      _finalize_accept_project_worker_response: {
+      _project_expire_due: { Args: { p_project_id: string }; Returns: number }
+      _project_has_due: { Args: { p_project_id: string }; Returns: boolean }
+      _project_join: {
+        Args: { p_project_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      _project_lock: {
+        Args: { p_project_id: string }
+        Returns: {
+          attachment_path: string | null
+          budget_total_kobo: number
+          closed_at: string | null
+          created_at: string
+          creator_id: string
+          description: string | null
+          funding_deadline_at: string | null
+          funding_timezone: string
+          funding_visibility: Database["public"]["Enums"]["project_funding_visibility"]
+          id: string
+          location: unknown
+          location_label: string | null
+          min_contribution_kobo: number
+          project_visibility: Database["public"]["Enums"]["project_visibility"]
+          status: Database["public"]["Enums"]["project_status"]
+          title: string
+          updated_at: string
+          video_duration_ms: number | null
+          video_path: string | null
+          video_poster_path: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "projects"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _project_lock_reviewable_offer: {
         Args: { p_assignment_id: string; p_creator_id: string }
+        Returns: {
+          accepted_at: string | null
+          active_terms_id: string | null
+          cancelled_at: string | null
+          commenced_at: string | null
+          compensation_total_kobo: number
+          completed_at: string | null
+          created_at: string
+          creator_id: string
+          due_at: string
+          id: string
+          project_id: string
+          status: Database["public"]["Enums"]["project_assignment_status"]
+          updated_at: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "project_assignments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _project_log: {
+        Args: {
+          p_actor: string
+          p_data?: Json
+          p_project_id: string
+          p_public?: boolean
+          p_subject?: string
+          p_summary: string
+          p_type: string
+        }
         Returns: undefined
       }
-      _notify_project_creator_external_contribution: {
-        Args: { p_contribution_id: string }
+      _project_mark_funded: {
+        Args: { p_obligation_id: string }
         Returns: undefined
       }
-      _notify_project_vote_contributor_needed: {
-        Args: { p_contributor_id: string; p_proposal_id: string }
+      _project_money: {
+        Args: { p_project_id: string }
+        Returns: {
+          contributed: number
+          fees: number
+          paid_out: number
+          refunded: number
+          reserved: number
+          secured: number
+        }[]
+      }
+      _project_move: {
+        Args: {
+          p_description: string
+          p_lock_kobo: number
+          p_metadata: Json
+          p_project_id: string
+          p_reference: string
+          p_type: Database["public"]["Enums"]["wallet_transaction_type"]
+          p_user_id: string
+        }
         Returns: undefined
       }
-      _notify_project_vote_opened: {
-        Args: { p_proposal_id: string }
+      _project_naira: { Args: { p_kobo: number }; Returns: string }
+      _project_name: {
+        Args: { p_fallback?: string; p_user_id: string }
+        Returns: string
+      }
+      _project_notify: {
+        Args: {
+          p_actor?: string
+          p_body: string
+          p_key: string
+          p_project_id: string
+          p_title: string
+          p_type: Database["public"]["Enums"]["notification_type"]
+          p_url?: string
+          p_user_id: string
+        }
         Returns: undefined
       }
-      _resolve_project_vote_proposal: {
-        Args: { p_proposal_id: string }
+      _project_person: { Args: { p_user_id: string }; Returns: Json }
+      _project_release_commitment: {
+        Args: {
+          p_commitment_id: string
+          p_description: string
+          p_status: Database["public"]["Enums"]["project_commitment_status"]
+        }
+        Returns: undefined
+      }
+      _project_release_payment: {
+        Args: { p_decision_id: string }
+        Returns: string
+      }
+      _project_removal_blockers: {
+        Args: { p_project_id: string; p_user_id: string }
+        Returns: string[]
+      }
+      _project_removal_lines: {
+        Args: { p_project_id: string; p_user_id: string }
+        Returns: {
+          amount_kobo: number
+          assignment_id: string
+          obligation_id: string
+        }[]
+      }
+      _project_resolve_payment_decision: {
+        Args: { p_decision_id: string }
+        Returns: undefined
+      }
+      _project_send_back: {
+        Args: { p_actor: string; p_note: string; p_submission_id: string }
+        Returns: string
+      }
+      _project_set_commitment: {
+        Args: {
+          p_amount_kobo: number
+          p_obligation_id: string
+          p_user_id: string
+        }
         Returns: undefined
       }
       abort_request_message_with_attachments: {
         Args: { p_message_id: string }
-        Returns: undefined
-      }
-      accept_project_assignment: {
-        Args: { p_assignment_id: string }
         Returns: undefined
       }
       accept_project_worker_response: {
@@ -5408,14 +5423,6 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["payment_status"]
       }
-      approve_and_payout_project_assignment: {
-        Args: {
-          p_assignment_id: string
-          p_idempotency_key?: string
-          p_milestone_id?: string
-        }
-        Returns: string
-      }
       approve_engagement_milestone: {
         Args: { p_milestone_id: string }
         Returns: undefined
@@ -5423,14 +5430,6 @@ export type Database = {
       approve_gist_chat_member: {
         Args: { p_gist_id: string; p_user_id: string }
         Returns: undefined
-      }
-      approve_project_assignment_milestone: {
-        Args: { p_idempotency_key: string; p_milestone_id: string }
-        Returns: string
-      }
-      approve_project_assignment_single: {
-        Args: { p_assignment_id: string; p_idempotency_key: string }
-        Returns: string
       }
       assert_admin_caller: { Args: never; Returns: undefined }
       assert_authenticated: { Args: never; Returns: string }
@@ -5475,10 +5474,6 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: undefined
       }
-      assert_may_contribute_to_project: {
-        Args: { p_project_id: string; p_user_id: string }
-        Returns: undefined
-      }
       assert_may_view_project: {
         Args: { p_project_id: string; p_user_id: string }
         Returns: undefined
@@ -5499,14 +5494,6 @@ export type Database = {
       }
       assert_premium_project_creation_entitlement: {
         Args: { p_user_id: string }
-        Returns: undefined
-      }
-      assert_project_assignment_payout_allowed: {
-        Args: { p_assignment_id: string }
-        Returns: undefined
-      }
-      assert_project_assignments_allowed: {
-        Args: { p_project_id: string }
         Returns: undefined
       }
       assert_project_funding_deadline_timestamptz: {
@@ -5552,10 +5539,6 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["request_status"][]
       }
-      attribute_project_reservation_to_contributions: {
-        Args: { p_reservation_id: string }
-        Returns: undefined
-      }
       auto_complete_due_requests: {
         Args: { p_limit?: number }
         Returns: number
@@ -5568,7 +5551,6 @@ export type Database = {
       begin_project_assignment_submission: {
         Args: {
           p_assignment_id: string
-          p_milestone_id?: string
           p_note?: string
           p_planned_attachments?: Json
         }
@@ -5705,29 +5687,6 @@ export type Database = {
           video_poster_path: string
         }[]
       }
-      list_top_gists: {
-        Args: { p_limit?: number }
-        Returns: {
-          chat_message_count: number
-          feel: Database["public"]["Enums"]["gist_post_feel"]
-          gist_id: string
-          location_label: string
-          posted_at: string
-          title: string
-        }[]
-      }
-      list_top_workers: {
-        Args: { p_limit?: number }
-        Returns: {
-          avatar_path: string
-          display_name: string
-          jobs_completed: number
-          rating_average: number
-          rating_count: number
-          user_id: string
-          username: string
-        }[]
-      }
       browse_open_gists: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: {
@@ -5760,9 +5719,7 @@ export type Database = {
           creator_id: string
           description: string
           funding_deadline_at: string
-          funding_status: Database["public"]["Enums"]["project_funding_status"]
           location_label: string
-          min_funding_target_kobo: number
           posted_at: string
           project_id: string
           title: string
@@ -5808,8 +5765,9 @@ export type Database = {
         Returns: {
           attachment_path: string
           budget_total_kobo: number
-          committed_compensation_kobo: number
+          closed_at: string
           contributed_total_kobo: number
+          created_at: string
           creator_avatar_path: string
           creator_bio: string
           creator_completion_percent: number
@@ -5819,25 +5777,28 @@ export type Database = {
           creator_rating_average: number
           creator_rating_count: number
           description: string
-          fully_funded_at: string
           funding_deadline_at: string
-          funding_opened_at: string
-          funding_status: Database["public"]["Enums"]["project_funding_status"]
           funding_timezone: string
-          funding_unsuccessful_at: string
           funding_visibility: Database["public"]["Enums"]["project_funding_visibility"]
           group_chat_conversation_id: string
           group_chat_unread_count: number
+          is_editable: boolean
+          latitude: number
           location_label: string
+          longitude: number
           min_contribution_kobo: number
-          min_funding_target_kobo: number
-          min_target_reached_at: string
+          open_decision_count: number
+          paid_out_total_kobo: number
           project_id: string
           project_visibility: Database["public"]["Enums"]["project_visibility"]
-          reserved_total_kobo: number
+          response_count: number
+          secured_total_kobo: number
           status: Database["public"]["Enums"]["project_status"]
           tag_slugs: string[]
           title: string
+          video_duration_ms: number
+          video_path: string
+          video_poster_path: string
           viewer_is_contributor: boolean
           viewer_is_creator: boolean
           viewer_may_contribute: boolean
@@ -5883,23 +5844,19 @@ export type Database = {
         Returns: boolean
       }
       cancel_project: { Args: { p_project_id: string }; Returns: undefined }
-      cancel_project_vote_proposal: {
-        Args: { p_proposal_id: string }
+      cancel_project_funding_decision: {
+        Args: { p_obligation_id: string }
         Returns: undefined
       }
       cancel_request: { Args: { p_request_id: string }; Returns: undefined }
       cancel_service: { Args: { p_request_id: string }; Returns: undefined }
-      cast_project_vote_ballot: {
-        Args: { p_proposal_id: string; p_vote: boolean }
+      cast_project_payment_vote: {
+        Args: { p_decision_id: string; p_vote: boolean }
         Returns: undefined
       }
       catalogue_media_is_published: {
         Args: { p_name: string }
         Returns: boolean
-      }
-      claim_project_contribution_refund: {
-        Args: { p_contribution_id: string }
-        Returns: undefined
       }
       clear_message_conversation_inbox_hidden: {
         Args: { p_conversation_id: string }
@@ -5915,10 +5872,7 @@ export type Database = {
         Args: { p_idempotency_key: string; p_source_request_id: string }
         Returns: string
       }
-      close_due_project_vote_proposals: {
-        Args: { p_limit?: number }
-        Returns: number
-      }
+      close_project: { Args: { p_project_id: string }; Returns: undefined }
       close_request_conversation: {
         Args: { p_conversation_id: string }
         Returns: undefined
@@ -5960,14 +5914,6 @@ export type Database = {
       contest_service_problem: {
         Args: { p_request_id: string }
         Returns: undefined
-      }
-      contribute_to_project: {
-        Args: {
-          p_amount_major: number
-          p_idempotency_key: string
-          p_project_id: string
-        }
-        Returns: string
       }
       conversation_attachment_extension_is_blocked: {
         Args: { p_ext: string }
@@ -6106,46 +6052,11 @@ export type Database = {
           p_location_label?: string
           p_longitude?: number
           p_min_contribution_major?: number
-          p_min_funding_target_major?: number
-          p_source_project_id?: string
           p_tag_ids?: string[]
           p_title: string
           p_video_duration_ms?: number
           p_video_path?: string
           p_video_poster_path?: string
-        }
-        Returns: string
-      }
-      create_project_assignment: {
-        Args: {
-          p_compensation_major: number
-          p_deliverables: string
-          p_description: string
-          p_due_at: string
-          p_milestones?: Json
-          p_payment_structure: Database["public"]["Enums"]["payment_structure"]
-          p_project_id: string
-          p_title: string
-          p_worker_id: string
-        }
-        Returns: string
-      }
-      create_project_for_tests: {
-        Args: {
-          p_attachment_path?: string
-          p_budget_total_major?: number
-          p_description?: string
-          p_funding_deadline_local_date?: string
-          p_funding_deadline_local_time?: string
-          p_funding_timezone?: string
-          p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
-          p_latitude?: number
-          p_location_label?: string
-          p_longitude?: number
-          p_min_contribution_major?: number
-          p_min_funding_target_major?: number
-          p_tag_ids?: string[]
-          p_title: string
         }
         Returns: string
       }
@@ -6191,10 +6102,6 @@ export type Database = {
       crown_tier_for_points: { Args: { p_points: number }; Returns: string }
       decline_response: {
         Args: { p_reason?: string; p_response_id: string }
-        Returns: undefined
-      }
-      decrease_project_budget: {
-        Args: { p_new_budget_total_major: number; p_project_id: string }
         Returns: undefined
       }
       delete_gist: { Args: { p_gist_id: string }; Returns: undefined }
@@ -6266,7 +6173,7 @@ export type Database = {
         Returns: number
       }
       discard_project_assignment_submission_drafts: {
-        Args: { p_assignment_id: string; p_milestone_id?: string }
+        Args: { p_assignment_id: string }
         Returns: undefined
       }
       discovery_radius_m: { Args: never; Returns: number }
@@ -6301,18 +6208,6 @@ export type Database = {
         Returns: undefined
       }
       ensure_wallet_account: { Args: { p_user_id: string }; Returns: undefined }
-      evaluate_due_project_funding: {
-        Args: { p_limit?: number }
-        Returns: number
-      }
-      evaluate_project_funding_status: {
-        Args: { p_project_id: string }
-        Returns: undefined
-      }
-      execute_project_vote_proposal: {
-        Args: { p_proposal_id: string }
-        Returns: undefined
-      }
       expire_due_requests: { Args: { p_limit?: number }; Returns: number }
       expire_request: { Args: { p_request_id: string }; Returns: boolean }
       extend_request: {
@@ -6335,10 +6230,6 @@ export type Database = {
           p_status_event_key: string
         }
         Returns: boolean
-      }
-      finalize_open_project_vote_proposal_if_passing: {
-        Args: { p_proposal_id: string }
-        Returns: undefined
       }
       finalize_provider_no_show_resolution: {
         Args: {
@@ -6373,6 +6264,10 @@ export type Database = {
       format_ui_money: {
         Args: { p_amount: number; p_currency: string }
         Returns: string
+      }
+      fund_and_accept_project_worker: {
+        Args: { p_assignment_id: string }
+        Returns: undefined
       }
       get_engagement: {
         Args: { p_request_id: string }
@@ -6481,10 +6376,10 @@ export type Database = {
         Args: { p_project_id: string }
         Returns: {
           attachment_path: string
-          available_total_kobo: number
           budget_total_kobo: number
-          committed_compensation_kobo: number
+          closed_at: string
           contributed_total_kobo: number
+          created_at: string
           creator_avatar_path: string
           creator_bio: string
           creator_completion_percent: number
@@ -6494,12 +6389,8 @@ export type Database = {
           creator_rating_average: number
           creator_rating_count: number
           description: string
-          fully_funded_at: string
           funding_deadline_at: string
-          funding_opened_at: string
-          funding_status: Database["public"]["Enums"]["project_funding_status"]
           funding_timezone: string
-          funding_unsuccessful_at: string
           funding_visibility: Database["public"]["Enums"]["project_funding_visibility"]
           group_chat_conversation_id: string
           group_chat_unread_count: number
@@ -6508,14 +6399,12 @@ export type Database = {
           location_label: string
           longitude: number
           min_contribution_kobo: number
-          min_funding_target_kobo: number
-          min_target_reached_at: string
+          open_decision_count: number
           paid_out_total_kobo: number
-          pool_reserved_total_kobo: number
           project_id: string
           project_visibility: Database["public"]["Enums"]["project_visibility"]
-          reserved_total_kobo: number
           response_count: number
+          secured_total_kobo: number
           status: Database["public"]["Enums"]["project_status"]
           tag_slugs: string[]
           title: string
@@ -6526,7 +6415,6 @@ export type Database = {
           viewer_is_creator: boolean
           viewer_may_contribute: boolean
           viewer_may_view_assignments: boolean
-          viewer_may_view_budget_breakdown: boolean
         }[]
       }
       get_project_assignment: {
@@ -6541,21 +6429,19 @@ export type Database = {
           counterparty_display_name: string
           counterparty_id: string
           creator_id: string
-          creator_may_release_payment: boolean
+          creator_may_review_submission: boolean
           deliverables: string
           description: string
           due_at: string
           has_open_dispute: boolean
-          open_accept_vote_proposal_id: string
-          open_release_vote_proposal_id: string
-          payment_structure: Database["public"]["Enums"]["payment_structure"]
+          open_payment_decision_id: string
+          payment_decision_closes_at: string
+          pending_submission_id: string
           project_id: string
-          project_requires_contributor_governance: boolean
           proposed_delivery_duration_unit: Database["public"]["Enums"]["delivery_duration_unit"]
           proposed_delivery_duration_value: number
           received_rating_comment: string
           received_rating_stars: number
-          release_payment_milestone_id: string
           reservation_amount_kobo: number
           reservation_released_kobo: number
           reservation_secured: boolean
@@ -6568,9 +6454,7 @@ export type Database = {
           viewer_is_worker: boolean
           viewer_may_rate: boolean
           viewer_may_report: boolean
-          viewer_may_vote_accept: boolean
-          viewer_may_vote_release: boolean
-          viewer_vote_weight_kobo: number
+          viewer_may_vote: boolean
           worker_avatar_path: string
           worker_display_name: string
           worker_id: string
@@ -6580,45 +6464,16 @@ export type Database = {
           worker_username: string
         }[]
       }
-      get_project_contribution_accounting: {
-        Args: { p_contribution_id: string }
-        Returns: {
-          contribution_id: string
-          contributor_id: string
-          eligible_refund_kobo: number
-          gross_amount_kobo: number
-          project_id: string
-          refunded_kobo: number
-          reservations_attributed: boolean
-          reserved_kobo: number
-        }[]
+      get_project_closure_blockers: {
+        Args: { p_project_id: string }
+        Returns: string[]
       }
-      get_project_vote_proposal: {
-        Args: { p_proposal_id: string }
-        Returns: {
-          assignment_id: string
-          assignment_title: string
-          closes_at: string
-          initiated_by: string
-          kind: Database["public"]["Enums"]["project_vote_proposal_kind"]
-          milestone_id: string
-          no_weight_kobo: number
-          opens_at: string
-          project_id: string
-          proposal_id: string
-          resolved_at: string
-          status: Database["public"]["Enums"]["project_vote_proposal_status"]
-          submission_id: string
-          submission_note: string
-          total_weight_kobo: number
-          viewer_ballot: boolean
-          viewer_is_creator: boolean
-          viewer_may_vote: boolean
-          viewer_weight_kobo: number
-          worker_display_name: string
-          yes_weight_kobo: number
-        }[]
+      get_project_contributors: {
+        Args: { p_project_id: string }
+        Returns: Json
       }
+      get_project_decisions: { Args: { p_project_id: string }; Returns: Json }
+      get_project_finances: { Args: { p_project_id: string }; Returns: Json }
       get_public_profile: {
         Args: { p_username: string }
         Returns: {
@@ -6802,10 +6657,6 @@ export type Database = {
         Args: { p_conversation_id: string }
         Returns: undefined
       }
-      increase_project_budget: {
-        Args: { p_new_budget_total_major: number; p_project_id: string }
-        Returns: undefined
-      }
       insert_user_bank_account: {
         Args: {
           p_account_name: string
@@ -6891,7 +6742,6 @@ export type Database = {
           contributed_total_kobo: number
           contributor_count: number
           funding_deadline_at: string
-          funding_status: Database["public"]["Enums"]["project_funding_status"]
           project_id: string
           status: Database["public"]["Enums"]["project_status"]
           title: string
@@ -6940,6 +6790,16 @@ export type Database = {
           project_title: string
           reservation_secured: boolean
           status: Database["public"]["Enums"]["project_assignment_status"]
+        }[]
+      }
+      list_my_project_commitments: {
+        Args: never
+        Returns: {
+          amount_kobo: number
+          label: string
+          project_id: string
+          project_title: string
+          status: Database["public"]["Enums"]["project_commitment_status"]
         }[]
       }
       list_my_reputation_history: {
@@ -7033,31 +6893,6 @@ export type Database = {
           tag_id: string
         }[]
       }
-      list_open_project_vote_proposals: {
-        Args: { p_project_id: string }
-        Returns: {
-          assignment_id: string
-          awaiting_creator_execution: boolean
-          closes_at: string
-          compensation_total_kobo: number
-          is_passing_threshold: boolean
-          kind: Database["public"]["Enums"]["project_vote_proposal_kind"]
-          message: string
-          milestone_id: string
-          no_weight_kobo: number
-          proposal_id: string
-          proposal_status: Database["public"]["Enums"]["project_vote_proposal_status"]
-          proposed_delivery_at: string
-          total_weight_kobo: number
-          viewer_ballot: boolean
-          viewer_is_creator: boolean
-          viewer_is_funded_contributor: boolean
-          viewer_may_vote: boolean
-          viewer_weight_kobo: number
-          worker_display_name: string
-          yes_weight_kobo: number
-        }[]
-      }
       list_project_activity: {
         Args: { p_limit?: number; p_offset?: number; p_project_id: string }
         Returns: {
@@ -7066,21 +6901,9 @@ export type Database = {
           summary: string
         }[]
       }
-      list_project_assignment_milestones: {
-        Args: { p_assignment_id: string }
-        Returns: {
-          amount_kobo: number
-          due_at: string
-          milestone_id: string
-          milestone_position: number
-          status: Database["public"]["Enums"]["milestone_status"]
-          title: string
-        }[]
-      }
       list_project_assignment_submissions: {
         Args: { p_assignment_id: string; p_limit?: number; p_offset?: number }
         Returns: {
-          milestone_id: string
           note: string
           submission_id: string
           submitted_at: string
@@ -7100,20 +6923,6 @@ export type Database = {
           worker_id: string
         }[]
       }
-      list_project_contributions: {
-        Args: { p_limit?: number; p_offset?: number; p_project_id: string }
-        Returns: {
-          amount_kobo: number
-          contributed_at: string
-          contribution_id: string
-          contributor_display_name: string
-          contributor_id: string
-          contributor_username: string
-          reserved_kobo: number
-          viewer_is_creator: boolean
-          viewer_is_self: boolean
-        }[]
-      }
       list_project_contributor_invitations: {
         Args: { p_project_id: string }
         Returns: {
@@ -7125,16 +6934,6 @@ export type Database = {
         Returns: {
           display_name: string
           user_id: string
-        }[]
-      }
-      list_project_refund_contributions: {
-        Args: { p_project_id: string }
-        Returns: {
-          amount_kobo: number
-          contribution_id: string
-          eligible_refund_kobo: number
-          refunded_kobo: number
-          reserved_kobo: number
         }[]
       }
       list_project_responses: {
@@ -7149,9 +6948,10 @@ export type Database = {
           display_name: string
           identity_verified: boolean
           message: string
-          open_accept_vote_proposal_id: string
+          obligation_committed_kobo: number
+          obligation_id: string
+          obligation_status: Database["public"]["Enums"]["project_obligation_status"]
           pre_handshake_conversation_id: string
-          project_requires_contributor_governance: boolean
           proposed_delivery_at: string
           proposed_delivery_duration_unit: Database["public"]["Enums"]["delivery_duration_unit"]
           proposed_delivery_duration_value: number
@@ -7228,6 +7028,29 @@ export type Database = {
           name: string
           slug: string
           tag_id: string
+        }[]
+      }
+      list_top_gists: {
+        Args: { p_limit?: number }
+        Returns: {
+          chat_message_count: number
+          feel: Database["public"]["Enums"]["gist_post_feel"]
+          gist_id: string
+          location_label: string
+          posted_at: string
+          title: string
+        }[]
+      }
+      list_top_workers: {
+        Args: { p_limit?: number }
+        Returns: {
+          avatar_path: string
+          display_name: string
+          jobs_completed: number
+          rating_average: number
+          rating_count: number
+          user_id: string
+          username: string
         }[]
       }
       list_user_received_ratings: {
@@ -7404,12 +7227,16 @@ export type Database = {
         Args: { p_response_id: string }
         Returns: string
       }
-      open_project_funding: {
-        Args: { p_project_id: string }
-        Returns: undefined
+      open_project_payment_vote: {
+        Args: { p_submission_id: string }
+        Returns: string
       }
       open_project_pre_handshake_conversation: {
         Args: { p_assignment_id: string }
+        Returns: string
+      }
+      open_project_worker_funding: {
+        Args: { p_assignment_id: string; p_window_hours?: number }
         Returns: string
       }
       open_request_statuses: {
@@ -7445,70 +7272,29 @@ export type Database = {
         }
         Returns: undefined
       }
-      project_allows_creator_edit: {
-        Args: {
-          p_funding_deadline_at: string
-          p_funding_status: Database["public"]["Enums"]["project_funding_status"]
-          p_project_id: string
-          p_status: Database["public"]["Enums"]["project_status"]
-        }
-        Returns: boolean
+      preview_project_contributor_removal: {
+        Args: { p_project_id: string; p_user_id: string }
+        Returns: Json
       }
-      project_assignment_commencement_allowed: {
-        Args: { p_assignment_id: string; p_project_id: string }
-        Returns: undefined
+      project_allows_creator_edit: {
+        Args: { p_project_id: string }
+        Returns: boolean
       }
       project_assignment_has_open_dispute: {
         Args: { p_assignment_id: string }
         Returns: boolean
       }
-      project_assignment_open_vote_proposal_id: {
-        Args: {
-          p_assignment_id: string
-          p_kind: Database["public"]["Enums"]["project_vote_proposal_kind"]
-          p_milestone_id?: string
-        }
-        Returns: string
-      }
-      project_assignment_release_milestone_id: {
+      project_assignment_open_payment_decision_id: {
         Args: { p_assignment_id: string }
         Returns: string
       }
-      project_assignment_release_payment: {
-        Args: {
-          p_approved_by: string
-          p_assignment_id: string
-          p_fee_kobo: number
-          p_idempotency_key: string
-          p_milestone_id: string
-          p_provider_kobo: number
-          p_submission_id?: string
-          p_total_kobo: number
-        }
+      project_assignment_pending_submission_id: {
+        Args: { p_assignment_id: string }
         Returns: string
       }
       project_assignment_submission_assert_may_submit: {
-        Args: {
-          p_assignment_id: string
-          p_milestone_id: string
-          p_user_id: string
-        }
+        Args: { p_assignment_id: string; p_user_id: string }
         Returns: undefined
-      }
-      project_assignment_submission_metadata: {
-        Args: { p_review_state: string; p_submission_id: string }
-        Returns: Json
-      }
-      project_assignment_sync_submission_message_review: {
-        Args: { p_review_state: string; p_submission_id: string }
-        Returns: undefined
-      }
-      project_contributor_weights: {
-        Args: { p_project_id: string }
-        Returns: {
-          contributor_id: string
-          weight_kobo: number
-        }[]
       }
       project_conversation_is_accessible: {
         Args: { p_conversation_id: string; p_user_id: string }
@@ -7526,9 +7312,7 @@ export type Database = {
         }
         Returns: string
       }
-      project_funding_default_period_interval: { Args: never; Returns: string }
       project_funding_min_future_interval: { Args: never; Returns: string }
-      project_funding_min_period_interval: { Args: never; Returns: string }
       project_funding_period_interval: { Args: never; Returns: string }
       project_group_conversation_for_project: {
         Args: { p_project_id: string; p_user_id: string }
@@ -7546,8 +7330,16 @@ export type Database = {
         Args: { p_conversation_id: string; p_user_id: string }
         Returns: number
       }
-      project_has_external_contributor: {
-        Args: { p_project_id: string }
+      project_is_blocked: {
+        Args: { p_project_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      project_is_contributor: {
+        Args: { p_project_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      project_may_fund: {
+        Args: { p_project_id: string; p_user_id: string }
         Returns: boolean
       }
       project_media_visible_to_party: {
@@ -7559,83 +7351,9 @@ export type Database = {
         Returns: string
       }
       project_min_contribution_kobo: { Args: never; Returns: number }
-      project_paid_out_total_kobo: {
-        Args: { p_project_id: string }
-        Returns: number
-      }
-      project_pool_unreserved_kobo: {
-        Args: { p_project_id: string }
-        Returns: number
-      }
-      project_requires_contributor_governance: {
-        Args: { p_project_id: string }
-        Returns: boolean
-      }
-      project_reservations_fully_attributed: {
-        Args: { p_project_id: string }
-        Returns: boolean
-      }
-      project_secured_unpaid_kobo: {
-        Args: { p_project_id: string }
-        Returns: number
-      }
-      project_vote_compute_tally: {
-        Args: { p_proposal_id: string }
-        Returns: {
-          no_weight_kobo: number
-          yes_weight_kobo: number
-        }[]
-      }
-      project_vote_default_window_interval: { Args: never; Returns: string }
-      project_vote_effective_actor: { Args: never; Returns: string }
-      project_vote_proposal_closes_at: {
-        Args: {
-          p_kind: Database["public"]["Enums"]["project_vote_proposal_kind"]
-          p_project_id: string
-        }
-        Returns: string
-      }
-      project_vote_proposal_is_finalizing: { Args: never; Returns: boolean }
-      project_vote_refresh_proposal_total_weight: {
-        Args: { p_proposal_id: string }
-        Returns: undefined
-      }
-      project_vote_snapshot_proposal: {
-        Args: { p_proposal_id: string }
-        Returns: undefined
-      }
-      project_vote_sync_contributor_open_votes: {
-        Args: { p_contributor_id: string; p_project_id: string }
-        Returns: undefined
-      }
       project_worker_response_awaiting_creator_review: {
         Args: { p_assignment_id: string }
         Returns: boolean
-      }
-      propose_project_assignment_terms: {
-        Args: {
-          p_assignment_id: string
-          p_compensation_major: number
-          p_deliverables: string
-          p_description: string
-          p_due_at: string
-          p_milestones?: Json
-          p_payment_structure: Database["public"]["Enums"]["payment_structure"]
-          p_title: string
-        }
-        Returns: string
-      }
-      propose_project_vote_accept_worker_response: {
-        Args: { p_assignment_id: string }
-        Returns: string
-      }
-      propose_project_vote_release_payment: {
-        Args: {
-          p_assignment_id: string
-          p_idempotency_key?: string
-          p_milestone_id?: string
-        }
-        Returns: string
       }
       provider_completion_percent: {
         Args: { p_user_id: string }
@@ -7699,22 +7417,6 @@ export type Database = {
       }
       reject_project_worker_response: {
         Args: { p_assignment_id: string; p_reason?: string }
-        Returns: undefined
-      }
-      reject_submission_for_failing_open_release_vote: {
-        Args: { p_note?: string; p_proposal_id: string }
-        Returns: undefined
-      }
-      reject_worker_for_failing_open_vote: {
-        Args: { p_proposal_id: string; p_reason?: string }
-        Returns: undefined
-      }
-      release_project_assignment_reservation: {
-        Args: { p_assignment_id: string }
-        Returns: undefined
-      }
-      release_project_pool_reservation: {
-        Args: { p_idempotency_key: string; p_reservation_id: string }
         Returns: undefined
       }
       release_provider: { Args: { p_provider_id: string }; Returns: undefined }
@@ -7887,19 +7589,6 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: number
       }
-      reserve_project_assignment_compensation: {
-        Args: { p_assignment_id: string }
-        Returns: string
-      }
-      reserve_project_pool_kobo: {
-        Args: {
-          p_amount_major: number
-          p_idempotency_key: string
-          p_note?: string
-          p_project_id: string
-        }
-        Returns: string
-      }
       resolve_due_service_problems: {
         Args: { p_limit?: number }
         Returns: number
@@ -7966,6 +7655,7 @@ export type Database = {
         Args: { p_gist_id: string; p_user_id: string }
         Returns: undefined
       }
+      run_project_maintenance: { Args: { p_limit?: number }; Returns: Json }
       sanitize_chat_attachment_filename: {
         Args: { p_file_name: string }
         Returns: string
@@ -8000,9 +7690,7 @@ export type Database = {
           budget_total_kobo: number
           description: string
           funding_deadline_at: string
-          funding_status: Database["public"]["Enums"]["project_funding_status"]
           funding_visibility: Database["public"]["Enums"]["project_funding_visibility"]
-          min_funding_target_kobo: number
           project_id: string
           title: string
         }[]
@@ -8083,6 +7771,10 @@ export type Database = {
         Returns: boolean
       }
       service_problem_response_interval: { Args: never; Returns: string }
+      set_conversation_muted: {
+        Args: { p_conversation_id: string; p_muted: boolean }
+        Returns: undefined
+      }
       set_default_user_bank_account: {
         Args: { p_bank_account_id: string }
         Returns: undefined
@@ -8135,6 +7827,10 @@ export type Database = {
         Args: { p_tag_ids: string[] }
         Returns: undefined
       }
+      set_project_commitment: {
+        Args: { p_amount_major: number; p_obligation_id: string }
+        Returns: undefined
+      }
       set_request_conversation_focus: {
         Args: { p_conversation_id: string }
         Returns: undefined
@@ -8148,16 +7844,8 @@ export type Database = {
         Returns: undefined
       }
       set_username: { Args: { p_username: string }; Returns: undefined }
-      shorten_project_funding_deadline: {
-        Args: { p_new_deadline_at: string; p_project_id: string }
-        Returns: undefined
-      }
       snapshot_engagement_milestones: {
         Args: { p_proposal_id: string; p_request_id: string }
-        Returns: undefined
-      }
-      snapshot_project_assignment_milestones: {
-        Args: { p_assignment_id: string; p_terms_id: string }
         Returns: undefined
       }
       snapshot_project_tags: {
@@ -8169,27 +7857,21 @@ export type Database = {
         Args: { p_assignment_id: string }
         Returns: undefined
       }
+      start_project_contributor_removal: {
+        Args: {
+          p_expected_kobo: number
+          p_mode: string
+          p_project_id: string
+          p_reason: string
+          p_user_id: string
+          p_window_hours?: number
+        }
+        Returns: string
+      }
       start_request: { Args: { p_request_id: string }; Returns: undefined }
       submit_engagement_milestone: {
         Args: { p_milestone_id: string }
         Returns: undefined
-      }
-      submit_project_assignment_deliverable: {
-        Args: {
-          p_assignment_id: string
-          p_evidence_paths?: string[]
-          p_milestone_id?: string
-          p_note?: string
-        }
-        Returns: string
-      }
-      submit_project_assignment_work: {
-        Args: {
-          p_assignment_id: string
-          p_milestone_id?: string
-          p_note?: string
-        }
-        Returns: string
       }
       submit_response_milestone_proposal: {
         Args: { p_milestones: Json; p_response_id: string }
@@ -8205,10 +7887,6 @@ export type Database = {
           p_user_id: string
         }
         Returns: Json
-      }
-      sync_project_contribution_reserved_from_allocations: {
-        Args: { p_contribution_id: string }
-        Returns: undefined
       }
       sync_wallet_payment_transition: {
         Args: {
@@ -8231,51 +7909,33 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: boolean
       }
+      unblock_project_contributor: {
+        Args: { p_project_id: string; p_user_id: string }
+        Returns: undefined
+      }
       unblock_user: { Args: { p_blocked_id: string }; Returns: undefined }
-      update_project:
-        | {
-            Args: {
-              p_attachment_path?: string
-              p_budget_total_major?: number
-              p_description?: string
-              p_funding_deadline_local_date?: string
-              p_funding_deadline_local_time?: string
-              p_funding_timezone?: string
-              p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
-              p_latitude?: number
-              p_location_label?: string
-              p_longitude?: number
-              p_min_contribution_major?: number
-              p_min_funding_target_major?: number
-              p_project_id: string
-              p_tag_ids?: string[]
-              p_title: string
-            }
-            Returns: undefined
-          }
-        | {
-            Args: {
-              p_attachment_path?: string
-              p_budget_total_major?: number
-              p_description?: string
-              p_funding_deadline_local_date?: string
-              p_funding_deadline_local_time?: string
-              p_funding_timezone?: string
-              p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
-              p_latitude?: number
-              p_location_label?: string
-              p_longitude?: number
-              p_min_contribution_major?: number
-              p_min_funding_target_major?: number
-              p_project_id: string
-              p_tag_ids?: string[]
-              p_title: string
-              p_video_duration_ms?: number
-              p_video_path?: string
-              p_video_poster_path?: string
-            }
-            Returns: undefined
-          }
+      update_project: {
+        Args: {
+          p_attachment_path?: string
+          p_budget_total_major?: number
+          p_description?: string
+          p_funding_deadline_local_date?: string
+          p_funding_deadline_local_time?: string
+          p_funding_timezone?: string
+          p_funding_visibility?: Database["public"]["Enums"]["project_funding_visibility"]
+          p_latitude?: number
+          p_location_label?: string
+          p_longitude?: number
+          p_min_contribution_major?: number
+          p_project_id: string
+          p_tag_ids?: string[]
+          p_title: string
+          p_video_duration_ms?: number
+          p_video_path?: string
+          p_video_poster_path?: string
+        }
+        Returns: undefined
+      }
       update_request: {
         Args: {
           p_attachment_path?: string
@@ -8544,7 +8204,18 @@ export type Database = {
         | "active"
         | "removed"
         | "blocked"
-      gist_post_feel: "info" | "angry" | "laugh" | "love" | "wow" | "happy" | "celebrate" | "thinking" | "sad" | "crying" | "scared"
+      gist_post_feel:
+        | "info"
+        | "angry"
+        | "laugh"
+        | "love"
+        | "wow"
+        | "happy"
+        | "celebrate"
+        | "thinking"
+        | "sad"
+        | "crying"
+        | "scared"
       gist_viewer_reaction: "like" | "dislike"
       marketplace_content_report_reason:
         | "spam"
@@ -8614,6 +8285,14 @@ export type Database = {
         | "gist_chat_member_blocked"
         | "gist_chat_member_unblocked"
         | "project_contribution_received"
+        | "project_offer_received"
+        | "project_funding_opened"
+        | "project_funding_reached"
+        | "project_funding_expired"
+        | "project_work_update"
+        | "project_vote_reminder"
+        | "project_membership"
+        | "project_closed"
       payment_lock_bucket: "locked" | "pending"
       payment_lock_status: "active" | "released" | "refunded"
       payment_status:
@@ -8634,19 +8313,30 @@ export type Database = {
         | "completed"
         | "cancelled"
       project_assignment_terms_status: "proposed" | "agreed"
-      project_funding_status:
-        | "not_open"
-        | "open"
-        | "target_met"
-        | "fully_funded"
-        | "unsuccessful"
+      project_commitment_status:
+        | "reserved"
+        | "secured"
+        | "paid"
+        | "released"
+        | "refunded"
+        | "applied"
+      project_contributor_status: "active" | "removed" | "blocked"
       project_funding_visibility: "invite_only" | "public"
       project_group_member_role: "creator" | "contributor" | "worker"
-      project_pool_reservation_status: "active" | "released"
-      project_status: "draft" | "live" | "funding_unsuccessful" | "cancelled"
+      project_obligation_kind: "worker_fee" | "removal"
+      project_obligation_status:
+        | "open"
+        | "funded"
+        | "expired"
+        | "cancelled"
+        | "executed"
+      project_payment_decision_status:
+        | "open"
+        | "passed"
+        | "failed"
+        | "cancelled"
+      project_status: "live" | "closed"
       project_visibility: "private"
-      project_vote_proposal_kind: "accept_worker_response" | "release_payment"
-      project_vote_proposal_status: "open" | "passed" | "failed" | "cancelled"
       request_status:
         | "draft"
         | "searching"
@@ -8698,6 +8388,9 @@ export type Database = {
         | "adjustment"
         | "project_contribution"
         | "project_assignment_payout"
+        | "project_commitment"
+        | "project_release"
+        | "project_settlement"
       wallet_withdrawal_status:
         | "pending"
         | "processing"
@@ -8829,6 +8522,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       admin_audit_entity_type: [
@@ -8882,7 +8578,19 @@ export const Constants = {
         "removed",
         "blocked",
       ],
-      gist_post_feel: ["info", "angry", "laugh", "love", "wow", "happy", "celebrate", "thinking", "sad", "crying", "scared"],
+      gist_post_feel: [
+        "info",
+        "angry",
+        "laugh",
+        "love",
+        "wow",
+        "happy",
+        "celebrate",
+        "thinking",
+        "sad",
+        "crying",
+        "scared",
+      ],
       gist_viewer_reaction: ["like", "dislike"],
       marketplace_content_report_reason: [
         "spam",
@@ -8957,6 +8665,14 @@ export const Constants = {
         "gist_chat_member_blocked",
         "gist_chat_member_unblocked",
         "project_contribution_received",
+        "project_offer_received",
+        "project_funding_opened",
+        "project_funding_reached",
+        "project_funding_expired",
+        "project_work_update",
+        "project_vote_reminder",
+        "project_membership",
+        "project_closed",
       ],
       payment_lock_bucket: ["locked", "pending"],
       payment_lock_status: ["active", "released", "refunded"],
@@ -8980,20 +8696,33 @@ export const Constants = {
         "cancelled",
       ],
       project_assignment_terms_status: ["proposed", "agreed"],
-      project_funding_status: [
-        "not_open",
-        "open",
-        "target_met",
-        "fully_funded",
-        "unsuccessful",
+      project_commitment_status: [
+        "reserved",
+        "secured",
+        "paid",
+        "released",
+        "refunded",
+        "applied",
       ],
+      project_contributor_status: ["active", "removed", "blocked"],
       project_funding_visibility: ["invite_only", "public"],
       project_group_member_role: ["creator", "contributor", "worker"],
-      project_pool_reservation_status: ["active", "released"],
-      project_status: ["draft", "live", "funding_unsuccessful", "cancelled"],
+      project_obligation_kind: ["worker_fee", "removal"],
+      project_obligation_status: [
+        "open",
+        "funded",
+        "expired",
+        "cancelled",
+        "executed",
+      ],
+      project_payment_decision_status: [
+        "open",
+        "passed",
+        "failed",
+        "cancelled",
+      ],
+      project_status: ["live", "closed"],
       project_visibility: ["private"],
-      project_vote_proposal_kind: ["accept_worker_response", "release_payment"],
-      project_vote_proposal_status: ["open", "passed", "failed", "cancelled"],
       request_status: [
         "draft",
         "searching",
@@ -9049,6 +8778,9 @@ export const Constants = {
         "adjustment",
         "project_contribution",
         "project_assignment_payout",
+        "project_commitment",
+        "project_release",
+        "project_settlement",
       ],
       wallet_withdrawal_status: [
         "pending",

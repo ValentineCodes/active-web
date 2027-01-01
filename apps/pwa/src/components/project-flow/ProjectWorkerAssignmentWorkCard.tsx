@@ -9,10 +9,7 @@ import { ExpandableText } from '@/components/ui/ExpandableText';
 import { InlineError } from '@/components/ui/StateView';
 import { SkeletonBlock } from '@/components/ui/Skeleton';
 import { MARKET } from '@/config';
-import {
-  useProjectAssignment,
-  useProjectAssignmentMilestones,
-} from '@/features/projects/project-api';
+import { useProjectAssignment } from '@/features/projects/project-api';
 import {
   projectAssignmentDisplayTitle,
   projectAssignmentSectionHeading,
@@ -35,10 +32,6 @@ export function ProjectWorkerAssignmentWorkCard({
 }) {
   const router = useRouter();
   const assignment = useProjectAssignment(assignmentId);
-  const milestones = useProjectAssignmentMilestones(
-    assignment.data?.payment_structure === 'milestone' ? assignmentId : undefined,
-  );
-
   const row = assignment.data;
 
   if (assignment.isPending) {
@@ -61,7 +54,7 @@ export function ProjectWorkerAssignmentWorkCard({
     );
   }
 
-  const badge = workerAssignmentAwaitingSubmissionReview(row, milestones.data)
+  const badge = workerAssignmentAwaitingSubmissionReview(row)
     ? { label: 'Awaiting review', tone: 'warning' as const }
     : projectAssignmentStatusBadge(row.status);
   const sectionHeading = projectAssignmentSectionHeading(row.title, listTitle);
@@ -119,14 +112,6 @@ export function ProjectWorkerAssignmentWorkCard({
         />
       ) : null}
 
-      {!row.reservation_secured ? (
-        <RequestCallout tone="warning" title="Compensation not secured">
-          <p className="text-sm text-muted">
-            You cannot commence until the creator secures compensation from the pool.
-          </p>
-        </RequestCallout>
-      ) : null}
-
       {row.has_open_dispute ? (
         <RequestCallout tone="danger" title="Open dispute">
           <p className="text-sm text-muted">Work and payouts are paused while a dispute is open.</p>
@@ -135,7 +120,6 @@ export function ProjectWorkerAssignmentWorkCard({
 
       <ProjectWorkerAssignmentActions
         row={row}
-        milestones={milestones.data}
         projectId={projectId}
         assignmentTitle={submitLabel}
       />

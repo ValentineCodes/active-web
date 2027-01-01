@@ -5,16 +5,17 @@ import {
   PersonProfileSheet,
   type PersonProfilePreview,
 } from '@/components/profile/PersonProfileSheet';
-import { ProjectContributeModal } from '@/components/project-flow/ProjectContributeModal';
 import { ProjectContributeSuccessOverlay } from '@/components/project-flow/ProjectContributeSuccessOverlay';
 import { ProjectInviteContributorsModal } from '@/components/project-flow/ProjectInviteContributorsModal';
 import { ProjectGroupChatFab } from '@/components/project-flow/ProjectGroupChatFab';
 import { ProjectActivityPanel } from '@/components/project-flow/ProjectDetailTabPanels';
+import { ProjectCloseSheet } from '@/components/project-flow/ProjectCloseSheet';
+import { ProjectContributorsPanel } from '@/components/project-flow/ProjectContributorsPanel';
 import { ProjectDecisionsPanel } from '@/components/project-flow/ProjectDecisionsPanel';
+import { ProjectFinancesPanel } from '@/components/project-flow/ProjectFinancesPanel';
 import { ProjectResponsesPanel } from '@/components/project-flow/ProjectResponsesPanel';
 import { ProjectDetailTabs, type ProjectDetailTab } from '@/components/project-flow/ProjectDetailTabs';
 import { ProjectFundingCard } from '@/components/project-flow/ProjectFundingCard';
-import { ProjectRefundsPanel } from '@/components/project-flow/ProjectRefundsPanel';
 import { ProjectResponseTabPanel } from '@/components/project-flow/ProjectResponseTabPanel';
 import {
   ScrollEndRespondButton,
@@ -28,7 +29,6 @@ import { RequestMetaRow } from '@/components/request-flow/RequestMetaRow';
 import { RequestPersonCard } from '@/components/request-flow/RequestPersonCard';
 import { RequestTagsLine } from '@/components/request-flow/RequestTagsLine';
 import { RequestTitleSection } from '@/components/request-flow/RequestTitleSection';
-import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { ProjectDetailSkeleton } from '@/components/ui/content-skeletons';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
@@ -40,7 +40,6 @@ import {
   readPendingFollowUp,
 } from '@/features/auth/pending-follow-up';
 import { RESUME_CONTRIBUTE_QUERY } from '@/features/auth/pending-action-resume';
-import { useMyWallet } from '@/features/wallet/api';
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { useOptionalMyProfile } from '@/features/profile/api';
 import {
@@ -58,11 +57,6 @@ import {
   personProfileFromProjectDetail,
   projectCreatorProfileFields,
 } from '@/features/projects/project-creator-profile';
-import {
-  guestMaySeeProjectContributeCta,
-  projectContributionRemainingMajor,
-  projectViewerMayContribute,
-} from '@/features/projects/project-contribute';
 import { useWorkerProjectPreHandshakeConversation } from '@/features/projects/project-conversation-api';
 import { useConversationUnreadCount } from '@/features/requests/conversation-inbox-api';
 import { conversationHref } from '@/lib/conversation-navigation';
@@ -76,11 +70,9 @@ import {
 } from '@/features/projects/project-responses-api';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { useProjectDetailBack } from '@/lib/project-detail-navigation';
-import {
-  isProjectFundingUnsuccessfulView,
-  projectDetailBadge,
-  projectShowsFundingRaised,
-} from '@/features/projects/project-status';
+import { projectDetailBadge } from '@/features/projects/project-status';
+import { projectFundingProgressPct } from '@/features/projects/project-funding';
+import { useProjectDecisions } from '@/features/projects/project-funding-api';
 import {
   formatCoarseLocationLabel,
   formatMoney,
@@ -89,9 +81,6 @@ import {
 } from '@/lib/format';
 import { useRouteParam } from '@/lib/route-param';
 import { toast } from 'sonner';
-import { useProjectRefundContributions } from '@/features/projects/project-refunds-api';
-import { useOpenProjectVotes } from '@/features/projects/project-vote-api';
-import { projectViewerMaySeeDecisionsTab } from '@/features/projects/project-vote-presentation';
 import { useOpenOverflowReportFromQuery } from '@/features/social/use-open-overflow-report-from-query';
 import { usePostOverflowActions } from '@/features/social/use-post-overflow-actions';
 import { MARKETPLACE_CONTENT_REPORT_ISSUES } from '@/features/support/report-issue-options';
@@ -106,11 +95,6 @@ function koboToMajor(kobo: number) {
   return kobo / 100;
 }
 
-function fundingProgress(contributed: number, budget: number) {
-  const pctBudget = budget > 0 ? Math.min(100, Math.round((contributed / budget) * 100)) : 0;
-  return { pctBudget };
-}
-
 export function ProjectDetailPage() {
   const router = useRouter();
   const search = useSearchParams();
@@ -119,11 +103,13 @@ export function ProjectDetailPage() {
   const id = useRouteParam('id');
   const backFromProject = useProjectDetailBack();
   const contributeResumeConsumed = useRef(false);
-  const walletContributeResumeConsumed = useRef(false);
   const [tab, setTab] = useState<ProjectDetailTab>('activity');
-  const [contributeOpen, setContributeOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
   const [contributionThanks, setContributionThanks] = useState<number | null>(null);
-  const [autoSubmitContributeMajor, setAutoSubmitContributeMajor] = useState<number | null>(null);
+  const [commitResume, setCommitResume] = useState<{
+    obligationId: string;
+    amountMajor: number;
+  } | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [creatorProfilePreview, setCreatorProfilePreview] = useState<PersonProfilePreview | null>(
     null,
@@ -133,7 +119,6 @@ export function ProjectDetailPage() {
 
   const profile = useOptionalMyProfile();
   const project = useProject(id);
-  const wallet = useMyWallet();
   const cancelProject = useCancelProject();
   const { existingResponse, respondAllowed, isPending: respondMetaPending } = useProjectForRespond(id);
   const respond = useRespondToProject();
@@ -185,79 +170,64 @@ export function ProjectDetailPage() {
     workerPreHandshakeConversationIdForUnread,
   );
   const headerTitle = detail?.viewer_is_creator ? 'Your project' : 'Project';
-  const showAssignmentsTabFromData = Boolean(
-    detail && projectViewerMayViewAssignments(detail),
-  );
   const showWorkerWorkTab = Boolean(
     hasSession && detail && !detail.viewer_is_creator && workerHasActiveWork,
   );
-  const showResponseTab = Boolean(detail && !detail.viewer_is_creator && !workerHasActiveWork);
-  const maySeeDecisions = Boolean(detail && projectViewerMaySeeDecisionsTab(detail));
-  const openVotes = useOpenProjectVotes(maySeeDecisions && hasSession ? id : undefined);
-  const showDecisionsTab = Boolean(
-    maySeeDecisions && hasSession && (openVotes.data?.length ?? 0) > 0,
+  const isMember = Boolean(detail?.viewer_is_creator || detail?.viewer_is_contributor);
+  const showResponseTab = Boolean(
+    detail && !detail.viewer_is_creator && !workerHasActiveWork && detail.status === 'live',
   );
+  const decisions = useProjectDecisions(id, Boolean(detail));
+  const hasDecisions =
+    (decisions.data?.funding.length ?? 0) + (decisions.data?.payments.length ?? 0) > 0;
 
-  const fundingUnsuccessfulForRefunds = Boolean(
-    detail &&
-      isProjectFundingUnsuccessfulView({
-        status: detail.status,
-        funding_status: detail.funding_status,
-      }),
-  );
-  const projectRefunds = useProjectRefundContributions(hasSession && detail ? id : undefined);
-  const showRefundsTab = Boolean(
-    hasSession &&
-      (fundingUnsuccessfulForRefunds ||
-        (projectRefunds.data?.some((row) => row.eligible_refund_kobo > 0) ?? false)),
-  );
+  const tabs = useMemo(() => {
+    const next: ProjectDetailTab[] = [];
+    if (showWorkerWorkTab) next.push('work');
+    if (showResponseTab) next.push('response');
+    if (hasSession && mayViewAssignments) next.push('workers');
+    if (detail?.viewer_is_creator) next.push('contributors');
+    if (hasSession && (isMember || hasDecisions)) next.push('decisions');
+    if (hasSession && isMember) next.push('finances');
+    next.push('activity');
+    return next;
+  }, [
+    detail?.viewer_is_creator,
+    hasDecisions,
+    hasSession,
+    isMember,
+    mayViewAssignments,
+    showResponseTab,
+    showWorkerWorkTab,
+  ]);
 
+  const tabParam = search.get('tab');
   useEffect(() => {
-    const tabParam = search.get('tab');
-    if (tabParam === 'decisions' && showDecisionsTab) {
-      setTab('decisions');
+    if (tabParam && tabs.includes(tabParam as ProjectDetailTab)) {
+      setTab(tabParam as ProjectDetailTab);
     }
-    if (tabParam === 'refunds' && showRefundsTab) {
-      setTab('refunds');
-    }
-  }, [search, showDecisionsTab, showRefundsTab]);
+  }, [tabParam, tabs]);
 
   useEffect(() => {
     if (!detail || defaultTabSet.current) return;
     defaultTabSet.current = true;
+    if (tabParam) return;
     if (!detail.viewer_is_creator) {
       setTab(workerHasActiveWork ? 'work' : 'response');
-    } else if (showAssignmentsTabFromData) {
-      setTab('responses');
+    } else {
+      setTab('workers');
     }
-  }, [detail, hasSession, showAssignmentsTabFromData, workerHasActiveWork]);
+  }, [detail, tabParam, workerHasActiveWork]);
 
-  useEffect(() => {
-    if (!showAssignmentsTabFromData && tab === 'responses') {
-      setTab(showWorkerWorkTab ? 'work' : showResponseTab ? 'response' : 'activity');
-    }
-    if (!showResponseTab && tab === 'response') {
-      setTab(showWorkerWorkTab ? 'work' : 'activity');
-    }
-    if (!showWorkerWorkTab && tab === 'work') {
-      setTab(showResponseTab ? 'response' : 'activity');
-    }
-    if (!showDecisionsTab && tab === 'decisions') {
-      setTab(showAssignmentsTabFromData ? 'responses' : 'activity');
-    }
-    if (!showRefundsTab && tab === 'refunds') {
-      setTab(showAssignmentsTabFromData ? 'responses' : 'activity');
-    }
-  }, [showAssignmentsTabFromData, showDecisionsTab, showRefundsTab, showResponseTab, showWorkerWorkTab, tab]);
+  const activeTab = tabs.includes(tab) ? tab : tabs[0]!;
 
-  const progress = useMemo(() => {
-    if (!detail) return null;
-    return fundingProgress(detail.contributed_total_kobo, detail.budget_total_kobo);
-  }, [detail]);
-
-  const canContribute = Boolean(hasSession && detail && projectViewerMayContribute(detail));
+  // Signed-in people contribute from the Decisions tab. Guests have no such tab, so the card
+  // button is their way in.
   const showGuestContributeEntry = Boolean(
-    !hasSession && detail && projectShowsFundingRaised(detail.funding_status) && guestMaySeeProjectContributeCta(detail),
+    !hasSession &&
+      detail &&
+      detail.status === 'live' &&
+      detail.funding_visibility === 'public',
   );
 
   const openGuestRespondAuth = useCallback(() => {
@@ -265,38 +235,29 @@ export function ProjectDetailPage() {
   }, [contextualAuth, id]);
 
   const openContributeEntry = useCallback(() => {
-    if (!detail) return;
-    if (hasSession && canContribute) {
-      setContributeOpen(true);
-      return;
-    }
-    if (!hasSession) {
-      contextualAuth.requestAuth({ type: 'contribute', projectId: id });
-    }
-  }, [canContribute, contextualAuth, detail, hasSession, id]);
+    contextualAuth.requestAuth({ type: 'contribute', projectId: id });
+  }, [contextualAuth, id]);
 
   useEffect(() => {
     if (!hasSession || !detail || contributeResumeConsumed.current) return;
     if (search.get(RESUME_CONTRIBUTE_QUERY) !== '1') return;
     contributeResumeConsumed.current = true;
-    router.replace(`/project/${id}`);
-    if (canContribute) setContributeOpen(true);
-  }, [canContribute, detail, hasSession, id, router, search]);
+    router.replace(`/project/${id}?tab=decisions`);
+  }, [detail, hasSession, id, router, search]);
 
   useEffect(() => {
-    if (!hasSession || !detail || !canContribute || walletContributeResumeConsumed.current) return;
-    if (!wallet.isSuccess) return;
+    if (!hasSession) return;
     const followUp = readPendingFollowUp();
     if (followUp?.kind !== 'wallet_project_contribute' || followUp.projectId !== id) return;
-    walletContributeResumeConsumed.current = true;
     consumePendingFollowUp();
-    setContributeOpen(true);
-    setAutoSubmitContributeMajor(followUp.amountMajor);
-  }, [canContribute, detail, hasSession, id, wallet.isSuccess]);
+    setCommitResume({ obligationId: followUp.obligationId, amountMajor: followUp.amountMajor });
+    setTab('decisions');
+  }, [hasSession, id]);
 
   const canInviteContributors = Boolean(
     hasSession &&
       detail?.viewer_is_creator &&
+      detail.status === 'live' &&
       detail.funding_visibility === 'invite_only',
   );
   const budgetMajor = detail ? detail.budget_total_kobo / 100 : 0;
@@ -336,10 +297,6 @@ export function ProjectDetailPage() {
       toast.warning('Enter a valid compensation amount.');
       return;
     }
-    if (budgetMajor > 0 && compensation > budgetMajor) {
-      toast.warning('Your offer cannot exceed the project budget.');
-      return;
-    }
     respond.mutate(
       {
         projectId: id,
@@ -363,7 +320,7 @@ export function ProjectDetailPage() {
 
   const confirmCancelProject = () => {
     const confirmed = window.confirm(
-      'Cancel project?\n\nThis deletes the project and removes it from your profile and the home feed.',
+      'Delete project?\n\nThis deletes the project and removes it from your profile and the home feed.',
     );
     if (!confirmed) return;
     cancelProject.mutate(id, {
@@ -447,29 +404,25 @@ export function ProjectDetailPage() {
     );
   }
 
-  const badge = projectDetailBadge({
-    status: detail.status,
-    funding_status: detail.funding_status,
-  });
-  const metaTime = detail.funding_deadline_at
-    ? formatDetailDeadlineRelative(detail.funding_deadline_at)
-    : detail.funding_opened_at
-      ? formatWhenHome(detail.funding_opened_at)
-      : 'Recently';
+  const badge = projectDetailBadge(detail.status);
+  const targetDatePassed = new Date(detail.funding_deadline_at).getTime() <= Date.now();
+  const targetDateLabel = targetDatePassed
+    ? formatWhenHome(detail.funding_deadline_at)
+    : formatDetailDeadlineRelative(detail.funding_deadline_at);
+  const metaTime = formatWhenHome(detail.created_at);
 
   const locationLabel = detail.location_label
     ? formatCoarseLocationLabel(detail.location_label)
     : 'Not set';
 
   const creatorProfile = projectCreatorProfileFields(detail);
-  const showAssignmentsTab = hasSession && showAssignmentsTabFromData;
   const groupChatConversationId = hasSession ? (detail.group_chat_conversation_id ?? null) : null;
   const groupChatUnread = hasSession ? (detail.group_chat_unread_count ?? 0) : 0;
   const workerPreHandshakeConversationId = hasSession ? (workerPreHandshakeChat.data ?? null) : null;
   const showWorkerDiscussFab = Boolean(workerPreHandshakeConversationId);
   const showGroupChatFab = Boolean(groupChatConversationId);
   const respondCta =
-    tab === 'response' && showResponseTab && !existingResponse && respondAllowed
+    activeTab === 'response' && showResponseTab && !existingResponse && respondAllowed
       ? {
           label: hasSession ? 'Respond' : 'Sign in to respond',
           onClick: hasSession ? beginFlow : openGuestRespondAuth,
@@ -478,22 +431,7 @@ export function ProjectDetailPage() {
   const scrollBottomPadding =
     showWorkerDiscussFab || showGroupChatFab ? 'pb-32' : respondCta ? 'pb-28' : 'pb-12';
 
-  const canEditProject =
-    detail.viewer_is_creator &&
-    isProjectEditable({
-      status: detail.status,
-      funding_status: detail.funding_status,
-      funding_deadline_at: detail.funding_deadline_at,
-      response_count: detail.response_count,
-      contributed_total_kobo: detail.contributed_total_kobo,
-      is_editable: detail.is_editable,
-    });
-
-  const fundingUnsuccessful = isProjectFundingUnsuccessfulView({
-    status: detail.status,
-    funding_status: detail.funding_status,
-  });
-  const showCreatorRepost = detail.viewer_is_creator && fundingUnsuccessful;
+  const canEditProject = detail.viewer_is_creator && isProjectEditable(detail);
 
   const creatorMenuActions: OverflowMenuAction[] = [];
 
@@ -505,18 +443,19 @@ export function ProjectDetailPage() {
         onPress: () => router.push(`/project/new?edit=${id}`),
       },
       {
-        label: 'Cancel',
+        label: 'Delete',
         icon: overflowMenuIcons.cancel,
         destructive: true,
         onPress: confirmCancelProject,
       },
     );
-  } else if (detail.viewer_is_creator && fundingUnsuccessful) {
+  }
+  if (detail.viewer_is_creator && detail.status === 'live') {
     creatorMenuActions.push({
-      label: 'Cancel',
+      label: 'Close project',
       icon: overflowMenuIcons.cancel,
       destructive: true,
-      onPress: confirmCancelProject,
+      onPress: () => setCloseOpen(true),
     });
   }
 
@@ -551,46 +490,23 @@ export function ProjectDetailPage() {
               videoPosterPath={detail.video_poster_path}
             />
 
-            {progress ? (
-              <ProjectFundingCard
-                budgetLabel={formatMoney(koboToMajor(detail.budget_total_kobo), MARKET.currency)}
-                contributedLabel={formatMoney(
-                  koboToMajor(detail.contributed_total_kobo),
-                  MARKET.currency,
-                )}
-                progressPct={progress.pctBudget}
-                whenLabel={
-                  detail.funding_deadline_at
-                    ? formatDetailDeadlineRelative(detail.funding_deadline_at)
-                    : 'Not set'
-                }
-                locationLabel={locationLabel}
-                fundingStatusLabel={detail.funding_status}
-                showContributedProgress={projectShowsFundingRaised(detail.funding_status)}
-                onOpenContribute={
-                  canContribute || showGuestContributeEntry ? openContributeEntry : undefined
-                }
-                onOpenInvite={
-                  canInviteContributors &&
-                  projectShowsFundingRaised(detail.funding_status)
-                    ? () => setInviteOpen(true)
-                    : undefined
-                }
-                currency={MARKET.currency}
-                budgetBreakdown={
-                  detail.viewer_may_view_budget_breakdown &&
-                  detail.paid_out_total_kobo != null &&
-                  detail.reserved_total_kobo != null &&
-                  detail.available_total_kobo != null
-                    ? {
-                        paidOutKobo: detail.paid_out_total_kobo,
-                        reservedKobo: detail.reserved_total_kobo,
-                        availableKobo: detail.available_total_kobo,
-                      }
-                    : null
-                }
-              />
-            ) : null}
+            <ProjectFundingCard
+              budgetLabel={formatMoney(koboToMajor(detail.budget_total_kobo), MARKET.currency)}
+              contributedLabel={formatMoney(
+                koboToMajor(detail.contributed_total_kobo),
+                MARKET.currency,
+              )}
+              progressPct={projectFundingProgressPct(
+                detail.contributed_total_kobo,
+                detail.budget_total_kobo,
+              )}
+              whenLabel={targetDateLabel}
+              locationLabel={locationLabel}
+              onOpenContribute={
+                showGuestContributeEntry ? openContributeEntry : undefined
+              }
+              onOpenInvite={canInviteContributors ? () => setInviteOpen(true) : undefined}
+            />
 
             <RequestTagsLine slugs={detail.tag_slugs} />
 
@@ -607,26 +523,10 @@ export function ProjectDetailPage() {
               />
             ) : null}
 
-            {showCreatorRepost ? (
-              <Button
-                label="Repost"
-                size="lg"
-                onClick={() => router.push(`/project/new?from=${id}`)}
-              />
-            ) : null}
-
-            <ProjectDetailTabs
-              active={tab}
-              onChange={setTab}
-              showAssignments={showAssignmentsTab}
-              showResponse={showResponseTab}
-              showWorkerWork={showWorkerWorkTab}
-              showDecisions={showDecisionsTab}
-              showRefunds={showRefundsTab}
-            />
+            <ProjectDetailTabs active={activeTab} onChange={setTab} tabs={tabs} />
 
             <div className="flex flex-col gap-3 pb-2">
-              {tab === 'work' && showWorkerWorkTab ? (
+              {activeTab === 'work' ? (
                 <ProjectWorkerWorkPanel
                   projectId={id}
                   assignments={workerActiveAssignments}
@@ -639,7 +539,7 @@ export function ProjectDetailPage() {
                   onRetry={() => void myProjectAssignments.refetch()}
                 />
               ) : null}
-              {tab === 'response' && showResponseTab ? (
+              {activeTab === 'response' ? (
                 <ProjectResponseTabPanel
                   budgetMajor={budgetMajor}
                   existingResponse={existingResponse}
@@ -649,8 +549,9 @@ export function ProjectDetailPage() {
                   withdrawLoading={withdraw.isPending}
                   onEditResponse={beginFlow}
                   onCancelResponse={confirmWithdraw}
+                  // The floating button is the team chat here, so the private chat needs its own.
                   onDiscussPress={
-                    workerPreHandshakeConversationIdForUnread
+                    groupChatConversationId && workerPreHandshakeConversationIdForUnread
                       ? () =>
                           router.push(
                             conversationHref(
@@ -663,26 +564,32 @@ export function ProjectDetailPage() {
                   discussUnreadCount={workerPreHandshakeUnread}
                 />
               ) : null}
-              {tab === 'responses' && showAssignmentsTab ? (
+              {activeTab === 'workers' ? (
                 <ProjectResponsesPanel
                   responses={projectResponses}
                   allowDiscuss={Boolean(detail.viewer_is_creator)}
-                  allowReview={Boolean(detail.viewer_is_creator)}
+                  allowReview={Boolean(detail.viewer_is_creator && detail.status === 'live')}
                   projectId={id}
                   requesterOffer={budgetMajor}
                 />
               ) : null}
-              {tab === 'decisions' && showDecisionsTab ? (
-                <ProjectDecisionsPanel
+              {activeTab === 'contributors' ? (
+                <ProjectContributorsPanel
                   projectId={id}
-                  decisions={openVotes}
-                  fundingFullyFunded={detail.funding_status === 'fully_funded'}
+                  projectLive={detail.status === 'live'}
                 />
               ) : null}
-              {tab === 'refunds' && showRefundsTab ? (
-                <ProjectRefundsPanel projectId={id} refunds={projectRefunds} />
+              {activeTab === 'decisions' ? (
+                <ProjectDecisionsPanel
+                  projectId={id}
+                  decisions={decisions}
+                  resume={commitResume}
+                  onResumeHandled={() => setCommitResume(null)}
+                  onCommitted={setContributionThanks}
+                />
               ) : null}
-              {tab === 'activity' ? (
+              {activeTab === 'finances' ? <ProjectFinancesPanel projectId={id} /> : null}
+              {activeTab === 'activity' ? (
                 !hasSession && activity.isPending && activity.fetchStatus === 'idle' ? (
                   <EmptyState
                     icon="time-outline"
@@ -704,20 +611,9 @@ export function ProjectDetailPage() {
         onClose={() => setCreatorProfilePreview(null)}
       />
 
-      <ProjectContributeModal
-        open={contributeOpen}
-        projectId={id}
-        projectTitle={detail.title}
-        minContributionMajor={koboToMajor(detail.min_contribution_kobo)}
-        maxContributionMajor={projectContributionRemainingMajor(
-          detail.budget_total_kobo,
-          detail.contributed_total_kobo,
-        )}
-        onClose={() => setContributeOpen(false)}
-        onContributed={setContributionThanks}
-        autoSubmitAmountMajor={autoSubmitContributeMajor}
-        onAutoSubmitHandled={() => setAutoSubmitContributeMajor(null)}
-      />
+      {detail.viewer_is_creator ? (
+        <ProjectCloseSheet open={closeOpen} projectId={id} onClose={() => setCloseOpen(false)} />
+      ) : null}
 
       {canInviteContributors ? (
         <ProjectInviteContributorsModal
@@ -741,9 +637,10 @@ export function ProjectDetailPage() {
         onContinue={() => setContributionThanks(null)}
       />
 
-      {workerPreHandshakeConversationId ? (
+      {workerPreHandshakeConversationId && !groupChatConversationId ? (
         <ProjectGroupChatFab
           accessibilityLabel="Open chat with creator"
+          unreadCount={workerPreHandshakeUnread}
           onPress={() =>
             router.push(
               conversationHref(workerPreHandshakeConversationId, `/project/${id}`),

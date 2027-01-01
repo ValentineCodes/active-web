@@ -1585,6 +1585,43 @@ function createLiveConversationChannel(
       {
         event: 'UPDATE',
         schema: 'public',
+        table: 'project_message_attachments',
+        filter: `conversation_id=eq.${conversationId}`,
+      },
+      async (payload) => {
+        const row = payload.new as {
+          message_id?: string;
+          uploaded_at?: string | null;
+          conversation_id?: string;
+          sender_id?: string;
+        };
+        if (!row?.message_id || row.conversation_id !== conversationId) return;
+        if (!row.uploaded_at) return;
+
+        try {
+          scheduleRequestMessageHydrate(queryClient, conversationId, row.message_id);
+        } catch {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.requestMessages(conversationId),
+          });
+        }
+
+        if (row.sender_id) {
+          maybeToastIncomingMessage(
+            queryClient,
+            conversationId,
+            row.message_id,
+            row.sender_id,
+            options,
+          );
+        }
+      },
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
         table: 'request_messages',
         filter: `conversation_id=eq.${conversationId}`,
       },

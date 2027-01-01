@@ -87,7 +87,8 @@ export function ExistingResponseCard({
     Boolean(trimmedMessage) ||
     counterOffer ||
     showMilestones ||
-    Boolean(proposedDeliveryLabel);
+    Boolean(proposedDeliveryLabel) ||
+    Boolean(onDiscussPress);
 
   return (
     <section className="shadow-card flex flex-col gap-4 overflow-hidden rounded-2xl border border-hairline bg-elevated p-4">
@@ -137,24 +138,27 @@ export function ExistingResponseCard({
               variant="proposed"
             />
           ) : null}
-          {proposedDeliveryLabel ? (
-            <div className="flex flex-col gap-1 border-t border-hairline pt-4">
-              <p className="text-xs font-medium text-subtle">Delivery</p>
-              <p className="text-sm leading-6 text-ink">{proposedDeliveryLabel}</p>
+          {proposedDeliveryLabel || onDiscussPress ? (
+            <div className="flex flex-row items-center justify-between gap-3 border-t border-hairline pt-4">
+              {proposedDeliveryLabel ? (
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="text-xs font-medium text-subtle">Delivery</p>
+                  <p className="text-sm leading-6 text-ink">{proposedDeliveryLabel}</p>
+                </div>
+              ) : null}
+              {onDiscussPress ? (
+                <div className="ml-auto shrink-0">
+                  <PreHandshakeDiscussButton
+                    compact
+                    onPress={onDiscussPress}
+                    loading={discussLoading}
+                    unreadCount={discussUnreadCount}
+                  />
+                </div>
+              ) : null}
             </div>
           ) : null}
         </section>
-      ) : null}
-
-      {onDiscussPress ? (
-        <div className="flex flex-row items-center justify-end">
-          <PreHandshakeDiscussButton
-            compact
-            onPress={onDiscussPress}
-            loading={discussLoading}
-            unreadCount={discussUnreadCount}
-          />
-        </div>
       ) : null}
 
       <div className="flex flex-row gap-3">

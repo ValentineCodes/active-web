@@ -7,6 +7,7 @@ import { RequestAttachmentSection } from '@/components/request-flow/RequestAttac
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
+import { videoFirstFrameSrc } from '@/lib/video-first-frame';
 
 type Props = {
   attachmentPath?: string | null;
@@ -42,7 +43,7 @@ export function RequestPostMediaSection({ attachmentPath, videoPath, videoPoster
               <img src={resolvedPoster} alt="" className="h-full w-full object-cover" />
             ) : resolvedVideo ? (
               <video
-                src={resolvedVideo}
+                src={videoFirstFrameSrc(resolvedVideo)}
                 className="h-full w-full object-cover"
                 muted
                 playsInline

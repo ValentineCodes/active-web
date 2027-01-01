@@ -143,8 +143,8 @@ export async function compressConversationVideoForUpload(
 
   let name = attachment.name;
   if (name) {
-    if (mimeType === 'video/mp4') name = name.replace(/\.(mov|webm)$/i, '.mp4');
-    else if (mimeType === 'video/webm') name = name.replace(/\.(mov|mp4)$/i, '.webm');
+    if (mimeType === 'video/mp4') name = name.replace(/\.(mov|webm|3gp|3g2)$/i, '.mp4');
+    else if (mimeType === 'video/webm') name = name.replace(/\.(mov|mp4|3gp|3g2)$/i, '.webm');
   }
 
   return {

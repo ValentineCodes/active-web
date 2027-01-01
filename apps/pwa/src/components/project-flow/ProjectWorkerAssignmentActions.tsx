@@ -1,11 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ProjectAssignmentSubmitSheet } from '@/components/project-flow/ProjectAssignmentSubmitSheet';
 import { Button } from '@/components/ui/Button';
-import type { ProjectAssignmentDetail, ProjectAssignmentMilestoneRow } from '@/features/projects/project-api';
+import type { ProjectAssignmentDetail } from '@/features/projects/project-api';
 import { useStartProjectAssignment } from '@/features/projects/project-api';
 import { queryKeys } from '@/lib/query/keys';
 import { toUserMessage } from '@/lib/supabase/errors';
@@ -13,27 +13,14 @@ import { toast } from 'sonner';
 import { useRouter } from '@/lib/navigation';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { RequestCallout } from '@/components/request-flow/RequestCallout';
-import {
-  resolveWorkerMaySubmit,
-  workerAssignmentAwaitingSubmissionReview,
-} from '@/features/projects/project-assignment-presentation';
-
-function submitTargetMilestoneId(milestones: ProjectAssignmentMilestoneRow[] | undefined) {
-  if (!milestones?.length) return undefined;
-  const open = milestones.find(
-    (m) => m.status === 'in_progress' || m.status === 'revision_requested',
-  );
-  return open?.milestone_id;
-}
+import { workerAssignmentAwaitingSubmissionReview } from '@/features/projects/project-assignment-presentation';
 
 export function ProjectWorkerAssignmentActions({
   row,
-  milestones,
   projectId,
   assignmentTitle,
 }: {
   row: ProjectAssignmentDetail;
-  milestones?: ProjectAssignmentMilestoneRow[];
   projectId?: string;
   assignmentTitle?: string;
 }) {
@@ -42,31 +29,15 @@ export function ProjectWorkerAssignmentActions({
   const start = useStartProjectAssignment();
   const [submitOpen, setSubmitOpen] = useState(false);
 
-  const milestoneId = useMemo(
-    () =>
-      row.payment_structure === 'milestone' ? submitTargetMilestoneId(milestones) : undefined,
-    [milestones, row.payment_structure],
-  );
-
   if (!row.viewer_is_worker) return null;
 
   const canCommence =
     row.status === 'accepted' && row.reservation_secured && !row.has_open_dispute;
-  const workerMaySubmit = resolveWorkerMaySubmit(row, milestones);
-  const awaitingReview = workerAssignmentAwaitingSubmissionReview(row, milestones);
-  const canSubmit =
-    row.viewer_is_worker &&
-    workerMaySubmit &&
-    row.status === 'commenced' &&
-    !row.has_open_dispute &&
-    (row.payment_structure === 'single' ||
-      (row.payment_structure === 'milestone' && Boolean(milestoneId)));
+  const awaitingReview = workerAssignmentAwaitingSubmissionReview(row);
+  const canSubmit = row.worker_may_submit;
 
   const onSubmitted = async (result: { conversationId: string | null }) => {
     await queryClient.invalidateQueries({ queryKey: queryKeys.projectAssignment(row.assignment_id) });
-    await queryClient.invalidateQueries({
-      queryKey: queryKeys.projectAssignmentMilestones(row.assignment_id),
-    });
     void queryClient.invalidateQueries({ queryKey: queryKeys.myProjectAssignments });
     if (projectId) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.project(projectId) });
@@ -96,25 +67,13 @@ export function ProjectWorkerAssignmentActions({
         />
       ) : null}
 
-      {row.status === 'accepted' && !row.reservation_secured ? (
-        <p className="text-sm text-muted">
-          Waiting for the project creator to secure your compensation before you can commence.
-        </p>
-      ) : null}
-
       {awaitingReview ? (
         <RequestCallout tone="warning" title="Awaiting review">
           <p className="text-sm text-ink">
-            Your deliverables are in the project team chat. The creator will review them and release
-            payment when satisfied.
+            {row.open_payment_decision_id
+              ? 'Your work was accepted. The people who funded your fee are voting on payment.'
+              : 'Your deliverables are in the project team chat. The creator will review them.'}
           </p>
-          {row.payment_structure === 'milestone' && milestones?.length ? (
-            <p className="text-sm text-muted">
-              Current milestone:{' '}
-              {milestones.find((m) => m.status === 'submitted')?.title ??
-                'Submitted — pending approval'}
-            </p>
-          ) : null}
         </RequestCallout>
       ) : null}
 
@@ -131,7 +90,6 @@ export function ProjectWorkerAssignmentActions({
       <ProjectAssignmentSubmitSheet
         open={submitOpen}
         assignmentId={row.assignment_id}
-        milestoneId={milestoneId}
         assignmentTitle={assignmentTitle ?? row.title}
         onClose={() => setSubmitOpen(false)}
         onSubmitted={(result) => {

@@ -62,13 +62,11 @@ export const queryKeys = {
     ['worker-project-pre-handshake-conversation', projectId] as const,
   projectAssignments: (projectId: string) => ['project-assignments', projectId] as const,
   projectAssignment: (assignmentId: string) => ['project-assignment', assignmentId] as const,
-  projectAssignmentMilestones: (assignmentId: string) =>
-    ['project-assignment-milestones', assignmentId] as const,
   projectResponses: (projectId: string) => ['project-responses', projectId] as const,
-  projectOpenVotes: (projectId: string) => ['project-open-votes', projectId] as const,
-  projectRefunds: (projectId: string) => ['project-refunds', projectId] as const,
-  projectVoteProposal: (proposalId: string) => ['project-vote-proposal', proposalId] as const,
-  projectContributions: (projectId: string) => ['project-contributions', projectId] as const,
+  projectDecisions: (projectId: string) => ['project-decisions', projectId] as const,
+  projectFinances: (projectId: string) => ['project-finances', projectId] as const,
+  projectContributors: (projectId: string) => ['project-contributors', projectId] as const,
+  myProjectCommitments: ['my-project-commitments'] as const,
   projectContributorInvitations: (projectId: string) =>
     ['project-contributor-invitations', projectId] as const,
   projectActivity: (projectId: string) => ['project-activity', projectId] as const,

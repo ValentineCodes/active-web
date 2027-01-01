@@ -8,6 +8,7 @@ import { useCatalogueMediaUrl, useUserCatalogue } from '@/features/profile/catal
 import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { useColors } from '@/theme/ThemeProvider';
+import { videoFirstFrameSrc } from '@/lib/video-first-frame';
 
 const TILE_CLASS = 'size-32 shrink-0 overflow-hidden rounded-2xl';
 
@@ -40,7 +41,13 @@ function VideoTile({ path, onPress }: { path: string; onPress: () => void }) {
       className={`relative ${TILE_CLASS} bg-ink active:opacity-90`}
     >
       {url.data ? (
-        <video src={url.data} className="absolute inset-0 h-full w-full object-cover opacity-80" muted />
+        <video
+          src={videoFirstFrameSrc(url.data)}
+          className="absolute inset-0 h-full w-full object-cover opacity-80"
+          muted
+          playsInline
+          preload="metadata"
+        />
       ) : null}
       <div className="absolute inset-0 flex items-center justify-center bg-ink/40">
         <IonIcon icon={ionIcons['play-circle-outline']} size={40} color={colors.canvas} />

@@ -106,18 +106,7 @@ export function resolveNotificationHref(item: NotificationNavigationInput): stri
     return '/wallet';
   }
 
-  if (item.type === 'project_contributor_invited' || item.type === 'project_contribution_received') {
-    const projectId = item.metadata?.project_id;
-    if (typeof projectId === 'string' && projectId.length > 0) {
-      return `/project/${projectId}`;
-    }
-  }
-
-  if (
-    item.type === 'project_vote_requested' ||
-    item.type === 'project_vote_passed' ||
-    item.type === 'project_vote_failed'
-  ) {
+  if (item.type.startsWith('project_')) {
     const projectId = item.metadata?.project_id;
     if (typeof projectId === 'string' && projectId.length > 0) {
       return `/project/${projectId}`;

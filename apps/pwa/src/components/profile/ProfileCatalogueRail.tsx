@@ -15,6 +15,7 @@ import {
   useSetCatalogueVideo,
 } from '@/features/profile/catalogue-api';
 import { useColors } from '@/theme/ThemeProvider';
+import { videoFirstFrameSrc } from '@/lib/video-first-frame';
 
 function MediaPlaceholder({
   icon,
@@ -70,7 +71,13 @@ function VideoTile({ path, onPress }: { path: string; onPress: () => void }) {
       className="relative flex size-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-ink active:opacity-90"
     >
       {url.data ? (
-        <video src={url.data} className="absolute inset-0 h-full w-full object-cover opacity-80" muted />
+        <video
+          src={videoFirstFrameSrc(url.data)}
+          className="absolute inset-0 h-full w-full object-cover opacity-80"
+          muted
+          playsInline
+          preload="metadata"
+        />
       ) : null}
       <IonIcon icon={ionIcons['play-circle-outline']} size={40} color={colors.canvas} />
     </button>

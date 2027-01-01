@@ -23,6 +23,7 @@ import {
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase/client';
 import { useColors } from '@/theme/ThemeProvider';
+import { videoFirstFrameSrc } from '@/lib/video-first-frame';
 
 const MAX_ATTACHMENTS = 10;
 const PREVIEW_SIZE_PX = 88;
@@ -62,14 +63,12 @@ function MediaKindRow({
 export function ProjectAssignmentSubmitSheet({
   open,
   assignmentId,
-  milestoneId,
   assignmentTitle,
   onClose,
   onSubmitted,
 }: {
   open: boolean;
   assignmentId: string;
-  milestoneId?: string | null;
   assignmentTitle: string;
   onClose: () => void;
   onSubmitted: (result: { submissionId: string; conversationId: string | null }) => void;
@@ -99,9 +98,8 @@ export function ProjectAssignmentSubmitSheet({
     sessionRef.current = createProjectAssignmentSubmissionSendSession();
     void supabase.rpc('discard_project_assignment_submission_drafts', {
       p_assignment_id: assignmentId,
-      p_milestone_id: milestoneId ?? undefined,
     });
-  }, [open, assignmentId, milestoneId]);
+  }, [open, assignmentId]);
 
   const addStaged = async (files: ConversationPickedAttachment[], kind: 'image' | 'video') => {
     const next: ProjectAssignmentSubmissionStagedMedia[] = [];
@@ -151,7 +149,6 @@ export function ProjectAssignmentSubmitSheet({
     try {
       const result = await sendProjectAssignmentSubmission({
         assignmentId,
-        milestoneId,
         note: note.trim() || undefined,
         stagedItems: staged,
         session: sessionRef.current,
@@ -232,7 +229,8 @@ export function ProjectAssignmentSubmitSheet({
                       />
                     ) : (
                       <video
-                        src={item.localFile.uri}
+                        src={videoFirstFrameSrc(item.localFile.uri)}
+                        preload="metadata"
                         className="h-full w-full object-cover"
                         muted
                         playsInline

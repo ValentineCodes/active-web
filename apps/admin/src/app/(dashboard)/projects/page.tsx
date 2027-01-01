@@ -14,8 +14,7 @@ export const dynamic = 'force-dynamic';
 const PROJECT_FILTERS = [
   { value: 'all', label: 'All' },
   { value: 'live', label: 'Live' },
-  { value: 'open_funding', label: 'Open funding' },
-  { value: 'unsuccessful', label: 'Funding unsuccessful' },
+  { value: 'closed', label: 'Closed' },
 ];
 
 type Props = {
@@ -40,8 +39,7 @@ export default async function ProjectsPage({ searchParams }: Props) {
       <div>
         <h2 className="text-2xl font-semibold text-ink">Projects</h2>
         <p className="text-sm text-muted">
-          Funding pool, assignments, and disputes (read-only oversight; contributor refunds await
-          UD-19).
+          Obligations, assignments, and disputes (read-only oversight).
         </p>
       </div>
 
@@ -61,10 +59,9 @@ export default async function ProjectsPage({ searchParams }: Props) {
                 <th className="px-4 py-3 font-medium">Project</th>
                 <th className="px-4 py-3 font-medium">Creator</th>
                 <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Funding</th>
                 <th className="px-4 py-3 font-medium">Budget</th>
                 <th className="px-4 py-3 font-medium">Contributed</th>
-                <th className="px-4 py-3 font-medium">Deadline</th>
+                <th className="px-4 py-3 font-medium">Target date</th>
               </tr>
             </thead>
             <tbody>
@@ -82,9 +79,6 @@ export default async function ProjectsPage({ searchParams }: Props) {
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={item.status} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={item.funding_status} />
                   </td>
                   <td className="px-4 py-3">{formatNgnFromKobo(item.budget_total_kobo)}</td>
                   <td className="px-4 py-3">{formatNgnFromKobo(item.contributed_total_kobo)}</td>

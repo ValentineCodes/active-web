@@ -10,7 +10,6 @@ import {
   REQUEST_EXPIRY_TIMEZONE,
 } from '@/features/requests/request-expiry-core';
 import { resolveRequestTagIdsForRpc, type RequestTag } from '@/features/requests/tags';
-import { createIdempotencyKey } from '@/lib/idempotency-key';
 import { queryKeys } from '@/lib/query/keys';
 import { supabase } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/database.types';
@@ -23,9 +22,6 @@ export type MyProjectAssignmentRow =
 
 export type ProjectAssignmentDetail =
   Database['public']['Functions']['get_project_assignment']['Returns'][number];
-
-export type ProjectAssignmentMilestoneRow =
-  Database['public']['Functions']['list_project_assignment_milestones']['Returns'][number];
 
 export function useMyEntitlements() {
   return useQuery({
@@ -57,7 +53,6 @@ export function useCreateProject() {
       latitude: number;
       longitude: number;
       locationLabel: string;
-      sourceProjectId?: string;
     }) => {
       const trimmedDescription = input.description.trim();
       if (trimmedDescription.length > DESCRIPTION_LIMITS.max) {
@@ -93,7 +88,6 @@ export function useCreateProject() {
         p_latitude: input.latitude,
         p_longitude: input.longitude,
         p_location_label: input.locationLabel.trim(),
-        p_source_project_id: input.sourceProjectId,
       });
 
       if (error) throw error;
@@ -209,29 +203,6 @@ export function useCancelProject() {
   });
 }
 
-export function useContributeToProject() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: { projectId: string; amountMajor: number }) => {
-      const { data, error } = await supabase.rpc('contribute_to_project', {
-        p_project_id: input.projectId,
-        p_amount_major: input.amountMajor,
-        p_idempotency_key: createIdempotencyKey('project-contrib'),
-      });
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: (_id, input) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.project(input.projectId) });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.projectContributions(input.projectId),
-      });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.projectActivity(input.projectId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.browseOpenProjectsAll });
-    },
-  });
-}
-
 export function useMyProjectAssignments(options?: { enabled?: boolean }) {
   const hasSession = useHasSession();
   const enabled = hasSession && options?.enabled !== false;
@@ -246,27 +217,6 @@ export function useMyProjectAssignments(options?: { enabled?: boolean }) {
       return (data ?? []) as MyProjectAssignmentRow[];
     },
     enabled,
-  });
-}
-
-export function useProjectAssignments(
-  projectId: string | undefined,
-  options?: { enabled?: boolean },
-) {
-  const id = projectId?.trim() ?? '';
-  const mayFetch = options?.enabled !== false;
-  return useQuery({
-    queryKey: queryKeys.projectAssignments(id),
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('list_project_assignments', {
-        p_project_id: id,
-        p_limit: 50,
-        p_offset: 0,
-      });
-      if (error) throw error;
-      return data ?? [];
-    },
-    enabled: id.length > 0 && mayFetch,
   });
 }
 
@@ -291,23 +241,6 @@ export function useProjectResponses(
   });
 }
 
-export function useProjectContributions(projectId: string | undefined) {
-  const id = projectId?.trim() ?? '';
-  return useQuery({
-    queryKey: queryKeys.projectContributions(id),
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('list_project_contributions', {
-        p_project_id: id,
-        p_limit: 50,
-        p_offset: 0,
-      });
-      if (error) throw error;
-      return data ?? [];
-    },
-    enabled: id.length > 0,
-  });
-}
-
 export function useProjectActivity(projectId: string | undefined) {
   const hasSession = useHasSession();
   const id = projectId?.trim() ?? '';
@@ -322,20 +255,6 @@ export function useProjectActivity(projectId: string | undefined) {
       });
       if (error) throw error;
       return data ?? [];
-    },
-  });
-}
-
-export function useOpenProjectFunding() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (projectId: string) => {
-      const { error } = await supabase.rpc('open_project_funding', { p_project_id: projectId });
-      if (error) throw error;
-    },
-    onSuccess: (_void, projectId) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.project(projectId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.myCreatedProjects });
     },
   });
 }
@@ -382,7 +301,7 @@ type MyCreatedProjectRow = {
   project_id: string;
   title: string;
   status: string;
-  funding_status: string;
+  funding_deadline_at: string;
   budget_total_kobo: number;
   contributed_total_kobo: number;
   contributor_count: number;
@@ -398,21 +317,6 @@ export function useProjectAssignment(assignmentId: string | undefined) {
       });
       if (error) throw error;
       return (data?.[0] ?? null) as ProjectAssignmentDetail | null;
-    },
-    enabled: id.length > 0,
-  });
-}
-
-export function useProjectAssignmentMilestones(assignmentId: string | undefined) {
-  const id = assignmentId?.trim() ?? '';
-  return useQuery({
-    queryKey: queryKeys.projectAssignmentMilestones(id),
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('list_project_assignment_milestones', {
-        p_assignment_id: id,
-      });
-      if (error) throw error;
-      return (data ?? []) as ProjectAssignmentMilestoneRow[];
     },
     enabled: id.length > 0,
   });
@@ -449,45 +353,6 @@ export function useRateProjectAssignment(
   });
 }
 
-export function useApproveProjectAssignmentPayout(projectId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: {
-      assignmentId: string;
-      milestoneId?: string | null;
-      requiresContributorGovernance: boolean;
-    }) => {
-      if (input.requiresContributorGovernance) {
-        const { data, error } = await supabase.rpc('propose_project_vote_release_payment', {
-          p_assignment_id: input.assignmentId,
-          p_milestone_id: input.milestoneId ?? undefined,
-          p_idempotency_key: createIdempotencyKey('project-vote-release'),
-        });
-        if (error) throw error;
-        return { kind: 'vote' as const, proposalId: data };
-      }
-      const { data, error } = await supabase.rpc('approve_and_payout_project_assignment', {
-        p_assignment_id: input.assignmentId,
-        p_milestone_id: input.milestoneId ?? undefined,
-        p_idempotency_key: createIdempotencyKey('project-assignment-payout'),
-      });
-      if (error) throw error;
-      return { kind: 'direct' as const, proposalId: null, paymentId: data };
-    },
-    onSuccess: (_paymentId, input) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.projectAssignment(input.assignmentId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.projectAssignmentMilestones(input.assignmentId),
-      });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.project(projectId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.projectAssignments(projectId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.projectResponses(projectId) });
-    },
-  });
-}
-
 export function useStartProjectAssignment() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -499,30 +364,6 @@ export function useStartProjectAssignment() {
     },
     onSuccess: (_void, assignmentId) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.projectAssignment(assignmentId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.myProjectAssignments });
-    },
-  });
-}
-
-export function useSubmitProjectAssignmentWork() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: { assignmentId: string; milestoneId?: string; note?: string }) => {
-      const { data, error } = await supabase.rpc('submit_project_assignment_work', {
-        p_assignment_id: input.assignmentId,
-        p_milestone_id: input.milestoneId,
-        p_note: input.note,
-      });
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: (_void, input) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.projectAssignment(input.assignmentId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.projectAssignmentMilestones(input.assignmentId),
-      });
       void queryClient.invalidateQueries({ queryKey: queryKeys.myProjectAssignments });
     },
   });

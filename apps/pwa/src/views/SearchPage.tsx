@@ -78,9 +78,7 @@ function ProjectRowBody({ row }: { row: SearchDiscoverListRow & { kind: 'project
   return (
     <div className="rounded-xl bg-surface p-3">
       <p className="font-medium text-ink">{project.title}</p>
-      <p className="mt-1 text-sm capitalize text-muted">
-        {project.funding_status.replaceAll('_', ' ')}
-      </p>
+      <p className="mt-1 text-sm text-muted">Open project</p>
       {budgetLabel ? <p className="mt-1 text-sm font-medium text-ink">{budgetLabel}</p> : null}
       {project.description ? (
         <p className="mt-1 line-clamp-2 text-sm text-muted">{project.description}</p>

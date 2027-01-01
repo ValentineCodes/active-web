@@ -1,8 +1,5 @@
 import { messageThreadHref } from '@/lib/conversation-navigation';
 
-const PROJECT_VOTE_LEGACY_PATH =
-  /^\/project\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/vote\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/i;
-
 const GIST_GROUP_CHAT_INBOX_TYPES = new Set([
   'gist_chat_member_blocked',
   'gist_chat_member_unblocked',
@@ -38,7 +35,7 @@ export function resolveGistGroupChatInboxHref(
   return isBlockedNotification ? `${href}&gistMemberBlocked=1` : href;
 }
 
-/** Map inbox / push URLs to in-app routes (legacy vote screen → Decisions tab). */
+/** Map inbox / push URLs to in-app routes. */
 export function resolveNotificationInboxHref(
   url: string | null | undefined,
   options?: {
@@ -48,14 +45,6 @@ export function resolveNotificationInboxHref(
 ): string | null {
   const trimmed = url?.trim();
   if (trimmed) {
-    const pathOnly = trimmed.split('?')[0] ?? trimmed;
-    const legacyVote = PROJECT_VOTE_LEGACY_PATH.exec(pathOnly);
-    if (legacyVote) {
-      return projectDecisionsTabHref(legacyVote[1]!);
-    }
-    if (pathOnly.startsWith('/project/') && trimmed.includes('tab=decisions')) {
-      return trimmed;
-    }
     return trimmed;
   }
 

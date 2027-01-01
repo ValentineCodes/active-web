@@ -104,7 +104,7 @@ export function ProjectContributeSuccessOverlay({
             {fromCreator ? 'Success' : 'Thank you'}
           </h2>
           <p className="text-base leading-6 text-muted">
-            <span className="font-semibold text-ink">{amountLabel}</span> is now part of this
+            <span className="font-semibold text-ink">{amountLabel}</span> is now set aside for this
             project.
           </p>
           <p className="line-clamp-2 text-sm text-subtle">{projectTitle}</p>

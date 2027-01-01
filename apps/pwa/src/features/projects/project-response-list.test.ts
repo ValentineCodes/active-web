@@ -29,8 +29,9 @@ function row(
     responder_available: true,
     terms_proposed_by: overrides.worker_id,
     creator_may_review: false,
-    open_accept_vote_proposal_id: null as unknown as string,
-    project_requires_contributor_governance: false,
+    obligation_id: null as unknown as string,
+    obligation_status: null as unknown as 'open',
+    obligation_committed_kobo: 0,
     pre_handshake_conversation_id: null as unknown as string,
     ...overrides,
   };

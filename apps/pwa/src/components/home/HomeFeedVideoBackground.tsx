@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useRequestAttachmentUrl } from '@/features/requests/request-attachment-url';
 import { cn } from '@/lib/cn';
+import { videoFirstFrameSrc } from '@/lib/video-first-frame';
 
 type PostcardRowMuteLayout = {
   actionTop: number;
@@ -105,7 +106,7 @@ export function HomeFeedVideoBackground({
     <>
       <video
         ref={videoRef}
-        src={resolvedVideo}
+        src={videoFirstFrameSrc(resolvedVideo, resolvedPoster)}
         poster={resolvedPoster ?? undefined}
         className="absolute inset-0 h-full w-full object-cover"
         playsInline

@@ -38,6 +38,7 @@ describe('pending follow-up', () => {
       savePendingFollowUp({
         kind: 'wallet_project_contribute',
         projectId: PROJECT_ID,
+        obligationId: PROJECT_ID,
         amountMajor: 5000,
       }),
     ).toBe(true);

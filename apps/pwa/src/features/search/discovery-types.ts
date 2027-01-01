@@ -25,10 +25,8 @@ export type SearchProjectRow = {
   project_id: string;
   title: string;
   description: string | null;
-  funding_status: string;
   funding_visibility: string;
   budget_total_kobo: number | null;
-  min_funding_target_kobo: number | null;
   funding_deadline_at: string | null;
 };
 

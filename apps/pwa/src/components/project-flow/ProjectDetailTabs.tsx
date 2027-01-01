@@ -7,90 +7,37 @@ import { cn } from '@/lib/cn';
 export type ProjectDetailTab =
   | 'response'
   | 'work'
-  | 'responses'
+  | 'workers'
+  | 'contributors'
   | 'decisions'
-  | 'refunds'
+  | 'finances'
   | 'activity';
 
 const INDICATOR_WIDTH = 28;
 
-const DECISIONS_TAB = { id: 'decisions' as const, label: 'Decisions' };
-const REFUNDS_TAB = { id: 'refunds' as const, label: 'Refunds' };
-
-function managerTabs(
-  showDecisions: boolean,
-  showRefunds: boolean,
-): { id: ProjectDetailTab; label: string }[] {
-  return [
-    { id: 'responses', label: 'Responses' },
-    ...(showDecisions ? [DECISIONS_TAB] : []),
-    ...(showRefunds ? [REFUNDS_TAB] : []),
-    { id: 'activity', label: 'Activity' },
-  ];
-}
-
-const WORKER_TABS: { id: ProjectDetailTab; label: string }[] = [
-  { id: 'response', label: 'Response' },
-  { id: 'activity', label: 'Activity' },
-];
-
-const WORKER_WORK_TABS: { id: ProjectDetailTab; label: string }[] = [
-  { id: 'work', label: 'Your work' },
-  { id: 'activity', label: 'Activity' },
-];
-
-/** Funded contributors who are also workers still need Decisions beside their primary tabs. */
-function withOptionalProjectTabs(
-  tabs: { id: ProjectDetailTab; label: string }[],
-  showDecisions: boolean,
-  showRefunds: boolean,
-): { id: ProjectDetailTab; label: string }[] {
-  let next = tabs;
-  if (showDecisions && !next.some((tab) => tab.id === 'decisions')) {
-    const activityIndex = next.findIndex((tab) => tab.id === 'activity');
-    const at = activityIndex >= 0 ? activityIndex : next.length;
-    next = [...next.slice(0, at), DECISIONS_TAB, ...next.slice(at)];
-  }
-  if (showRefunds && !next.some((tab) => tab.id === 'refunds')) {
-    const activityIndex = next.findIndex((tab) => tab.id === 'activity');
-    const at = activityIndex >= 0 ? activityIndex : next.length;
-    next = [...next.slice(0, at), REFUNDS_TAB, ...next.slice(at)];
-  }
-  return next;
-}
+const TAB_LABELS: Record<ProjectDetailTab, string> = {
+  response: 'Response',
+  work: 'Your work',
+  workers: 'Workers',
+  contributors: 'Contributors',
+  decisions: 'Decisions',
+  finances: 'Finances',
+  activity: 'Activity',
+};
 
 export function ProjectDetailTabs({
   active,
   onChange,
-  showAssignments,
-  showResponse,
-  showWorkerWork,
-  showDecisions,
-  showRefunds,
+  tabs,
 }: {
   active: ProjectDetailTab;
   onChange: (tab: ProjectDetailTab) => void;
-  showAssignments: boolean;
-  showResponse: boolean;
-  showWorkerWork?: boolean;
-  showDecisions?: boolean;
-  showRefunds?: boolean;
+  tabs: ProjectDetailTab[];
 }) {
-  const baseTabs = showWorkerWork
-    ? WORKER_WORK_TABS
-    : showResponse
-      ? WORKER_TABS
-      : showAssignments
-        ? managerTabs(Boolean(showDecisions), Boolean(showRefunds))
-        : managerTabs(Boolean(showDecisions), Boolean(showRefunds)).filter(
-            (tab) => tab.id !== 'responses',
-          );
-
-  const visibleTabs = showWorkerWork || showResponse
-    ? withOptionalProjectTabs(baseTabs, Boolean(showDecisions), Boolean(showRefunds))
-    : baseTabs;
+  const visibleTabs = tabs.map((id) => ({ id, label: TAB_LABELS[id] }));
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [indicatorLeft, setIndicatorLeft] = useState(0);
   const [indicatorReady, setIndicatorReady] = useState(false);
@@ -104,16 +51,14 @@ export function ProjectDetailTabs({
       return;
     }
 
-    const containerRect = container.getBoundingClientRect();
-    const tabRect = tab.getBoundingClientRect();
-    const center = tabRect.left - containerRect.left + tabRect.width / 2;
-    setIndicatorLeft(center - INDICATOR_WIDTH / 2);
+    setIndicatorLeft(tab.offsetLeft + tab.offsetWidth / 2 - INDICATOR_WIDTH / 2);
     setIndicatorReady(true);
   }, [activeIndex]);
 
   useLayoutEffect(() => {
     measureIndicator();
-  }, [active, activeIndex, measureIndicator, visibleTabs]);
+    tabRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [active, activeIndex, measureIndicator, visibleTabs.length]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -125,15 +70,17 @@ export function ProjectDetailTabs({
     });
     observer.observe(container);
     observer.observe(tab);
+    // The row is centred, so any change in its width moves every tab.
+    if (rowRef.current) observer.observe(rowRef.current);
     return () => observer.disconnect();
-  }, [activeIndex, measureIndicator]);
+  }, [activeIndex, measureIndicator, visibleTabs.length]);
 
   return (
     <div
       ref={containerRef}
       role="tablist"
       aria-label="Project sections"
-      className="relative w-full"
+      className="relative w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <span
         aria-hidden
@@ -143,7 +90,7 @@ export function ProjectDetailTabs({
         )}
         style={{ width: INDICATOR_WIDTH, left: indicatorLeft }}
       />
-      <div className="flex flex-row justify-center gap-7">
+      <div ref={rowRef} className="mx-auto flex w-max flex-row gap-4">
         {visibleTabs.map((tab, index) => {
           const selected = tab.id === active;
           return (

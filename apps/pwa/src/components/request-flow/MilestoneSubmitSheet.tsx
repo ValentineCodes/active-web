@@ -18,6 +18,7 @@ import {
 } from '@/features/requests/send-completion-proof-message';
 import { toast } from 'sonner';
 import { useColors } from '@/theme/ThemeProvider';
+import { videoFirstFrameSrc } from '@/lib/video-first-frame';
 
 type Props = {
   open: boolean;
@@ -122,7 +123,13 @@ export function MilestoneSubmitSheet({
                     className="max-h-48 w-full object-contain"
                   />
                 ) : (
-                  <video src={staged.localFile.uri} controls className="max-h-48 w-full" />
+                  <video
+                  src={videoFirstFrameSrc(staged.localFile.uri)}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="max-h-48 w-full"
+                />
                 )}
               </div>
               <Button

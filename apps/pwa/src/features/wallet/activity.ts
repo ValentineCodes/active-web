@@ -42,6 +42,9 @@ const KIND_LABELS: Record<string, string> = {
   service_fee: 'Service fee',
   project_contribution: 'Project contribution',
   project_assignment_payout: 'Project payment',
+  project_commitment: 'Project funds reserved',
+  project_release: 'Project funds returned',
+  project_settlement: 'Project worker paid',
   withdrawal_release: 'Withdrawal returned',
   adjustment: 'Balance update',
 };

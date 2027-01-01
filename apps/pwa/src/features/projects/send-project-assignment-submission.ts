@@ -112,7 +112,6 @@ function mapSubmissionError(error: unknown): Error {
 
 async function reserveAssignmentSubmissionSlots(input: {
   assignmentId: string;
-  milestoneId?: string | null;
   note?: string;
   plannedAttachments: PreparedConversationAttachment[];
 }): Promise<{
@@ -122,7 +121,6 @@ async function reserveAssignmentSubmissionSlots(input: {
 }> {
   const { data, error } = await supabase.rpc('begin_project_assignment_submission', {
     p_assignment_id: input.assignmentId,
-    p_milestone_id: input.milestoneId ?? undefined,
     p_note: input.note ?? undefined,
     p_planned_attachments: input.plannedAttachments.map((prepared) => ({
       file_name: prepared.fileName,
@@ -183,7 +181,6 @@ export async function stageProjectAssignmentSubmissionMedia(
 
 export async function sendProjectAssignmentSubmission(input: {
   assignmentId: string;
-  milestoneId?: string | null;
   note?: string;
   stagedItems: ProjectAssignmentSubmissionStagedMedia[];
   session: ProjectAssignmentSubmissionSendSession;
@@ -221,7 +218,6 @@ export async function sendProjectAssignmentSubmission(input: {
     if (!session.messageId) {
       const reserved = await reserveAssignmentSubmissionSlots({
         assignmentId: input.assignmentId,
-        milestoneId: input.milestoneId,
         note: input.note,
         plannedAttachments: input.stagedItems.map((item) => item.prepared),
       });
