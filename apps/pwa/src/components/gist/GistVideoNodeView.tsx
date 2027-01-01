@@ -68,18 +68,13 @@ export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewPr
     if (!selected) resetPlayback();
   }, [editable, resetPlayback, selected]);
 
+  // iOS only allows play() with sound when called directly from the tap, not from an effect.
   const beginPreviewPlayback = useCallback(() => {
     setPlaying(true);
-  }, []);
-
-  useEffect(() => {
-    if (!playing) return;
-    const video = videoRef.current;
-    if (!video) return;
-    void video.play().catch(() => {
+    void videoRef.current?.play().catch(() => {
       setPlaying(false);
     });
-  }, [playing]);
+  }, []);
 
   return (
     <NodeViewWrapper as="div" className="gist-media-node" contentEditable={false}>
@@ -95,7 +90,7 @@ export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewPr
           <div className="flex aspect-video items-center justify-center text-sm text-muted">Loading…</div>
         ) : uri ? (
           <div className="relative bg-surface">
-            {poster && !playing ? (
+            {poster && !playing && !readOnly ? (
               <img
                 src={poster}
                 alt=""
@@ -106,7 +101,8 @@ export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewPr
             <video
               ref={videoRef}
               key={uri}
-              src={uri}
+              // Without a poster, iOS paints nothing until asked to seek to a first frame.
+              src={poster ? uri : `${uri}#t=0.001`}
               poster={poster}
               playsInline
               preload="metadata"
@@ -117,7 +113,6 @@ export function GistVideoNodeView({ node, selected, getPos, editor }: NodeViewPr
                 !playing && poster && !readOnly
                   ? 'absolute inset-0 h-full w-full opacity-0'
                   : '',
-                !playing && readOnly ? 'hidden' : '',
               )}
               onBlur={readOnly ? undefined : resetPlayback}
             />
