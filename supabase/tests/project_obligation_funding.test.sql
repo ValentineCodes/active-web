@@ -220,6 +220,7 @@ select pg_temp.act(4);
 select public.cast_project_payment_vote(:'d1', false);
 select pg_temp.act(5);
 select public.cast_project_payment_vote(:'d1', true);
+select lives_ok(format('select public.cast_project_payment_vote(%L, false)', :'d1'), 'a vote can be changed');
 select pg_temp.owner();
 update public.project_payment_decisions set closes_at = now() - interval '1 minute' where id = :'d1';
 select public.run_project_maintenance(100);
@@ -234,6 +235,21 @@ select pg_temp.owner();
 update public.project_payment_decisions set closes_at = now() - interval '1 minute' where id = :'d2';
 select public.run_project_maintenance(100);
 select public.run_project_maintenance(100);
+select is(pg_temp.decision_status(:'d2'), 'open', 'an approved payment waits for release');
+select ok((select count(*) from public.notification_inbox where dedupe_key like '%project_vote_ready:%') > 0,
+  'everyone is told the payment is approved');
+select pg_temp.act(4);
+select throws_ok(format('select public.release_project_payment_decision(%L)', :'d2'),
+  '42501', 'you cannot release this payment yet', 'contributors wait 24 hours');
+select pg_temp.owner();
+update public.project_payment_decisions set voting_completed_at = now() - interval '25 hours' where id = :'d2';
+select public.run_project_maintenance(100);
+select ok((select count(*) from public.notification_inbox where dedupe_key like '%project_release_opened:%') > 0,
+  'contributors are told after 24 hours');
+update public.project_payment_decisions set voting_completed_at = now() where id = :'d2';
+select pg_temp.act(1);
+select lives_ok(format('select public.release_project_payment_decision(%L)', :'d2'), 'creator releases');
+select pg_temp.owner();
 select is(pg_temp.decision_status(:'d2'), 'passed', 'silence counts as Yes');
 select is(pg_temp.a_status(:'a'), 'completed', 'assignment completed');
 select is(pg_temp.available(2), 100000000::bigint + 720000, 'worker receives 90 percent once');

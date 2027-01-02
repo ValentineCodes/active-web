@@ -524,6 +524,20 @@ export function ConversationPage() {
     }
   }, [rows, scrollTargetMessageId, scrollToMessage]);
 
+  // `?message=` opens the thread at that message.
+  const linkedMessageId = search.get('message');
+  const openedLinkRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!linkedMessageId || !conversationId || rows.length === 0) return;
+    if (openedLinkRef.current === linkedMessageId) return;
+    openedLinkRef.current = linkedMessageId;
+    if (rows.some((row) => row.id === linkedMessageId)) {
+      setScrollTargetMessageId(linkedMessageId);
+      return;
+    }
+    void jumpToMessage(linkedMessageId);
+  }, [conversationId, jumpToMessage, linkedMessageId, rows]);
+
   const replyAuthorLabel = useCallback(
     (message: RequestMessage) => {
       if (userId && message.senderId === userId) return 'You';

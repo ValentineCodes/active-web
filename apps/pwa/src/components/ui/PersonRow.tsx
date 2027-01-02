@@ -14,7 +14,6 @@ export function PersonRow({
   ratingCount,
   meta,
   username,
-  inlineStat,
   identityVerified = false,
   size = 'md',
   trailing,
@@ -26,15 +25,13 @@ export function PersonRow({
   ratingCount?: number | null;
   meta?: string;
   username?: string | null;
-  inlineStat?: string;
   identityVerified?: boolean;
   size?: 'sm' | 'md';
   trailing?: ReactNode;
   onPress?: () => void;
 }) {
   const showRating = ratingAverage !== undefined && ratingCount !== undefined;
-  const showInlineStat = Boolean(inlineStat);
-  const showMeta = Boolean(meta && !inlineStat);
+  const showMeta = Boolean(meta);
 
   const row = (
     <div
@@ -55,19 +52,7 @@ export function PersonRow({
           ) : null}
           {identityVerified ? <IdentityVerifiedBadge /> : null}
         </div>
-        {showRating || showInlineStat ? (
-          <div className="flex flex-row flex-wrap items-center gap-1.5">
-            {showRating ? (
-              <StarRating average={ratingAverage ?? null} count={ratingCount ?? 0} />
-            ) : null}
-            {showInlineStat ? (
-              <>
-                {showRating ? <span className="text-sm text-subtle">·</span> : null}
-                <span className="text-sm text-muted">{inlineStat}</span>
-              </>
-            ) : null}
-          </div>
-        ) : null}
+        {showRating ? <StarRating average={ratingAverage ?? null} count={ratingCount ?? 0} /> : null}
         {showMeta ? <p className="text-sm text-muted">{meta}</p> : null}
       </div>
       {trailing}

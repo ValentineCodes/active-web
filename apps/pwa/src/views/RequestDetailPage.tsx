@@ -70,6 +70,7 @@ import {
   formatRequestOfferLocationLabel,
   formatDetailDeadlineRelative,
 } from '@/lib/format';
+import { useRememberedScroll } from '@/lib/navigation/use-remembered-scroll';
 import { useRouteParam } from '@/lib/route-param';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
 import { toast } from 'sonner';
@@ -124,6 +125,7 @@ type InsufficientWalletPrompt = {
 export function RequestDetailPage() {
   const router = useRouter();
   const id = useRouteParam('id');
+  const scrollMemoryRef = useRememberedScroll(`screen:request:${id}`);
   const [profilePreview, setProfilePreview] = useState<ResponderProfilePreview | null>(null);
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [extendSheetOpen, setExtendSheetOpen] = useState(false);
@@ -537,7 +539,6 @@ export function RequestDetailPage() {
         avatarPath={response.avatar_path}
         ratingAverage={response.rating_average}
         ratingCount={response.rating_count}
-        completionPercent={response.completion_percent}
         onViewProfile={() =>
           setProfilePreview(responderProfileFromResponse(response, options.allowSelection))
         }
@@ -616,7 +617,7 @@ export function RequestDetailPage() {
         menuActions={menuActions}
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-12">
+      <div ref={scrollMemoryRef} className="min-h-0 flex-1 overflow-y-auto p-5 pb-12">
         <div className="flex flex-col gap-6">
         <RequestMetaRow badgeLabel={badge.label} badgeTone={badge.tone} trailing={metaTime} />
 
@@ -669,7 +670,6 @@ export function RequestDetailPage() {
             name={acceptedProvider.display_name}
             ratingAverage={acceptedProvider.rating_average}
             ratingCount={acceptedProvider.rating_count}
-            completionPercent={acceptedProvider.completion_percent}
             onPress={() =>
               setProfilePreview({
                 userId: acceptedProvider.responder_id,

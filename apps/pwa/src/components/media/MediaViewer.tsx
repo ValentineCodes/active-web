@@ -52,11 +52,19 @@ function useResolvedMediaUri(item: MediaViewerItem): string | null {
 function MediaViewerStackedItem({
   item,
   onHeight,
+  autoPlay,
 }: {
   item: MediaViewerItem;
+  /** The video that was tapped starts on its own. */
+  autoPlay: boolean;
   onHeight: (height: number) => void;
 }) {
-  const mediaUri = useResolvedMediaUri(item);
+  const resolvedUri = useResolvedMediaUri(item);
+  // A video keeps its first source: swapping to the saved copy part way through restarts it,
+  // and phones then refuse to play it again without another tap.
+  const firstUriRef = useRef<string | null>(null);
+  firstUriRef.current ??= resolvedUri;
+  const mediaUri = item.kind === 'video' ? firstUriRef.current : resolvedUri;
   const ref = useRef<HTMLDivElement>(null);
   const isVideo = item.kind === 'video';
 
@@ -99,8 +107,9 @@ function MediaViewerStackedItem({
         />
       ) : (
         <video
-          src={videoFirstFrameSrc(mediaUri)}
+          src={autoPlay ? mediaUri : videoFirstFrameSrc(mediaUri)}
           preload="metadata"
+          autoPlay={autoPlay}
           controls
           playsInline
           className="mx-auto block w-full object-contain"
@@ -218,6 +227,7 @@ function MediaViewerBody({
               ) : null}
               <MediaViewerStackedItem
                 item={item}
+                autoPlay={index === initialIndex}
                 onHeight={(height) => setItemHeight(index, height)}
               />
             </Fragment>

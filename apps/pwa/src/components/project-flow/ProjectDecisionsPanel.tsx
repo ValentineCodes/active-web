@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { VaulSheet } from '@/components/ui/VaulSheet';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
+import { IonIcon } from '@/components/ui/IonIcon';
+import { ionIcons } from '@/components/ui/ion-icons';
 import { SkeletonBlock } from '@/components/ui/Skeleton';
 import { MARKET } from '@/config';
 import {
@@ -24,12 +26,15 @@ import {
   useAcceptFundedWorker,
   useCancelFundingDecision,
   useCastPaymentVote,
+  useReleasePayment,
   type FundingDecision,
   type PaymentDecision,
   type ProjectDecisions,
   type ProjectPerson,
 } from '@/features/projects/project-funding-api';
 import { useUserId } from '@/features/auth/use-user-id';
+import { conversationHref } from '@/lib/conversation-navigation';
+import { useRouter } from '@/lib/navigation';
 import { formatDeadlineRelativePlain, formatMoney, formatWhenHome } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { toast } from 'sonner';
@@ -176,7 +181,6 @@ function FundingCard({
   const badge = fundingDecisionBadge(row.status);
   const isRemoval = row.kind === 'removal';
   const person = isRemoval ? row.target : row.worker;
-  const remaining = Math.max(0, row.amount_kobo - row.committed_kobo);
   const live = row.status === 'open' || row.status === 'funded';
 
   return (
@@ -196,15 +200,13 @@ function FundingCard({
 
       {row.status === 'open' || row.status === 'funded' ? (
         <div className="flex flex-col gap-2">
+          <p className="text-sm font-semibold text-ink">{money(row.committed_kobo)}</p>
           <div className="h-2 overflow-hidden rounded-full bg-hairline">
             <div
               className="h-full bg-active"
               style={{ width: `${projectFundingProgressPct(row.committed_kobo, row.amount_kobo)}%` }}
             />
           </div>
-          <p className="text-sm text-muted">
-            {money(row.committed_kobo)} committed · {money(remaining)} remaining
-          </p>
           {row.status === 'open' && row.deadline_at ? (
             <p className="text-sm text-muted">
               Closes {formatDeadlineRelativePlain(row.deadline_at)}
@@ -251,7 +253,7 @@ function FundingCard({
           label="Cancel funding"
           variant="secondary"
           size="md"
-          corner="2xl"
+          className="!w-auto self-center border border-hairline px-8"
           onClick={() => setCancelOpen(true)}
         />
       ) : null}
@@ -291,19 +293,83 @@ function FundingCard({
   );
 }
 
+/** The relative time, worded to sit inside a sentence. */
+function inSentence(iso: string) {
+  return formatDeadlineRelativePlain(iso).replace(/^(In|Today|Tomorrow)\b/, (word) =>
+    word.toLowerCase(),
+  );
+}
+
 function voteLabel(vote: boolean | null, open: boolean) {
   if (vote === true) return 'Yes';
   if (vote === false) return 'No';
   return open ? 'Waiting' : 'Counted as yes';
 }
 
-function PaymentCard({ row, projectId }: { row: PaymentDecision; projectId: string }) {
+/** One line of what was submitted; tapping it opens the full submission in the team chat. */
+function SubmissionPreview({
+  submission,
+  returnTo,
+}: {
+  submission: NonNullable<PaymentDecision['submission']>;
+  returnTo: string;
+}) {
+  const router = useRouter();
+  const { conversation_id: conversationId, message_id: messageId } = submission;
+  const box =
+    'flex w-full items-center gap-3 rounded-xl border border-hairline bg-surface px-3 py-2.5 text-left';
+  const text = (
+    <span className="block min-w-0 flex-1">
+      <span className="block text-xs font-semibold uppercase tracking-wide text-muted">
+        Submitted {formatWhenHome(submission.submitted_at)}
+      </span>
+      {submission.note ? (
+        <span className="mt-1 block truncate text-sm leading-relaxed text-ink">
+          {submission.note}
+        </span>
+      ) : null}
+    </span>
+  );
+  if (!conversationId || !messageId) return <div className={box}>{text}</div>;
+  return (
+    <button
+      type="button"
+      aria-label="See the full submission in chat"
+      className={`${box} active:opacity-80`}
+      onClick={() => router.push(conversationHref(conversationId, returnTo, messageId))}
+    >
+      {text}
+      <span className="flex shrink-0 text-active">
+        <IonIcon icon={ionIcons['eye-outline']} size={22} />
+      </span>
+    </button>
+  );
+}
+
+function PaymentCard({
+  row,
+  projectId,
+  viewerIsCreator,
+}: {
+  row: PaymentDecision;
+  projectId: string;
+  viewerIsCreator: boolean;
+}) {
   const cast = useCastPaymentVote(projectId);
+  const release = useReleasePayment(projectId);
+  const [releaseOpen, setReleaseOpen] = useState(false);
   const viewerId = useUserId();
   const [person, setPerson] = useState<ProjectPerson | null>(null);
   const [pendingVote, setPendingVote] = useState<boolean | null>(null);
-  const badge = paymentDecisionBadge(row.status);
   const open = row.status === 'open';
+  const ready = open && row.ready_at !== null;
+  const votingOpen = open && new Date(row.closes_at).getTime() > Date.now();
+  const badge = ready
+    ? { label: 'Ready to release', tone: 'active' as const }
+    : paymentDecisionBadge(row.status);
+  const contributorsCanRelease =
+    row.contributors_may_release_at !== null &&
+    new Date(row.contributors_may_release_at).getTime() <= Date.now();
 
   return (
     <article className="shadow-card flex flex-col gap-4 rounded-2xl border border-hairline bg-elevated p-4">
@@ -318,22 +384,36 @@ function PaymentCard({ row, projectId }: { row: PaymentDecision; projectId: stri
         <Badge label={badge.label} tone={badge.tone} />
       </div>
 
-      {row.submission?.note ? (
-        <div className="rounded-xl border border-hairline bg-surface px-3 py-2.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-            Submitted {formatWhenHome(row.submission.submitted_at)}
-          </p>
-          <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-ink">
-            {row.submission.note}
-          </p>
-        </div>
+      {row.submission ? (
+        <SubmissionPreview
+          submission={row.submission}
+          returnTo={`/project/${projectId}?tab=decisions`}
+        />
       ) : null}
 
-      {open ? (
+      {ready ? (
         <p className="text-sm text-muted">
-          Vote closes {formatDeadlineRelativePlain(row.closes_at)}. Everyone who funded this worker
-          must agree. No response counts as Yes.
+          Approved.{' '}
+          {viewerIsCreator
+            ? contributorsCanRelease
+              ? 'Release it to pay the worker. Contributors can release it too.'
+              : `Release it to pay the worker. Contributors can release it ${inSentence(row.contributors_may_release_at!)}.`
+            : row.may_release
+              ? 'The creator has not released it, so you can.'
+              : contributorsCanRelease
+                ? 'Waiting for it to be released.'
+                : `Waiting for the creator to release it. Contributors can ${inSentence(row.contributors_may_release_at!)}.`}
+          {votingOpen
+            ? ` Votes can change until the vote closes ${inSentence(row.closes_at)}.`
+            : ''}
         </p>
+      ) : votingOpen ? (
+        <p className="text-sm text-muted">
+          Vote closes {inSentence(row.closes_at)}. Everyone who funded this worker
+          must agree. No response counts as Yes, and votes can change until then.
+        </p>
+      ) : open ? (
+        <p className="text-sm text-muted">Voting has closed. Updating the result.</p>
       ) : row.status === 'failed' ? (
         <p className="text-sm text-muted">
           The money stays secured. The worker was asked to submit again.
@@ -359,13 +439,22 @@ function PaymentCard({ row, projectId }: { row: PaymentDecision; projectId: stri
             >
               {row.status === 'cancelled' && voter.vote === null
                 ? '—'
-                : voteLabel(voter.vote, open)}
+                : voteLabel(voter.vote, votingOpen)}
             </span>
           </li>
         ))}
       </ul>
 
-      {row.may_vote ? (
+      {row.may_release ? (
+        <Button
+          label="Release payment"
+          variant="active"
+          size="md"
+          corner="2xl"
+          onClick={() => setReleaseOpen(true)}
+        />
+      ) : null}
+      {!row.may_vote ? null : row.my_vote === null ? (
         <div className="flex gap-2">
           <Button
             label="Yes"
@@ -383,7 +472,15 @@ function PaymentCard({ row, projectId }: { row: PaymentDecision; projectId: stri
             onClick={() => setPendingVote(false)}
           />
         </div>
-      ) : null}
+      ) : (
+        <Button
+          label={row.my_vote ? 'Change my vote to No' : 'Change my vote to Yes'}
+          variant="secondary"
+          size="md"
+          corner="2xl"
+          onClick={() => setPendingVote(!row.my_vote)}
+        />
+      )}
 
       <ProjectPersonProfileSheet person={person} onClose={() => setPerson(null)} />
       <ProjectConfirmSheet
@@ -419,12 +516,38 @@ function PaymentCard({ row, projectId }: { row: PaymentDecision; projectId: stri
             </>
           ) : (
             <>
-              A single No <strong className="font-bold text-ink">stops this payment</strong>. The
-              worker will need to submit again.
+              A single No <strong className="font-bold text-ink">holds this payment</strong>. If it
+              is still No when the vote closes, the worker will need to submit again.
             </>
           )}
         </p>
-        <p className="text-muted">This vote is final.</p>
+        <p className="text-muted">You can change your vote until the vote closes.</p>
+      </ProjectConfirmSheet>
+      <ProjectConfirmSheet
+        open={releaseOpen}
+        title="Release payment"
+        confirmLabel="Release payment"
+        buttonRow
+        pending={release.isPending}
+        onClose={() => setReleaseOpen(false)}
+        onConfirm={() =>
+          release.mutate(row.id, {
+            onSuccess: () => {
+              setReleaseOpen(false);
+              toast.success('Payment released');
+            },
+            onError: (error) => {
+              setReleaseOpen(false);
+              toast.error(toUserMessage(error));
+            },
+          })
+        }
+      >
+        <p className="text-muted">
+          Pay <strong className="font-bold text-ink">{money(row.total_kobo)}</strong> for{' '}
+          {row.worker?.name ?? 'this worker'}.{' '}
+          <strong className="font-bold text-ink">This cannot be undone.</strong>
+        </p>
       </ProjectConfirmSheet>
     </article>
   );
@@ -476,7 +599,11 @@ export function ProjectDecisionsPanel({
       {items.map((item) =>
         item.payment ? (
           <li key={item.payment.id}>
-            <PaymentCard row={item.payment} projectId={projectId} />
+            <PaymentCard
+              row={item.payment}
+              projectId={projectId}
+              viewerIsCreator={decisions.data.viewer_is_creator}
+            />
           </li>
         ) : (
           <li key={item.funding!.id}>

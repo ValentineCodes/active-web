@@ -5851,6 +5851,10 @@ export type Database = {
       }
       cancel_request: { Args: { p_request_id: string }; Returns: undefined }
       cancel_service: { Args: { p_request_id: string }; Returns: undefined }
+      release_project_payment_decision: {
+        Args: { p_decision_id: string }
+        Returns: undefined
+      }
       cast_project_payment_vote: {
         Args: { p_decision_id: string; p_vote: boolean }
         Returns: undefined

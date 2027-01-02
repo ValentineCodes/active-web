@@ -47,12 +47,23 @@ export type PaymentDecision = {
   status: Enums['project_payment_decision_status'];
   assignment_id: string;
   worker: ProjectPerson | null;
-  submission: { note: string | null; submitted_at: string } | null;
+  submission: {
+    note: string | null;
+    submitted_at: string;
+    /** Where the full submission sits in the team chat. */
+    message_id: string | null;
+    conversation_id: string | null;
+  } | null;
   total_kobo: number;
   closes_at: string;
   resolved_at: string | null;
   votes: (ProjectPerson & { vote: boolean | null })[];
   may_vote: boolean;
+  my_vote: boolean | null;
+  /** Set once approved; the payment then waits for someone to release it. */
+  ready_at: string | null;
+  contributors_may_release_at: string | null;
+  may_release: boolean;
 };
 
 export type ProjectDecisions = {
@@ -294,6 +305,12 @@ export function useCastPaymentVote(projectId: string) {
       p_decision_id: input.decisionId,
       p_vote: input.vote,
     }),
+  );
+}
+
+export function useReleasePayment(projectId: string) {
+  return useProjectAction(projectId, (decisionId: string) =>
+    supabase.rpc('release_project_payment_decision', { p_decision_id: decisionId }),
   );
 }
 

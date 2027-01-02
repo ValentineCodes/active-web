@@ -43,6 +43,13 @@ export function useConversationMessageListScroll(input: {
     smoothFollowBottomRef.current = false;
   }, [conversationId]);
 
+  // A jump to one message must not be pulled back down to the latest.
+  useEffect(() => {
+    if (!scrollTargetMessageId) return;
+    stickToBottomRef.current = false;
+    anchoredConversationIdRef.current = conversationId ?? null;
+  }, [conversationId, scrollTargetMessageId]);
+
   const scrollToBottom = useCallback((behavior: ScrollBehavior) => {
     const el = messagesScrollRef.current;
     if (!el || scrollTargetMessageIdRef.current) return;

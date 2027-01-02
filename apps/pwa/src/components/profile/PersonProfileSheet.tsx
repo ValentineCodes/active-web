@@ -4,11 +4,10 @@ import { Drawer } from 'vaul';
 
 import { ProfileCataloguePreview } from '@/components/profile/ProfileCataloguePreview';
 import { ProfileSheetReviewsSection } from '@/components/profile/ProfileSheetReviewsSection';
-import { ProfileCompletionBadge } from '@/components/profile/ProfileCompletionBadge';
+import { ProfileRatingLine } from '@/components/profile/ProfileRatingLine';
 import { VaulSheet } from '@/components/ui/VaulSheet';
 import { AvatarWithViewer } from '@/components/profile/AvatarWithViewer';
-import { StarRating } from '@/components/ui/Stars';
-import { SkeletonBlock, SkeletonCircle, SkeletonLine } from '@/components/ui/Skeleton';
+import { SkeletonBlock, SkeletonLine } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/cn';
 import { useProfileSheetReviewsScrollLoad } from '@/features/profile/profile-sheet-reviews-scroll';
 import { useUserReceivedRatingsInfinite } from '@/features/profile/reviews-api';
@@ -107,7 +106,7 @@ export function PersonProfileSheet({
           <div className="flex min-w-0 flex-row items-center gap-3">
             <div className="flex min-w-0 flex-1 flex-row items-center gap-3">
               <AvatarWithViewer path={profile.avatarPath} name={profile.displayName} size="md" />
-              <div className={cn('min-w-0 flex-1', hasRatings ? 'flex flex-col gap-2' : undefined)}>
+              <div className={cn('min-w-0 flex-1', hasRatings || completionPercent !== null ? 'flex flex-col gap-2' : undefined)}>
                 <div className="flex max-w-full flex-row items-center gap-1">
                   <p className="min-w-0 truncate text-lg font-bold leading-7 text-ink">{title}</p>
                   {profile.identityVerified ? (
@@ -118,16 +117,15 @@ export function PersonProfileSheet({
                 </div>
                 {loading ? (
                   <SkeletonLine className="h-5 w-28" />
-                ) : hasRatings ? (
-                  <StarRating average={profile.ratingAverage} count={profile.ratingCount ?? 0} size="md" />
-                ) : null}
+                ) : (
+                  <ProfileRatingLine
+                    ratingAverage={profile.ratingAverage ?? null}
+                    ratingCount={profile.ratingCount ?? 0}
+                    completionPercent={completionPercent}
+                  />
+                )}
               </div>
             </div>
-            {loading ? (
-              <SkeletonCircle className="h-12 w-12 shrink-0" />
-            ) : completionPercent != null ? (
-              <ProfileCompletionBadge percent={completionPercent} />
-            ) : null}
           </div>
           {loading ? (
             <PersonProfileSheetBodySkeleton />

@@ -42,6 +42,7 @@ import { conversationHref } from '@/lib/conversation-navigation';
 import { projectAssignmentRateHref } from '@/lib/project-assignment-rating-navigation';
 import { formatMoney } from '@/lib/format';
 import { useRouter } from '@/lib/navigation';
+import { useRememberedScroll } from '@/lib/navigation/use-remembered-scroll';
 import { useRouteParam } from '@/lib/route-param';
 import { toUserMessage } from '@/lib/supabase/errors';
 import { toast } from 'sonner';
@@ -54,6 +55,7 @@ export function ProjectAssignmentDetailPage() {
   const router = useRouter();
   const projectId = useRouteParam('id');
   const assignmentId = useRouteParam('assignmentId');
+  const scrollMemoryRef = useRememberedScroll(`screen:assignment:${assignmentId}`);
 
   const project = useProject(projectId);
   const assignment = useProjectAssignment(assignmentId);
@@ -212,7 +214,7 @@ export function ProjectAssignmentDetailPage() {
         menuActions={headerMenuActions}
       />
 
-      <div
+      <div ref={scrollMemoryRef}
         className={`min-h-0 flex-1 overflow-y-auto px-5 ${groupChatId ? 'pb-28' : 'pb-12'}`}
       >
         <div className="flex flex-col gap-5">
@@ -223,7 +225,6 @@ export function ProjectAssignmentDetailPage() {
             name={row.worker_display_name}
             ratingAverage={row.worker_rating_average}
             ratingCount={row.worker_rating_count}
-            completionPercent={null}
             onPress={() => setWorkerProfilePreview(personProfileFromProjectAssignment(row))}
           />
 
@@ -334,7 +335,7 @@ export function ProjectAssignmentDetailPage() {
           <strong className="font-bold text-ink">{compensationLabel}</strong>. They have{' '}
           24 hours;{' '}
           <strong className="font-bold text-ink">no response counts as Yes</strong>. If you funded it,
-          your Yes is recorded now.
+          your Yes is recorded now. Once it is approved, you release the payment.
         </p>
       </ProjectConfirmSheet>
 

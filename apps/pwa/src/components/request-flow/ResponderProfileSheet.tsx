@@ -6,11 +6,10 @@ import { Drawer } from 'vaul';
 import { ResponderScheduleAvailability } from '@/components/ResponderScheduleAvailability';
 import { ProfileCataloguePreview } from '@/components/profile/ProfileCataloguePreview';
 import { ProfileSheetReviewsSection } from '@/components/profile/ProfileSheetReviewsSection';
-import { ProfileCompletionBadge } from '@/components/profile/ProfileCompletionBadge';
+import { ProfileRatingLine } from '@/components/profile/ProfileRatingLine';
 import { VaulSheet } from '@/components/ui/VaulSheet';
 import { Button } from '@/components/ui/Button';
 import { AvatarWithViewer } from '@/components/profile/AvatarWithViewer';
-import { StarRating } from '@/components/ui/Stars';
 import { TextAreaField } from '@/components/ui/TextField';
 import { cn } from '@/lib/cn';
 import { useProfileSheetReviewsScrollLoad } from '@/features/profile/profile-sheet-reviews-scroll';
@@ -134,14 +133,15 @@ export function ResponderProfileSheet({
         <div className="flex flex-row items-center gap-3">
           <div className="flex min-w-0 flex-1 flex-row items-center gap-3">
             <AvatarWithViewer path={avatarPath} name={displayName} size="md" />
-            <div className={cn('min-w-0 flex-1', hasRatings ? 'flex flex-col gap-2' : undefined)}>
+            <div className={cn('min-w-0 flex-1', hasRatings || completionPercent != null ? 'flex flex-col gap-2' : undefined)}>
               <p className="truncate text-lg font-bold leading-7 text-ink">{title}</p>
-              {hasRatings && ratingAverage !== null ? (
-                <StarRating average={ratingAverage} count={ratingCount ?? 0} size="md" />
-              ) : null}
+              <ProfileRatingLine
+                ratingAverage={ratingAverage}
+                ratingCount={ratingCount ?? 0}
+                completionPercent={completionPercent ?? null}
+              />
             </div>
           </div>
-          {completionPercent != null ? <ProfileCompletionBadge percent={completionPercent} /> : null}
         </div>
         {bio ? <p className="text-base leading-6 text-muted">{bio}</p> : null}
         {userId ? (

@@ -96,7 +96,6 @@ export function RequestHelpSummary({
           name={request.requester_display_name}
           ratingAverage={request.requester_rating_average}
           ratingCount={request.requester_rating_count}
-          completionPercent={request.requester_completion_percent}
           onPress={onRequesterPress}
           onDiscussPress={onRequesterDiscussPress}
           discussLoading={requesterDiscussLoading}

@@ -29,7 +29,6 @@ export function ResponseCard({
   avatarPath,
   ratingAverage,
   ratingCount,
-  completionPercent,
   onViewProfile,
   message,
   quotedAmount,
@@ -54,7 +53,6 @@ export function ResponseCard({
   avatarPath: string | null;
   ratingAverage: number | null;
   ratingCount: number | null;
-  completionPercent: number | null;
   onViewProfile: () => void;
   message: string | null;
   quotedAmount: number | null;
@@ -104,7 +102,6 @@ export function ResponseCard({
           name={displayName}
           ratingAverage={ratingAverage}
           ratingCount={ratingCount}
-          completionPercent={completionPercent}
           onPress={onViewProfile}
           onDiscussPress={onDiscussPress}
           discussLoading={discussLoading}

@@ -21,8 +21,14 @@ export const GIST_GROUP_CHAT_CLOSED_MESSAGE = 'this chat is closed';
 /** Same closed copy as gist group chats (request pre-handshake close). */
 export const REQUEST_CHAT_CLOSED_MESSAGE = GIST_GROUP_CHAT_CLOSED_MESSAGE;
 
-export function messageThreadHref(conversationId: string, returnTo: string): string {
+export function messageThreadHref(
+  conversationId: string,
+  returnTo: string,
+  /** Open the thread scrolled to this message. */
+  messageId?: string,
+): string {
   const params = new URLSearchParams({ returnTo });
+  if (messageId) params.set('message', messageId);
   return `/messages/${conversationId}?${params.toString()}`;
 }
 

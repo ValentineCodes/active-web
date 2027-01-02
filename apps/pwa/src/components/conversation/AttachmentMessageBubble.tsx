@@ -546,6 +546,9 @@ export function AttachmentMessageBubble({
   const useImageGallery = images.length > 1;
   const body = message.body.trim();
   const hasBody = body.length > 0;
+  const hasThumbnail = attachments.some(
+    (attachment) => attachment.attachmentType === 'image' || attachment.attachmentType === 'video',
+  );
 
   if (attachments.length === 0 && !hasBody) {
     return null;
@@ -603,7 +606,9 @@ export function AttachmentMessageBubble({
             className={cn(
               CONVERSATION_BUBBLE_X,
               CONVERSATION_BUBBLE_Y,
-              'text-base leading-6',
+              'break-words text-base leading-6',
+              // Under a picture the caption wraps to its width instead of widening the bubble.
+              hasThumbnail && 'w-0 min-w-full',
               isOutgoing ? 'text-on-brand' : 'text-ink',
             )}
           >

@@ -884,11 +884,26 @@ export function invalidateConversationInboxQueries(queryClient: QueryClient) {
 
 type ConversationInboxRow = { conversationId: string; unreadCount: number };
 
+type CachedProjectChat = {
+  group_chat_conversation_id?: string | null;
+  group_chat_unread_count?: number | null;
+};
+
+/** The project page's chat button keeps its own count, on the cached project. */
+function isProjectCacheForConversation(data: unknown, conversationId: string): boolean {
+  return (data as CachedProjectChat | undefined)?.group_chat_conversation_id === conversationId;
+}
+
 /** Optimistic inbox row + tab badge while mark-read RPC runs. */
 export function clearConversationInboxUnreadLocally(
   queryClient: QueryClient,
   conversationId: string,
 ) {
+  queryClient.setQueriesData<CachedProjectChat>({ queryKey: ['project'] }, (data) =>
+    data && isProjectCacheForConversation(data, conversationId)
+      ? { ...data, group_chat_unread_count: 0 }
+      : data,
+  );
   queryClient.setQueryData<ConversationInboxRow[]>(queryKeys.conversationInbox, (rows) => {
     if (!rows) return rows;
     return rows.map((row) =>
@@ -948,6 +963,10 @@ export async function persistConversationRead(
 
   markIncomingMessagesReadInCache(queryClient, conversationId, viewerId);
   invalidateConversationInboxQueries(queryClient);
+  void queryClient.invalidateQueries({
+    queryKey: ['project'],
+    predicate: (query) => isProjectCacheForConversation(query.state.data, conversationId),
+  });
   void queryClient.invalidateQueries({ queryKey: queryKeys.notificationInbox });
   void queryClient.invalidateQueries({ queryKey: queryKeys.notificationUnreadCount });
 }

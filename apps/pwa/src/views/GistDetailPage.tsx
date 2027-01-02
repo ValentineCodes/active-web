@@ -51,6 +51,7 @@ import { MARKET } from '@/config';
 import { formatAgo } from '@/lib/format';
 import { parsePositionParam } from '@/lib/geolocation';
 import { useRouter, useSearchParams } from '@/lib/navigation';
+import { useRememberedScroll } from '@/lib/navigation/use-remembered-scroll';
 import { useRouteParam } from '@/lib/route-param';
 import type { Position } from '@/lib/geolocation';
 import { useColors } from '@/theme/ThemeProvider';
@@ -76,6 +77,7 @@ function GistDetailBody({
   onShare: () => void;
   onChat: () => void;
 }) {
+  const scrollMemoryRef = useRememberedScroll(`screen:gist:${gist.gist_id}`);
   const colors = useColors();
   const viewerUserId = useOptionalUserId();
   const contextualAuth = useOptionalContextualAuth();
@@ -139,7 +141,7 @@ function GistDetailBody({
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-28">
+      <div ref={scrollMemoryRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-28">
         <header className="px-5 pb-4 pt-0">
           <div className="inline-flex items-center gap-1.5 text-sm text-muted">
             <IonIcon icon={ionIcons['location-outline']} size={16} color={colors.subtle} />

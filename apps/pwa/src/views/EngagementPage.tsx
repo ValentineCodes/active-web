@@ -76,6 +76,7 @@ import {
 import { useRouter } from '@/lib/navigation';
 import { queryKeys } from '@/lib/query/keys';
 import { showQuerySkeleton } from '@/lib/query/show-skeleton';
+import { useRememberedScroll } from '@/lib/navigation/use-remembered-scroll';
 import { useRouteParam } from '@/lib/route-param';
 import { toast } from 'sonner';
 
@@ -112,6 +113,7 @@ export function EngagementPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const id = useRouteParam('id');
+  const scrollMemoryRef = useRememberedScroll(`screen:engagement:${id}`);
 
   const engagement = useEngagement(id);
   const paymentStructure = useRequestPaymentStructure(id, Boolean(engagement.data));
@@ -442,7 +444,7 @@ export function EngagementPage() {
       />
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div
+        <div ref={scrollMemoryRef}
           className="min-h-0 flex-1 overflow-y-auto"
           style={{ paddingBottom: hasFloatingFooter ? footerHeight + 16 : 48 }}
         >
@@ -474,7 +476,6 @@ export function EngagementPage() {
                   name={data.counterparty_display_name}
                   ratingAverage={data.counterparty_rating_average}
                   ratingCount={data.counterparty_rating_count}
-                  completionPercent={data.counterparty_completion_percent}
                   onPress={() => setCounterpartyProfile(counterpartyPreview)}
                 />
               </div>
@@ -484,7 +485,6 @@ export function EngagementPage() {
                 name={data.counterparty_display_name}
                 ratingAverage={data.counterparty_rating_average}
                 ratingCount={data.counterparty_rating_count}
-                completionPercent={data.counterparty_completion_percent}
                 onPress={() => setCounterpartyProfile(counterpartyPreview)}
               />
             )}

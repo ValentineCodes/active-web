@@ -231,7 +231,6 @@ export function ProjectResponsesPanel({
                 avatarPath={row.avatar_path}
                 ratingAverage={row.rating_average}
                 ratingCount={row.rating_count}
-                completionPercent={row.completion_percent}
                 onViewProfile={() =>
                   setProfilePreview(
                     responderProfileFromRow(

@@ -11,7 +11,6 @@ export function RequestPersonCard({
   name,
   ratingAverage,
   ratingCount,
-  completionPercent,
   identityVerified,
   onPress,
   onDiscussPress,
@@ -24,7 +23,6 @@ export function RequestPersonCard({
   avatarSize?: 'sm' | 'md';
   ratingAverage?: number | null;
   ratingCount?: number | null;
-  completionPercent?: number | null;
   identityVerified?: boolean;
   onPress?: () => void;
   onDiscussPress?: () => void;
@@ -32,7 +30,6 @@ export function RequestPersonCard({
   discussUnreadCount?: number;
 }) {
   const colors = useColors();
-  const inlineStat = completionPercent != null ? `${completionPercent}% completion` : undefined;
 
   const row = (
     <PersonRow
@@ -40,7 +37,6 @@ export function RequestPersonCard({
       name={name}
       ratingAverage={ratingAverage}
       ratingCount={ratingCount}
-      inlineStat={inlineStat}
       identityVerified={identityVerified}
       size={avatarSize}
       trailing={

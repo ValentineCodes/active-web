@@ -80,6 +80,8 @@ import {
   formatDetailDeadlineRelative,
   formatWhenHome,
 } from '@/lib/format';
+import { readRememberedView, writeRememberedView } from '@/lib/navigation/scroll-offset-store';
+import { useRememberedScroll } from '@/lib/navigation/use-remembered-scroll';
 import { useRouteParam } from '@/lib/route-param';
 import { toast } from 'sonner';
 import { useOpenOverflowReportFromQuery } from '@/features/social/use-open-overflow-report-from-query';
@@ -119,6 +121,14 @@ export function ProjectDetailPage() {
   );
   const defaultTabSet = useRef(false);
   const { nearEnd, scrollRef } = useNearScrollEnd();
+  const rememberScroll = useRememberedScroll(`screen:project:${id}`);
+  const pageScrollRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      scrollRef(node);
+      rememberScroll(node);
+    },
+    [rememberScroll, scrollRef],
+  );
 
   const profile = useOptionalMyProfile();
   const project = useProject(id);
@@ -215,12 +225,15 @@ export function ProjectDetailPage() {
     if (!detail || defaultTabSet.current) return;
     defaultTabSet.current = true;
     if (tabParam) return;
-    if (!detail.viewer_is_creator) {
+    const remembered = readRememberedView(`project-tab:${id}`) as ProjectDetailTab | null;
+    if (remembered) {
+      setTab(remembered);
+    } else if (!detail.viewer_is_creator) {
       setTab(workerHasActiveWork ? 'work' : 'response');
     } else {
       setTab('workers');
     }
-  }, [detail, tabParam, workerHasActiveWork]);
+  }, [detail, id, tabParam, workerHasActiveWork]);
 
   const activeTab = tabs.includes(tab) ? tab : tabs[0]!;
 
@@ -458,7 +471,7 @@ export function ProjectDetailPage() {
 
       <div className="relative min-h-0 flex-1">
         <div
-          ref={scrollRef}
+          ref={pageScrollRef}
           className={`h-full overflow-y-auto px-5 ${scrollBottomPadding}`}
         >
           <div className="flex flex-col gap-5">
@@ -496,13 +509,19 @@ export function ProjectDetailPage() {
                 name={detail.creator_display_name}
                 ratingAverage={creatorProfile.ratingAverage}
                 ratingCount={creatorProfile.ratingCount}
-                completionPercent={creatorProfile.completionPercent}
                 identityVerified={creatorProfile.identityVerified}
                 onPress={() => setCreatorProfilePreview(personProfileFromProjectDetail(detail))}
               />
             ) : null}
 
-            <ProjectDetailTabs active={activeTab} onChange={setTab} tabs={tabs} />
+            <ProjectDetailTabs
+              active={activeTab}
+              onChange={(next) => {
+                writeRememberedView(`project-tab:${id}`, next);
+                setTab(next);
+              }}
+              tabs={tabs}
+            />
 
             <div className="flex flex-col gap-3 pb-2">
               {activeTab === 'work' ? (
