@@ -9,6 +9,10 @@ import { GROUP_CHAT_REACTION_BUBBLE_PROTRUSION_MARGIN_CLASS } from '@/components
 import { GroupChatMessageRow } from '@/components/conversation/GroupChatMessageRow';
 import type { GroupChatIncomingClusterIdentity } from '@/components/conversation/group-chat-incoming-cluster';
 import type { GroupChatThreadActions } from '@/components/conversation/group-chat-thread-actions';
+import {
+  ProjectWorkMessageTag,
+  projectWorkMessageTag,
+} from '@/components/conversation/ProjectWorkMessageTag';
 import { MessageBubble } from '@/components/conversation/MessageBubble';
 import { GroupAnnouncementRow } from '@/components/conversation/GroupAnnouncementRow';
 import type { RequestMessage } from '@/features/requests/conversation-message-model';
@@ -116,6 +120,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
         : (senderDisplayNameByUserId?.get(quotedSenderId)?.trim() ?? 'Member')
       : null;
 
+  const workTag = projectWorkMessageTag(message.metadata);
   const quoteBlock =
     quoteExcerpt != null ? (
       <ConversationQuoteBlock
@@ -129,6 +134,21 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
       />
     ) : null;
 
+  const tagged = (bubble: ReactNode) =>
+    workTag ? (
+      <div
+        className={cn(
+          'flex w-fit max-w-full flex-col',
+          isOutgoing ? 'items-end self-end' : 'items-start self-start',
+        )}
+      >
+        <ProjectWorkMessageTag {...workTag} />
+        {bubble}
+      </div>
+    ) : (
+      bubble
+    );
+
   const wrapDirect = (node: ReactNode) => (
     <ChatMessageColumn
       isOutgoing={isOutgoing}
@@ -136,7 +156,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
       isGroupChat={Boolean(groupChat)}
     >
       {quoteBlock}
-      {node}
+      {tagged(node)}
     </ChatMessageColumn>
   );
 
@@ -177,7 +197,7 @@ export const ConversationMessageItem = memo(function ConversationMessageItem({
             isProjectGroupChat={isProjectGroupChat}
             isGroupChat
           >
-            {node}
+            {tagged(node)}
           </ChatMessageColumn>
         </GroupChatMessageRow>
         {hasGistReactionChips ? (

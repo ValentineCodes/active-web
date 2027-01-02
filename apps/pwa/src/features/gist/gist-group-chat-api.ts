@@ -179,5 +179,5 @@ export function gistQuoteExcerpt(message: RequestMessage): string {
   const snap = message.quoteSnapshot;
   if (snap?.body_excerpt?.trim()) return snap.body_excerpt.trim();
   if (message.body.trim()) return message.body.trim();
-  return 'Message';
+  return message.attachments.length > 0 ? 'Attachment' : 'Message';
 }

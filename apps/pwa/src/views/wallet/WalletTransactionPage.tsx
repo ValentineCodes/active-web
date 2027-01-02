@@ -9,9 +9,10 @@ import { IonIcon } from '@/components/ui/IonIcon';
 import { ionIcons } from '@/components/ui/ion-icons';
 import { TransactionDetailSkeleton } from '@/components/ui/content-skeletons';
 import { EmptyState } from '@/components/ui/StateView';
+import { useProject } from '@/features/projects/project-api';
 import { useEngagement } from '@/features/requests/requester-api';
 import { walletActivityAmount, walletActivityTitle } from '@/features/wallet/activity';
-import { useMyWallet, useWalletActivityInfinite } from '@/features/wallet/api';
+import { useMyWallet, useWalletActivityInfinite, useWalletTransactionProjectId } from '@/features/wallet/api';
 import {
   enrichActivityWithWithdrawals,
   useMyWalletWithdrawals,
@@ -73,6 +74,8 @@ export function WalletTransactionPage() {
   }, [history.data?.pages, withdrawals.data, id]);
 
   const engagement = useEngagement(item?.request_id ?? '', Boolean(item?.request_id));
+  const projectId = useWalletTransactionProjectId(item?.id);
+  const project = useProject(projectId.data ?? undefined);
 
   useEffect(() => {
     if (wallet.isPending || history.isPending) return;
@@ -125,6 +128,9 @@ export function WalletTransactionPage() {
   });
   if (requestTitle) {
     detailRows.push({ label: 'Request', value: `“${requestTitle}”` });
+  }
+  if (project.data?.title) {
+    detailRows.push({ label: 'Project', value: `“${project.data.title}”` });
   }
   if (item.withdrawal) {
     if (item.withdrawal.completedAt) {

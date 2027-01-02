@@ -1,7 +1,9 @@
 import { MemberActions } from '@/components/settings/member-actions';
+import { ServiceFeePolicyPanel } from '@/components/settings/service-fee-policy-panel';
 import { WithdrawalPolicyPanel } from '@/components/withdrawals/withdrawal-policy-panel';
 import { ADMIN_ROLE_LABELS } from '@/lib/admin/types';
 import { fetchAdminMembers } from '@/lib/admin/audit';
+import { fetchAdminServiceFeePolicy } from '@/lib/admin/service-fee-policy';
 import { fetchAdminWithdrawalPolicy } from '@/lib/admin/withdrawal-policy';
 import { requireAdminSessionForPath } from '@/lib/admin/session';
 
@@ -12,6 +14,9 @@ export default async function SettingsPage() {
   const members = await fetchAdminMembers();
   const withdrawalPolicy = session.permissions.withdrawals
     ? await fetchAdminWithdrawalPolicy()
+    : null;
+  const serviceFeePolicy = session.permissions.settings
+    ? await fetchAdminServiceFeePolicy()
     : null;
 
   return (
@@ -43,6 +48,8 @@ export default async function SettingsPage() {
       </section>
 
       {withdrawalPolicy ? <WithdrawalPolicyPanel initial={withdrawalPolicy} /> : null}
+
+      {serviceFeePolicy ? <ServiceFeePolicyPanel initial={serviceFeePolicy} /> : null}
 
       <MemberActions
         members={members as Array<{ user_id: string; email: string | null; role: string }>}

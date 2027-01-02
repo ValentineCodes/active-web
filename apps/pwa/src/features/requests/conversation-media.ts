@@ -35,6 +35,17 @@ function assetFromFile(file: File): ConversationPickedAttachment {
 function mimeTypeFromFileExtension(extension: string | null): string | null {
   if (!extension) return null;
   switch (extension) {
+    case 'mp4':
+    case 'm4v':
+      return 'video/mp4';
+    case 'mov':
+      return 'video/quicktime';
+    case '3gp':
+      return 'video/3gpp';
+    case '3g2':
+      return 'video/3gpp2';
+    case 'webm':
+      return 'video/webm';
     case 'pdf':
       return 'application/pdf';
     case 'txt':
@@ -226,12 +237,19 @@ export async function recordConversationVideo(): Promise<ConversationPickedAttac
   return file ? assetFromFile(file) : null;
 }
 
-export async function pickConversationPhotosFromLibrary(
+export async function pickConversationMediaFromLibrary(
   maxCount: number,
 ): Promise<ConversationPickedAttachment[]> {
   const limit = Math.max(1, Math.min(maxCount, CONVERSATION_ATTACHMENTS.maxPerMessage));
-  const files = await pickFiles('image/*', limit > 1);
-  return files.slice(0, limit).map(assetFromFile);
+  const files = await pickFiles('image/*,video/*', limit > 1);
+  // Some files arrive with no usable type, so fall back to the file name.
+  return files.slice(0, limit).map((file) => {
+    const type = resolveConversationAttachmentContentType(
+      { uri: file.name, mimeType: file.type || null, name: file.name },
+      'file',
+    );
+    return assetFromFile(type === file.type ? file : new File([file], file.name, { type }));
+  });
 }
 
 export function conversationBrowseAccept(): string {

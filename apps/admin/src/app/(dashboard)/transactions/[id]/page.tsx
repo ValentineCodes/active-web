@@ -101,7 +101,7 @@ export default async function TransactionDetailPage({ params }: Props) {
               <dd>{formatNgnFromKobo(lock.provider_amount as number)}</dd>
             </div>
             <div>
-              <dt className="text-muted">Service fee (10% policy)</dt>
+              <dt className="text-muted">Service fee</dt>
               <dd>{formatNgnFromKobo(lock.service_fee as number)}</dd>
             </div>
             <div>

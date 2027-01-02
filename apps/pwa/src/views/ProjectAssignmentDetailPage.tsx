@@ -323,14 +323,18 @@ export function ProjectAssignmentDetailPage() {
       <ProjectConfirmSheet
         open={acceptOpen}
         title="Accept submission"
-        confirmLabel="Accept and start payment vote"
+        confirmLabel="Accept"
+        buttonRow
         pending={acceptSubmission.isPending}
         onClose={() => setAcceptOpen(false)}
         onConfirm={confirmAccept}
       >
-        <p>
-          This asks everyone who funded this worker to approve paying {compensationLabel}. They have
-          24 hours; no response counts as Yes. If you funded it, your Yes is recorded now.
+        <p className="text-muted">
+          This asks everyone who funded this worker to approve paying{' '}
+          <strong className="font-bold text-ink">{compensationLabel}</strong>. They have{' '}
+          24 hours;{' '}
+          <strong className="font-bold text-ink">no response counts as Yes</strong>. If you funded it,
+          your Yes is recorded now.
         </p>
       </ProjectConfirmSheet>
 
@@ -338,6 +342,7 @@ export function ProjectAssignmentDetailPage() {
         open={changesOpen}
         title="Request changes"
         confirmLabel="Send back"
+        buttonRow
         pending={requestChanges.isPending}
         onClose={() => setChangesOpen(false)}
         onConfirm={confirmChanges}

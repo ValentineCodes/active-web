@@ -4628,6 +4628,7 @@ export type Database = {
           kind: string | null
           locked_delta: number | null
           pending_delta: number | null
+          project_id: string | null
           request_id: string | null
         }
         Insert: {
@@ -5882,6 +5883,10 @@ export type Database = {
         Returns: string
       }
       complete_request: { Args: { p_request_id: string }; Returns: undefined }
+      set_chat_message_reply: {
+        Args: { p_message_id: string; p_reply_to_message_id: string }
+        Returns: undefined
+      }
       complete_request_message_with_attachments: {
         Args: { p_message_id: string }
         Returns: undefined
@@ -6778,6 +6783,17 @@ export type Database = {
           unread_count: number
           updated_at: string
           viewer_gist_chat_blocked: boolean
+        }[]
+      }
+      list_my_active_project_work: {
+        Args: never
+        Returns: {
+          assignment_id: string
+          is_worker: boolean
+          project_id: string
+          project_title: string
+          status: Database["public"]["Enums"]["project_assignment_status"]
+          updated_at: string
         }[]
       }
       list_my_project_assignments: {
@@ -8293,6 +8309,8 @@ export type Database = {
         | "project_vote_reminder"
         | "project_membership"
         | "project_closed"
+        | "project_matching"
+        | "project_submission_reminder"
       payment_lock_bucket: "locked" | "pending"
       payment_lock_status: "active" | "released" | "refunded"
       payment_status:
@@ -8673,6 +8691,8 @@ export const Constants = {
         "project_vote_reminder",
         "project_membership",
         "project_closed",
+        "project_matching",
+        "project_submission_reminder",
       ],
       payment_lock_bucket: ["locked", "pending"],
       payment_lock_status: ["active", "released", "refunded"],

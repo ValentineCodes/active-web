@@ -24,6 +24,7 @@ import { RequestPersonCard } from '@/components/request-flow/RequestPersonCard';
 import { RequestTagsLine } from '@/components/request-flow/RequestTagsLine';
 import { RequestTitleSection } from '@/components/request-flow/RequestTitleSection';
 import { ReportIssueModal } from '@/components/support/ReportIssueModal';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
@@ -62,6 +63,7 @@ import {
 import { requestEngagementStatusBadge } from '@/features/requests/status';
 import { overflowMenuIcons } from '@/features/social/overflow-menu-actions';
 import { REQUEST_REPORT_ISSUES } from '@/features/support/report-issue-options';
+import { toUserMessage } from '@/lib/supabase/errors';
 import { messageThreadHref } from '@/lib/conversation-navigation';
 import {
   formatAgo,
@@ -134,6 +136,7 @@ export function EngagementPage() {
   const [proofFailure, setProofFailure] = useState<CompletionProofFailure | null>(null);
   const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
   const [contestOpen, setContestOpen] = useState(false);
+  const [startOpen, setStartOpen] = useState(false);
   const [counterpartyProfile, setCounterpartyProfile] = useState<PersonProfilePreview | null>(null);
   const [footerHeight, setFooterHeight] = useState(0);
 
@@ -656,18 +659,7 @@ export function EngagementPage() {
                     corner="2xl"
                     loading={startRequest.isPending}
                     disabled={startRequest.isPending}
-                    onClick={() => {
-                      if (
-                        !window.confirm(
-                          'Start helping? The delivery countdown is set on the server when you start.',
-                        )
-                      ) {
-                        return;
-                      }
-                      startRequest.mutate(undefined, {
-                        onSuccess: () => toast.success('Work started'),
-                      });
-                    }}
+                    onClick={() => setStartOpen(true)}
                   />
                 ) : null}
                 {showHelperDoneButton ? (
@@ -837,6 +829,28 @@ export function EngagementPage() {
           </p>
         </div>
       </BottomSheet>
+
+      <ConfirmSheet
+        open={startOpen}
+        icon="play-circle-outline"
+        title="Start helping?"
+        cancelLabel="Not yet"
+        confirmLabel="Start"
+        tone="active"
+        loading={startRequest.isPending}
+        errorMessage={startRequest.isError ? toUserMessage(startRequest.error) : null}
+        onClose={() => setStartOpen(false)}
+        onConfirm={() =>
+          startRequest.mutate(undefined, {
+            onSuccess: () => {
+              setStartOpen(false);
+              toast.success('Work started');
+            },
+          })
+        }
+      >
+        <p>The delivery countdown is set on the server when you start.</p>
+      </ConfirmSheet>
     </Screen>
   );
 }

@@ -214,3 +214,20 @@ export async function invalidateWalletQueries(queryClient: QueryClient) {
   await queryClient.invalidateQueries({ queryKey: queryKeys.notificationInbox });
   await queryClient.invalidateQueries({ queryKey: queryKeys.notificationUnreadCount });
 }
+
+/** The project a wallet row belongs to, if any. The history list does not carry it. */
+export function useWalletTransactionProjectId(transactionId: string | undefined) {
+  return useQuery({
+    queryKey: ['wallet-transaction-project', transactionId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('my_wallet_activity')
+        .select('project_id')
+        .eq('id', transactionId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data?.project_id ?? null;
+    },
+    enabled: Boolean(transactionId),
+  });
+}

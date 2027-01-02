@@ -45,6 +45,8 @@ export const NOTIFICATION_TYPES = [
   'project_vote_reminder',
   'project_membership',
   'project_closed',
+  'project_matching',
+  'project_submission_reminder',
   'gist_chat_member_blocked',
   'gist_chat_member_unblocked',
 ] as const satisfies readonly NotificationType[];

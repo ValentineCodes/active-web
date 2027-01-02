@@ -388,6 +388,21 @@ export function useReportProjectAssignmentProblem(assignmentId: string) {
   });
 }
 
+/** Accepted or started project work the viewer is part of, as worker or owner. */
+export function useMyActiveProjectWork() {
+  const hasSession = useHasSession();
+  return useQuery({
+    // Under the assignments key, so whatever refreshes assignments refreshes this too.
+    queryKey: [...queryKeys.myProjectAssignments, 'active-work'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('list_my_active_project_work');
+      if (error) throw error;
+      return (data ?? []) as Database['public']['Functions']['list_my_active_project_work']['Returns'];
+    },
+    enabled: hasSession,
+  });
+}
+
 export function useMyCreatedProjects() {
   return useQuery({
     queryKey: queryKeys.myCreatedProjects,

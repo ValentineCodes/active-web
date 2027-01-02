@@ -160,6 +160,8 @@ type RealtimeMessageRow = {
   metadata: Json | null;
   created_at: string;
   read_at: string | null;
+  reply_to_message_id?: string | null;
+  quote_snapshot?: Json | null;
 };
 
 function mapMessage(row: MessageRow): RequestMessage {
@@ -256,6 +258,8 @@ function mapRealtimeMessage(row: RealtimeMessageRow): RequestMessage {
     attachments: [],
     createdAt: row.created_at,
     readAt: row.read_at,
+    replyToMessageId: row.reply_to_message_id ?? null,
+    quoteSnapshot: (row.quote_snapshot ?? null) as RequestMessage['quoteSnapshot'],
   };
 }
 
@@ -1330,6 +1334,7 @@ export function useSendRequestMessageAttachment(
       onAttachmentStateChange,
       onUploadProgress,
       onMessageReserved,
+      replyToMessageId,
     }: {
       items: ConversationUploadItem[];
       caption?: string | null;
@@ -1344,6 +1349,7 @@ export function useSendRequestMessageAttachment(
       onMessageReserved?: (messageId: string) => void;
       pendingId: string;
       optimisticBody: string;
+      replyToMessageId?: string | null;
     }) => {
       if (!userId) {
         throw new Error('Sign in to send messages.');
@@ -1377,12 +1383,22 @@ export function useSendRequestMessageAttachment(
         },
       });
 
+      if (replyToMessageId) {
+        // The upload functions take no reply target, so attach it once the message exists.
+        const { error } = await supabase.rpc('set_chat_message_reply', {
+          p_message_id: result.messageId,
+          p_reply_to_message_id: replyToMessageId,
+        });
+        // The files are already sent; losing the quote must not mark them as failed.
+        if (error) console.warn('Could not save the reply quote', error);
+      }
+
       return {
         messageId: result.messageId,
         attachments: result.attachments,
       };
     },
-    onMutate: async ({ items, attachmentIds, optimisticBody, pendingId }) => {
+    onMutate: async ({ items, attachmentIds, optimisticBody, pendingId, replyToMessageId }) => {
       if (!userId) return;
       const attachments = attachmentIds.map((id, index) => {
         const prepared = items[index]?.prepared;
@@ -1403,9 +1419,20 @@ export function useSendRequestMessageAttachment(
           rememberOutgoingAttachmentLocalPreview(attachment, attachment.localPreviewUri);
         }
       }
-      upsertMessageInCache(queryClient, conversationId, optimistic);
+      upsertMessageInCache(queryClient, conversationId, {
+        ...optimistic,
+        replyToMessageId: replyToMessageId ?? null,
+        quoteSnapshot: quoteSnapshotForReplyParent(
+          replyToMessageId
+            ? readCachedMessage(queryClient, conversationId, replyToMessageId)
+            : undefined,
+        ),
+      });
     },
-    onSuccess: ({ messageId, attachments }, { optimisticBody, pendingId }) => {
+    onSuccess: (
+      { messageId, attachments },
+      { optimisticBody, pendingId, replyToMessageId },
+    ) => {
       if (!userId) return;
       const previewSource =
         readCachedMessage(queryClient, conversationId, pendingId)?.attachments ??
@@ -1422,6 +1449,9 @@ export function useSendRequestMessageAttachment(
         attachments: attachmentsWithPreview,
         createdAt,
         readAt: null,
+        replyToMessageId: replyToMessageId ?? null,
+        quoteSnapshot:
+          readCachedMessage(queryClient, conversationId, pendingId)?.quoteSnapshot ?? null,
       };
 
       for (const attachment of attachmentsWithPreview) {
@@ -1475,6 +1505,9 @@ function createLiveConversationChannel(
   const onMessageInsert = async (payload: { new: RealtimeMessageRow }) => {
     const row = payload.new;
     if (!row?.id || row.conversation_id !== conversationId) return;
+    // A submission still uploading. It arrives as an update once it is actually sent.
+    const meta = (row as { metadata?: Record<string, unknown> | null }).metadata;
+    if (meta?.draft_submission && !meta.submission_id) return;
 
     const isOwnMessage = Boolean(options.viewerId) && row.sender_id === options.viewerId;
     const isTimelineRow = row.message_type === 'system';

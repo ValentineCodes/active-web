@@ -5,7 +5,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 
 import { ProjectCommitSheet } from '@/components/project-flow/ProjectCommitSheet';
 import { ProjectConfirmSheet } from '@/components/project-flow/ProjectConfirmSheet';
-import { PersonProfileSheet } from '@/components/profile/PersonProfileSheet';
+import { ProjectPersonProfileSheet } from '@/components/project-flow/ProjectPersonProfileSheet';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -41,6 +41,7 @@ function money(kobo: number) {
 /** A person's name that opens their profile sheet. */
 function PersonName({ person, fallback }: { person: ProjectPerson | null; fallback: string }) {
   const [open, setOpen] = useState(false);
+  const viewerId = useUserId();
   const className = 'text-lg font-bold leading-snug text-ink';
   if (!person) return <p className={className}>{fallback}</p>;
   return (
@@ -51,20 +52,9 @@ function PersonName({ person, fallback }: { person: ProjectPerson | null; fallba
         className={`${className} block max-w-full text-left active:opacity-80`}
         onClick={() => setOpen(true)}
       >
-        {person.name}
+        {person.user_id === viewerId ? 'You' : person.name}
       </button>
-      <PersonProfileSheet
-        open={open}
-        onClose={() => setOpen(false)}
-        profile={{
-          userId: person.user_id,
-          displayName: person.name,
-          avatarPath: person.avatar_path,
-          bio: person.bio ?? null,
-          ratingAverage: person.rating_average ?? null,
-          ratingCount: person.rating_count ?? null,
-        }}
-      />
+      <ProjectPersonProfileSheet person={open ? person : null} onClose={() => setOpen(false)} />
     </>
   );
 }
@@ -74,23 +64,35 @@ const PARTICIPANT_PREVIEW = 3;
 function ParticipantRows({
   participants,
   viewerId,
+  onSelect,
 }: {
   participants: FundingDecision['participants'];
   viewerId: string | null | undefined;
+  onSelect: (person: ProjectPerson) => void;
 }) {
   return (
     <ul className="flex flex-col gap-2">
       {participants.map((participant, index) => (
         <li key={`${participant.user_id}-${index}`} className="flex items-center gap-2">
-          <Avatar path={participant.avatar_path} name={participant.name} size="xxs" />
-          <span className="min-w-0 flex-1 truncate text-sm text-ink">
-            {participant.user_id === viewerId ? 'You' : participant.name}
-          </span>
+          <button
+            type="button"
+            aria-label={`View ${participant.name}'s profile`}
+            className="flex min-w-0 flex-1 items-center gap-2 text-left active:opacity-80"
+            onClick={() => onSelect(participant)}
+          >
+            <Avatar path={participant.avatar_path} name={participant.name} size="xxs" />
+            <span className="min-w-0 truncate text-sm text-ink">
+              {participant.user_id === viewerId ? 'You' : participant.name}
+            </span>
+          </button>
           <span className="text-right text-sm">
             <span className="font-semibold text-ink">{money(participant.amount_kobo)}</span>
-            <span className="block text-xs text-muted">
-              {commitmentStatusLabel(participant.status)}
-            </span>
+            {/* Reserved and secured go unlabelled; anything else means the money is not in play. */}
+            {participant.status === 'reserved' || participant.status === 'secured' ? null : (
+              <span className="block text-xs text-muted">
+                {commitmentStatusLabel(participant.status)}
+              </span>
+            )}
           </span>
         </li>
       ))}
@@ -101,7 +103,10 @@ function ParticipantRows({
 /** The first few contributors, the viewer's own first; the rest open in a sheet. */
 function ParticipantList({ participants }: { participants: FundingDecision['participants'] }) {
   const viewerId = useUserId();
-  const [open, setOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  const [person, setPerson] = useState<ProjectPerson | null>(null);
+  // Two sheets are never stacked: the list steps aside for a profile, then comes back.
+  const [returnToList, setReturnToList] = useState(false);
   if (participants.length === 0) return null;
   const ordered = [...participants].sort(
     (a, b) => Number(b.user_id === viewerId) - Number(a.user_id === viewerId),
@@ -109,22 +114,44 @@ function ParticipantList({ participants }: { participants: FundingDecision['part
 
   return (
     <div className="flex flex-col gap-2 border-t border-hairline pt-3">
-      <ParticipantRows participants={ordered.slice(0, PARTICIPANT_PREVIEW)} viewerId={viewerId} />
+      <ParticipantRows
+        participants={ordered.slice(0, PARTICIPANT_PREVIEW)}
+        viewerId={viewerId}
+        onSelect={setPerson}
+      />
       {ordered.length > PARTICIPANT_PREVIEW ? (
         <button
           type="button"
           className="self-start text-sm font-semibold text-active active:opacity-90"
-          onClick={() => setOpen(true)}
+          onClick={() => setListOpen(true)}
         >
           See all ({ordered.length})
         </button>
       ) : null}
-      <VaulSheet open={open} onClose={() => setOpen(false)} className="max-h-[75dvh]">
+      <VaulSheet open={listOpen} onClose={() => setListOpen(false)} className="max-h-[75dvh]">
         <div className="flex flex-col gap-4">
           <h2 className="text-2xl font-bold text-ink">Contributors</h2>
-          <ParticipantRows participants={ordered} viewerId={viewerId} />
+          <ParticipantRows
+            participants={ordered}
+            viewerId={viewerId}
+            onSelect={(next) => {
+              setListOpen(false);
+              setReturnToList(true);
+              setPerson(next);
+            }}
+          />
         </div>
       </VaulSheet>
+      <ProjectPersonProfileSheet
+        person={person}
+        onClose={() => {
+          setPerson(null);
+          if (returnToList) {
+            setReturnToList(false);
+            setListOpen(true);
+          }
+        }}
+      />
     </div>
   );
 }
@@ -243,6 +270,7 @@ function FundingCard({
         title="Cancel funding"
         confirmLabel="Cancel funding"
         danger
+        buttonRow
         pending={cancel.isPending}
         onClose={() => setCancelOpen(false)}
         onConfirm={() =>
@@ -255,7 +283,9 @@ function FundingCard({
           })
         }
       >
-        <p>Everything reserved for this goes back to the people who committed it.</p>
+        <p className="text-muted">
+          Everything reserved for this <strong className="font-bold text-ink">goes back to the people who committed it</strong>.
+        </p>
       </ProjectConfirmSheet>
     </article>
   );
@@ -270,6 +300,7 @@ function voteLabel(vote: boolean | null, open: boolean) {
 function PaymentCard({ row, projectId }: { row: PaymentDecision; projectId: string }) {
   const cast = useCastPaymentVote(projectId);
   const viewerId = useUserId();
+  const [person, setPerson] = useState<ProjectPerson | null>(null);
   const [pendingVote, setPendingVote] = useState<boolean | null>(null);
   const badge = paymentDecisionBadge(row.status);
   const open = row.status === 'open';
@@ -312,10 +343,17 @@ function PaymentCard({ row, projectId }: { row: PaymentDecision; projectId: stri
       <ul className="flex flex-col gap-2 border-t border-hairline pt-3">
         {row.votes.map((voter) => (
           <li key={voter.user_id} className="flex items-center gap-2">
-            <Avatar path={voter.avatar_path} name={voter.name} size="xxs" />
-            <span className="min-w-0 flex-1 truncate text-sm text-ink">
-              {voter.user_id === viewerId ? 'You' : voter.name}
-            </span>
+            <button
+              type="button"
+              aria-label={`View ${voter.name}'s profile`}
+              className="flex min-w-0 flex-1 items-center gap-2 text-left active:opacity-80"
+              onClick={() => setPerson(voter)}
+            >
+              <Avatar path={voter.avatar_path} name={voter.name} size="xxs" />
+              <span className="min-w-0 truncate text-sm text-ink">
+                {voter.user_id === viewerId ? 'You' : voter.name}
+              </span>
+            </button>
             <span
               className={`text-sm font-semibold ${voter.vote === false ? 'text-danger' : 'text-ink'}`}
             >
@@ -347,11 +385,13 @@ function PaymentCard({ row, projectId }: { row: PaymentDecision; projectId: stri
         </div>
       ) : null}
 
+      <ProjectPersonProfileSheet person={person} onClose={() => setPerson(null)} />
       <ProjectConfirmSheet
         open={pendingVote !== null}
         title="Confirm your vote"
         confirmLabel={pendingVote ? 'Vote yes' : 'Vote no'}
         danger={pendingVote === false}
+        buttonRow
         pending={cast.isPending}
         onClose={() => setPendingVote(null)}
         onConfirm={() =>
@@ -370,12 +410,21 @@ function PaymentCard({ row, projectId }: { row: PaymentDecision; projectId: stri
           )
         }
       >
-        <p>
-          {pendingVote
-            ? `Approve releasing ${money(row.total_kobo)} for ${row.worker?.name ?? 'this worker'}.`
-            : 'A single No stops this payment. The worker will need to submit again.'}
+        <p className="text-muted">
+          {pendingVote ? (
+            <>
+              Approve releasing{' '}
+              <strong className="font-bold text-ink">{money(row.total_kobo)}</strong> for{' '}
+              {row.worker?.name ?? 'this worker'}.
+            </>
+          ) : (
+            <>
+              A single No <strong className="font-bold text-ink">stops this payment</strong>. The
+              worker will need to submit again.
+            </>
+          )}
         </p>
-        <p className="font-medium">This vote is final.</p>
+        <p className="text-muted">This vote is final.</p>
       </ProjectConfirmSheet>
     </article>
   );

@@ -3,11 +3,12 @@
 import { useState } from 'react';
 
 import { ProjectConfirmSheet } from '@/components/project-flow/ProjectConfirmSheet';
+import { ProjectPersonProfileSheet } from '@/components/project-flow/ProjectPersonProfileSheet';
 import { ProjectRemoveContributorSheet } from '@/components/project-flow/ProjectRemoveContributorSheet';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
-import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
+import { VaulSheet } from '@/components/ui/VaulSheet';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { SkeletonBlock } from '@/components/ui/Skeleton';
 import { MARKET } from '@/config';
@@ -60,6 +61,9 @@ export function ProjectContributorsPanel({
   const contributors = useProjectContributors(projectId);
   const unblock = useUnblockContributor(projectId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [person, setPerson] = useState<ProjectContributor | null>(null);
+  // The details sheet steps aside for a profile, then comes back.
+  const [returnToId, setReturnToId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<ProjectContributor | null>(null);
   const [unblocking, setUnblocking] = useState<ProjectContributor | null>(null);
 
@@ -95,31 +99,56 @@ export function ProjectContributorsPanel({
           const badge = STATUS_BADGE[row.status];
           return (
             <li key={row.user_id}>
-              <button
-                type="button"
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => setSelectedId(row.user_id)}
-                className="shadow-card flex w-full items-center gap-3 rounded-2xl border border-hairline bg-elevated p-4 text-left active:opacity-90"
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setSelectedId(row.user_id);
+                  }
+                }}
+                className="shadow-card flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-hairline bg-elevated p-4 text-left active:opacity-90"
               >
-                <Avatar path={row.avatar_path} name={row.name} size="sm" />
+                <button
+                  type="button"
+                  aria-label={`View ${row.name}'s profile`}
+                  className="shrink-0"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setPerson(row);
+                  }}
+                >
+                  <Avatar path={row.avatar_path} name={row.name} size="sm" />
+                </button>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base font-semibold text-ink">
+                  <button
+                    type="button"
+                    className="block max-w-full truncate text-left text-base font-semibold text-ink"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setPerson(row);
+                    }}
+                  >
                     {row.is_creator ? 'You' : row.name}
-                  </span>
+                  </button>
                   <span className="block text-sm text-muted">
-                    {money(row.total_kobo)} contributed · {money(row.secured_kobo)} secured
+                    {money(row.total_kobo)}
                   </span>
                 </span>
                 <Badge label={badge.label} tone={badge.tone} />
-              </button>
+              </div>
             </li>
           );
         })}
       </ul>
 
-      <BottomSheet
+      <VaulSheet
         open={selected !== null}
-        title={selected?.name ?? 'Contributor'}
         onClose={() => setSelectedId(null)}
+        tall
         footer={
           mayRemove ? (
             <Button
@@ -147,7 +176,22 @@ export function ProjectContributorsPanel({
         }
       >
         {selected ? (
-          <div className="flex max-h-[55dvh] flex-col gap-5 overflow-y-auto">
+          <div className="flex flex-col gap-5">
+            <button
+              type="button"
+              aria-label={`View ${selected.name}'s profile`}
+              className="flex items-center gap-3 text-left active:opacity-80"
+              onClick={() => {
+                setReturnToId(selected.user_id);
+                setSelectedId(null);
+                setPerson(selected);
+              }}
+            >
+              <Avatar path={selected.avatar_path} name={selected.name} size="sm" />
+              <span className="min-w-0 truncate text-2xl font-bold text-ink">
+                {selected.is_creator ? 'You' : selected.name}
+              </span>
+            </button>
             <DetailSection
               title="Money"
               rows={[
@@ -194,7 +238,16 @@ export function ProjectContributorsPanel({
             />
           </div>
         ) : null}
-      </BottomSheet>
+      </VaulSheet>
+
+      <ProjectPersonProfileSheet
+        person={person}
+        onClose={() => {
+          setPerson(null);
+          setSelectedId(returnToId);
+          setReturnToId(null);
+        }}
+      />
 
       <ProjectRemoveContributorSheet
         projectId={projectId}
@@ -206,6 +259,7 @@ export function ProjectContributorsPanel({
         open={unblocking !== null}
         title="Unblock"
         confirmLabel="Unblock"
+        buttonRow
         pending={unblock.isPending}
         onClose={() => setUnblocking(null)}
         onConfirm={() =>
@@ -218,9 +272,9 @@ export function ProjectContributorsPanel({
           })
         }
       >
-        <p>
-          {unblocking?.name} will be able to take part again. Their chat access and earlier rights are
-          not restored until they rejoin.
+        <p className="text-muted">
+          <strong className="font-bold text-ink">{unblocking?.name}</strong> will be able to take part again. Their chat access and
+          earlier rights are <strong className="font-bold text-ink">not restored until they rejoin</strong>.
         </p>
       </ProjectConfirmSheet>
     </>

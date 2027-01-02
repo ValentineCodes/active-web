@@ -6,7 +6,7 @@ export function homeHeaderUsesAccountData(hasSession: boolean): boolean {
 /** Active engagement banner is signed-in only. */
 export function showHomeActiveRequestBanner(
   hasSession: boolean,
-  activeRequest: { id: string; title: string } | null | undefined,
+  activeRequest: { title: string } | null | undefined,
 ): boolean {
   return hasSession && Boolean(activeRequest);
 }

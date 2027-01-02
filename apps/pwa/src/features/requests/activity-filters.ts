@@ -69,6 +69,25 @@ export function myRequestMatchesActivityFilter(
   }
 }
 
+/** Project offers and work under the same filter chips as request responses. */
+export function myProjectWorkMatchesActivityFilter(
+  status: Database['public']['Enums']['project_assignment_status'],
+  filter: MyResponseActivityFilter,
+): boolean {
+  switch (filter) {
+    case 'waiting':
+      return status === 'offered' || status === 'terms_negotiation';
+    case 'active':
+      return status === 'accepted' || status === 'commenced';
+    case 'completed':
+      return status === 'completed';
+    case 'closed':
+      return status === 'cancelled';
+    default:
+      return true;
+  }
+}
+
 export function myResponseMatchesActivityFilter(
   response: {
     response_status: ResponseStatus;

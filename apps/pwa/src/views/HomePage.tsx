@@ -16,6 +16,7 @@ import {
 } from '@/features/home/home-greeting-toast';
 import { showHomeActiveRequestBanner } from '@/features/home/home-guest';
 import { pickHomeActiveRequest } from '@/features/requests/home-active-request';
+import { useMyActiveProjectWork } from '@/features/projects/project-api';
 import { useMyRequests } from '@/features/requests/requester-api';
 import { useMyResponses } from '@/features/requests/responses-api';
 import { useOptionalMyProfile } from '@/features/profile/api';
@@ -31,7 +32,8 @@ export function HomePage() {
   const wallet = useMyWallet();
   const [headerHeight, setHeaderHeight] = useState(0);
 
-  const activeRequest = pickHomeActiveRequest(requests.data, responses.data);
+  const projectWork = useMyActiveProjectWork();
+  const activeRequest = pickHomeActiveRequest(requests.data, responses.data, projectWork.data);
   const profileSkeleton = showQuerySkeleton(profile);
   const guest = !hasSession;
 
@@ -71,7 +73,7 @@ export function HomePage() {
           onHeightChange={setHeaderHeight}
         />
         {showHomeActiveRequestBanner(hasSession, activeRequest) && activeRequest ? (
-          <HomeActiveRequestFab title={activeRequest.title} to={`/engagement/${activeRequest.id}`} />
+          <HomeActiveRequestFab title={activeRequest.title} to={activeRequest.href} />
         ) : null}
       </div>
     </Screen>

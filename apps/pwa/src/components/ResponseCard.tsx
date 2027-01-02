@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { ResponderScheduleAvailability } from '@/components/ResponderScheduleAvailability';
 import { MilestonePlanCard } from '@/components/request-flow/MilestonePlanCard';
 import { RequestPersonCard } from '@/components/request-flow/RequestPersonCard';
@@ -150,13 +151,12 @@ export function ResponseCard({
       <ResponderScheduleAvailability available={responderAvailable} />
 
       {onOpenDetail ? (
-        <button
-          type="button"
-          className="w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-left text-sm font-semibold text-ink active:opacity-90"
+        <Button
+          label="View assignment"
+          variant="secondary"
+          className="!w-auto self-center border border-hairline px-8"
           onClick={onOpenDetail}
-        >
-          View assignment
-        </button>
+        />
       ) : null}
     </article>
   );

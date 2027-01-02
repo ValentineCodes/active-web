@@ -8,7 +8,7 @@ import { ionIcons } from '@/components/ui/ion-icons';
 import { VaulSheet } from '@/components/ui/VaulSheet';
 import { mapConversationAttachmentError } from '@/features/requests/conversation-attachment-policy';
 import {
-  pickConversationPhotosFromLibrary,
+  pickConversationMediaFromLibrary,
   recordConversationVideo,
   takeConversationPhoto,
   type ConversationPickedAttachment,
@@ -126,9 +126,10 @@ export function ProjectAssignmentSubmitSheet({
   const pickFromLibrary = async () => {
     if (interactionLocked || !canAddMore) return;
     try {
-      const files = await pickConversationPhotosFromLibrary(MAX_ATTACHMENTS - staged.length);
-      if (files.length === 0) return;
-      await addStaged(files, 'image');
+      const files = await pickConversationMediaFromLibrary(MAX_ATTACHMENTS - staged.length);
+      for (const file of files) {
+        await addStaged([file], file.mimeType?.startsWith('video/') ? 'video' : 'image');
+      }
     } catch (error) {
       toast.error(mapConversationAttachmentError(error));
     }

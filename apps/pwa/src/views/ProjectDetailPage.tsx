@@ -10,6 +10,7 @@ import { ProjectInviteContributorsModal } from '@/components/project-flow/Projec
 import { ProjectGroupChatFab } from '@/components/project-flow/ProjectGroupChatFab';
 import { ProjectActivityPanel } from '@/components/project-flow/ProjectDetailTabPanels';
 import { ProjectCloseSheet } from '@/components/project-flow/ProjectCloseSheet';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { ProjectContributorsPanel } from '@/components/project-flow/ProjectContributorsPanel';
 import { ProjectDecisionsPanel } from '@/components/project-flow/ProjectDecisionsPanel';
 import { ProjectFinancesPanel } from '@/components/project-flow/ProjectFinancesPanel';
@@ -105,6 +106,8 @@ export function ProjectDetailPage() {
   const contributeResumeConsumed = useRef(false);
   const [tab, setTab] = useState<ProjectDetailTab>('activity');
   const [closeOpen, setCloseOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [contributionThanks, setContributionThanks] = useState<number | null>(null);
   const [commitResume, setCommitResume] = useState<{
     obligationId: string;
@@ -221,21 +224,8 @@ export function ProjectDetailPage() {
 
   const activeTab = tabs.includes(tab) ? tab : tabs[0]!;
 
-  // Signed-in people contribute from the Decisions tab. Guests have no such tab, so the card
-  // button is their way in.
-  const showGuestContributeEntry = Boolean(
-    !hasSession &&
-      detail &&
-      detail.status === 'live' &&
-      detail.funding_visibility === 'public',
-  );
-
   const openGuestRespondAuth = useCallback(() => {
     contextualAuth.requestAuth({ type: 'navigate', path: `/project/${id}` });
-  }, [contextualAuth, id]);
-
-  const openContributeEntry = useCallback(() => {
-    contextualAuth.requestAuth({ type: 'contribute', projectId: id });
   }, [contextualAuth, id]);
 
   useEffect(() => {
@@ -318,11 +308,7 @@ export function ProjectDetailPage() {
     );
   };
 
-  const confirmCancelProject = () => {
-    const confirmed = window.confirm(
-      'Delete project?\n\nThis deletes the project and removes it from your profile and the home feed.',
-    );
-    if (!confirmed) return;
+  const deleteProject = () => {
     cancelProject.mutate(id, {
       onSuccess: () => {
         toast.success('Project deleted');
@@ -331,16 +317,12 @@ export function ProjectDetailPage() {
     });
   };
 
-  const confirmWithdraw = () => {
-    if (
-      !window.confirm(
-        'Cancel response?\n\nYou can respond again later if the project is still open.',
-      )
-    ) {
-      return;
-    }
+  const submitWithdraw = () => {
     withdraw.mutate(id, {
-      onSuccess: () => toast.success('Response cancelled'),
+      onSuccess: () => {
+        setWithdrawOpen(false);
+        toast.success('Response cancelled');
+      },
     });
   };
 
@@ -446,7 +428,7 @@ export function ProjectDetailPage() {
         label: 'Delete',
         icon: overflowMenuIcons.cancel,
         destructive: true,
-        onPress: confirmCancelProject,
+        onPress: () => setDeleteOpen(true),
       },
     );
   }
@@ -502,9 +484,6 @@ export function ProjectDetailPage() {
               )}
               whenLabel={targetDateLabel}
               locationLabel={locationLabel}
-              onOpenContribute={
-                showGuestContributeEntry ? openContributeEntry : undefined
-              }
               onOpenInvite={canInviteContributors ? () => setInviteOpen(true) : undefined}
             />
 
@@ -548,7 +527,7 @@ export function ProjectDetailPage() {
                   withdrawError={withdraw.error instanceof Error ? withdraw.error : null}
                   withdrawLoading={withdraw.isPending}
                   onEditResponse={beginFlow}
-                  onCancelResponse={confirmWithdraw}
+                  onCancelResponse={() => setWithdrawOpen(true)}
                   // The floating button is the team chat here, so the private chat needs its own.
                   onDiscussPress={
                     groupChatConversationId && workerPreHandshakeConversationIdForUnread
@@ -613,6 +592,39 @@ export function ProjectDetailPage() {
 
       {detail.viewer_is_creator ? (
         <ProjectCloseSheet open={closeOpen} projectId={id} onClose={() => setCloseOpen(false)} />
+      ) : null}
+
+      <ConfirmSheet
+        open={withdrawOpen}
+        icon="close-circle-outline"
+        title="Cancel response?"
+        cancelLabel="Keep response"
+        confirmLabel="Cancel response"
+        loading={withdraw.isPending}
+        errorMessage={withdraw.isError ? toUserMessage(withdraw.error) : null}
+        onClose={() => setWithdrawOpen(false)}
+        onConfirm={submitWithdraw}
+      >
+        <p>You can respond again later if the project is still open.</p>
+      </ConfirmSheet>
+
+      {detail.viewer_is_creator ? (
+        <ConfirmSheet
+          open={deleteOpen}
+          icon="trash-outline"
+          title="Delete project?"
+          cancelLabel="Keep project"
+          confirmLabel="Delete"
+          loading={cancelProject.isPending}
+          errorMessage={cancelProject.isError ? toUserMessage(cancelProject.error) : null}
+          onClose={() => {
+            cancelProject.reset();
+            setDeleteOpen(false);
+          }}
+          onConfirm={deleteProject}
+        >
+          <p>This removes the project from your profile and the home feed.</p>
+        </ConfirmSheet>
       ) : null}
 
       {canInviteContributors ? (

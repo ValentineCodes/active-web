@@ -18,8 +18,17 @@ type ResponseRow = {
   created_at: string | null;
 };
 
+type ProjectWorkRow = {
+  assignment_id: string;
+  project_id: string;
+  project_title: string;
+  status: string;
+  is_worker: boolean;
+  updated_at: string | null;
+};
+
 type Candidate = {
-  id: string;
+  href: string;
   title: string;
   status: string;
   scheduledFor: string | null;
@@ -44,7 +53,8 @@ function scheduleAnchorMs(scheduledFor: string | null, acceptedAt: string | null
 export function pickHomeActiveRequest(
   requests: MyRequestRow[] | undefined,
   responses: ResponseRow[] | undefined,
-): { id: string; title: string } | null {
+  projectWork?: ProjectWorkRow[],
+): { title: string; href: string } | null {
   const requestById = new Map((requests ?? []).map((row) => [row.request_id, row]));
   const seen = new Set<string>();
   const candidates: Candidate[] = [];
@@ -53,7 +63,7 @@ export function pickHomeActiveRequest(
     if (!ENGAGEMENT_STATUSES.has(row.status)) continue;
     seen.add(row.request_id);
     candidates.push({
-      id: row.request_id,
+      href: `/engagement/${row.request_id}`,
       title: row.title ?? 'Request',
       status: row.status,
       scheduledFor: row.scheduled_for,
@@ -69,12 +79,26 @@ export function pickHomeActiveRequest(
     seen.add(row.request_id);
     const request = requestById.get(row.request_id);
     candidates.push({
-      id: row.request_id,
+      href: `/engagement/${row.request_id}`,
       title: row.title ?? 'Request',
       status: row.request_status,
       scheduledFor: row.scheduled_for,
       acceptedAt: request?.accepted_at ?? null,
       updatedAt: request?.updated_at ?? row.created_at,
+    });
+  }
+
+  for (const row of projectWork ?? []) {
+    candidates.push({
+      // A worker goes to their own assignment; the owner to the project's workers.
+      href: row.is_worker
+        ? `/project/${row.project_id}/assignment/${row.assignment_id}`
+        : `/project/${row.project_id}?tab=workers`,
+      title: row.project_title,
+      status: row.status === 'commenced' ? 'in_progress' : 'accepted',
+      scheduledFor: null,
+      acceptedAt: null,
+      updatedAt: row.updated_at,
     });
   }
 
@@ -94,5 +118,23 @@ export function pickHomeActiveRequest(
 
   const top = candidates[0];
   if (!top) return null;
-  return { id: top.id, title: top.title };
+  return { title: top.title, href: top.href };
+}
+
+/** Which profile tabs hold something active right now. */
+export function activeProfileTabs(
+  requests: MyRequestRow[] | undefined,
+  responses: ResponseRow[] | undefined,
+  projectWork: ProjectWorkRow[] | undefined,
+): { requests: boolean; responses: boolean; projects: boolean } {
+  return {
+    requests: Boolean(requests?.some((row) => ENGAGEMENT_STATUSES.has(row.status))),
+    responses: Boolean(
+      responses?.some(
+        (row) =>
+          row.response_status === 'accepted' && ENGAGEMENT_STATUSES.has(row.request_status),
+      ) || projectWork?.some((row) => row.is_worker),
+    ),
+    projects: Boolean(projectWork?.some((row) => !row.is_worker)),
+  };
 }

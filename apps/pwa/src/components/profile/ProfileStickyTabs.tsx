@@ -18,9 +18,12 @@ const INDICATOR_WIDTH = 28;
 export function ProfileStickyTabs({
   active,
   onChange,
+  activeDots,
 }: {
   active: ProfileHubTab;
   onChange: (tab: ProfileHubTab) => void;
+  /** Tabs with something active in them. */
+  activeDots?: Partial<Record<ProfileHubTab, boolean>>;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -107,6 +110,12 @@ export function ProfileStickyTabs({
               >
                 {tab.label}
               </span>
+              {activeDots?.[tab.id] ? (
+                // Out of flow, so it never shifts the tabs or their underline.
+                <span className="absolute -right-2.5 top-2.5 h-2 w-2 rounded-full bg-active">
+                  <span className="sr-only">, active</span>
+                </span>
+              ) : null}
             </button>
           );
         })}

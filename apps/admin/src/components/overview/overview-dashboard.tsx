@@ -108,7 +108,7 @@ export function OverviewDashboard({ data }: Props) {
               <MetricCard
                 label="Commission earned"
                 value={formatNgnFromKobo(data.financial.commission_earned_kobo)}
-                hint="Service fees on locks released in period (10% policy)"
+                hint="Service fees on locks released in period"
                 href="/transactions?type=service_fee"
               />
               <MetricCard

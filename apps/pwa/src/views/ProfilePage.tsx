@@ -18,10 +18,13 @@ import { Header } from '@/components/ui/Header';
 import { Screen } from '@/components/ui/Screen';
 import { ProfileHubSkeleton } from '@/components/ui/content-skeletons';
 import { EmptyState } from '@/components/ui/StateView';
-import { hasProviderCommitments, useAttendance } from '@/features/attendance/api';
+import { useMyActiveProjectWork } from '@/features/projects/project-api';
 import { useMyIdentityStatus } from '@/features/identity/api';
 import { useNotificationTagInterests } from '@/features/notifications/tag-interests';
 import { useMyProfile } from '@/features/profile/api';
+import { activeProfileTabs } from '@/features/requests/home-active-request';
+import { useMyRequests } from '@/features/requests/requester-api';
+import { useMyResponses } from '@/features/requests/responses-api';
 import { copyTextToClipboard, copyTextToClipboardSync } from '@/lib/copy-to-clipboard';
 import { formatPhoneDisplay } from '@/lib/format';
 import { toast } from 'sonner';
@@ -54,7 +57,9 @@ export function ProfilePage() {
 
   const profile = useMyProfile();
   const identityStatus = useMyIdentityStatus();
-  const attendance = useAttendance();
+  const requests = useMyRequests();
+  const responses = useMyResponses();
+  const projectWork = useMyActiveProjectWork();
   const tagInterests = useNotificationTagInterests();
 
   const tabParam = searchParams.get('tab');
@@ -127,7 +132,7 @@ export function ProfilePage() {
     );
   }
 
-  const hasCommitments = hasProviderCommitments(attendance.data);
+  const activeDots = activeProfileTabs(requests.data, responses.data, projectWork.data);
 
   const profileListHeader = (
     <div className="flex flex-col gap-4 pb-2">
@@ -136,7 +141,6 @@ export function ProfilePage() {
           path={data.avatar_path}
           name={data.display_name}
           size="lg"
-          showActiveDot={hasCommitments}
         />
 
         <div className="flex w-full flex-col items-center gap-1.5">
@@ -187,7 +191,7 @@ export function ProfilePage() {
       <ProfileTagInterestsLine tags={tagInterests.data ?? []} />
       <ProfileCatalogueRail />
 
-      <ProfileStickyTabs active={activeTab} onChange={onSelectTab} />
+      <ProfileStickyTabs active={activeTab} onChange={onSelectTab} activeDots={activeDots} />
     </div>
   );
 

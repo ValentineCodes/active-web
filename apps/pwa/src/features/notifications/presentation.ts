@@ -83,6 +83,7 @@ export function notificationVisual(
     case 'new_responses':
       return { icon: 'notifications-outline', ...blue };
     case 'matching_request':
+    case 'project_matching':
       return { icon: 'location-outline', ...blue };
     case 'request_expiring':
     case 'request_awaiting_review':
@@ -104,6 +105,7 @@ export function notificationVisual(
       return { icon: 'checkmark-circle', ...green };
     case 'project_funding_expired':
     case 'project_vote_reminder':
+    case 'project_submission_reminder':
       return { icon: 'notifications-outline', ...amber };
     case 'completion_requested':
       return { icon: 'checkmark-circle', ...purple };

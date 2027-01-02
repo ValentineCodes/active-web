@@ -6,6 +6,7 @@ import { conversationHref } from '@/lib/conversation-navigation';
 import { useRouter } from '@/lib/navigation';
 import { addHours, format } from 'date-fns';
 
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { ResponseCard } from '@/components/ResponseCard';
 import { ReportIssueModal } from '@/components/support/ReportIssueModal';
 import { ChooseResponderSheet } from '@/components/request-flow/ChooseResponderSheet';
@@ -126,6 +127,7 @@ export function RequestDetailPage() {
   const [profilePreview, setProfilePreview] = useState<ResponderProfilePreview | null>(null);
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [extendSheetOpen, setExtendSheetOpen] = useState(false);
+  const [confirmPrompt, setConfirmPrompt] = useState<'cancel' | 'close' | null>(null);
   const [extendDeadlineAt, setExtendDeadlineAt] = useState(() => addHours(new Date(), REQUEST_MAX_LIFETIME_HOURS));
   const [chooseResponderPrompt, setChooseResponderPrompt] = useState<ChooseResponderPrompt | null>(null);
   const [insufficientWalletPrompt, setInsufficientWalletPrompt] = useState<InsufficientWalletPrompt | null>(
@@ -389,13 +391,12 @@ export function RequestDetailPage() {
     ? reuseRequestButtonLabelForRequest(data.status, data.expires_at)
     : null;
 
-  const confirmCancel = () => {
-    const confirmed = window.confirm(
-      'Cancel request?\n\nAnyone who responded will be told it is no longer open.',
-    );
-    if (!confirmed) return;
+  const submitCancel = () => {
     cancelRequest.mutate(undefined, {
-      onSuccess: () => toast.success('Request cancelled'),
+      onSuccess: () => {
+        setConfirmPrompt(null);
+        toast.success('Request cancelled');
+      },
     });
   };
 
@@ -443,7 +444,7 @@ export function RequestDetailPage() {
             label: 'Cancel',
             icon: overflowMenuIcons.cancel,
             destructive: true as const,
-            onPress: confirmCancel,
+            onPress: () => setConfirmPrompt('cancel'),
           },
         ]),
       )
@@ -455,7 +456,7 @@ export function RequestDetailPage() {
               label: 'Cancel',
               icon: overflowMenuIcons.cancel,
               destructive: true as const,
-              onPress: confirmCancel,
+              onPress: () => setConfirmPrompt('cancel'),
             },
           ]),
         )
@@ -480,13 +481,12 @@ export function RequestDetailPage() {
     });
   };
 
-  const confirmExpireRequest = () => {
-    const confirmed = window.confirm(
-      'Close this request?\n\nIt will stop accepting new responses. You can still view responses and history.',
-    );
-    if (!confirmed) return;
+  const submitExpireRequest = () => {
     ownerExpireRequest.mutate(undefined, {
-      onSuccess: () => toast.success('Request closed'),
+      onSuccess: () => {
+        setConfirmPrompt(null);
+        toast.success('Request closed');
+      },
     });
   };
 
@@ -730,7 +730,7 @@ export function RequestDetailPage() {
               variant="secondary"
               className="flex-1"
               size="lg"
-              onClick={confirmExpireRequest}
+              onClick={() => setConfirmPrompt('close')}
               loading={ownerExpireRequest.isPending}
             />
             <Button
@@ -879,6 +879,34 @@ export function RequestDetailPage() {
         }}
         onConfirm={confirmChooseResponder}
       />
+
+      <ConfirmSheet
+        open={confirmPrompt === 'cancel'}
+        icon="close-circle-outline"
+        title="Cancel request?"
+        cancelLabel="Keep request"
+        confirmLabel="Cancel request"
+        loading={cancelRequest.isPending}
+        errorMessage={cancelRequest.isError ? toUserMessage(cancelRequest.error) : null}
+        onClose={() => setConfirmPrompt(null)}
+        onConfirm={submitCancel}
+      >
+        <p>Anyone who responded will be told it is no longer open.</p>
+      </ConfirmSheet>
+
+      <ConfirmSheet
+        open={confirmPrompt === 'close'}
+        icon="lock-closed-outline"
+        title="Close this request?"
+        cancelLabel="Keep open"
+        confirmLabel="Close request"
+        loading={ownerExpireRequest.isPending}
+        errorMessage={ownerExpireRequest.isError ? toUserMessage(ownerExpireRequest.error) : null}
+        onClose={() => setConfirmPrompt(null)}
+        onConfirm={submitExpireRequest}
+      >
+        <p>It will stop accepting new responses. You can still view responses and history.</p>
+      </ConfirmSheet>
 
       <InsufficientWalletSheet
         open={insufficientWalletPrompt !== null}

@@ -18,6 +18,7 @@ import {
   MY_RESPONSE_ACTIVITY_FILTER_OPTIONS,
   type MyRequestActivityFilter,
   type MyResponseActivityFilter,
+  myProjectWorkMatchesActivityFilter,
   myRequestMatchesActivityFilter,
   myResponseMatchesActivityFilter,
 } from '@/features/requests/activity-filters';
@@ -41,7 +42,6 @@ import {
 } from '@/features/projects/project-status';
 import { projectFundingProgressPct } from '@/features/projects/project-funding';
 import type { Database } from '@/lib/supabase/database.types';
-import { isWorkerActiveAssignmentStatus } from '@/features/projects/project-worker-work';
 import { formatMoney } from '@/lib/format';
 import { useClientPagination } from '@/lib/hooks/use-client-pagination';
 import { useRouter } from '@/lib/navigation';
@@ -90,10 +90,12 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
     [activity.myResponses, responseFilter],
   );
 
-  const activeProjectAssignments = useMemo(
+  const filteredProjectWork = useMemo(
     () =>
-      (projectAssignments.data ?? []).filter((row) => isWorkerActiveAssignmentStatus(row.status)),
-    [projectAssignments.data],
+      (projectAssignments.data ?? []).filter((row) =>
+        myProjectWorkMatchesActivityFilter(row.status, responseFilter),
+      ),
+    [projectAssignments.data, responseFilter],
   );
 
   const projectRows = useMemo(() => projects.data ?? [], [projects.data]);
@@ -136,11 +138,12 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
       return {
         hasMore: responsePage.hasMore,
         loadMore: responsePage.loadMore,
-        isLoading: activity.isLoading,
+        isLoading: activity.isLoading || projectAssignments.isLoading,
         isError: activity.isError,
         showRequestFilter: false,
         showResponseFilter: true,
-        itemCount: responsePage.visibleItems.length,
+        // Project work counts too, or it stays hidden behind "No responses yet".
+        itemCount: responsePage.visibleItems.length + filteredProjectWork.length,
       };
     }
     if (activeTab === 'gists') {
@@ -164,6 +167,7 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
       itemCount: projectPage.visibleItems.length,
     };
   }, [
+    filteredProjectWork.length,
     activeTab,
     activity.isError,
     activity.isLoading,
@@ -172,6 +176,7 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
     myGists.isPending,
     projectPage,
     projects.isError,
+    projectAssignments.isLoading,
     projects.isPending,
     requestPage,
     responsePage,
@@ -279,7 +284,7 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
         />
       );
     }
-    if (activity.myResponses.length === 0) {
+    if (activity.myResponses.length === 0 && (projectAssignments.data?.length ?? 0) === 0) {
       return (
         <EmptyState
           layout="list"
@@ -302,6 +307,7 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
     activeTab,
     activity.myRequests.length,
     activity.myResponses.length,
+    projectAssignments.data,
     activity.refetchAll,
     isError,
     myGists.error,
@@ -360,20 +366,15 @@ export function ProfileHubActivityList({ activeTab, listHeader }: Props) {
       </div>
     ) : activeTab === 'responses' ? (
       <div className="flex flex-col gap-3">
-        {activeProjectAssignments.length > 0 ? (
-          <div className="mb-2 flex flex-col gap-2">
-            <p className="text-sm font-semibold text-ink">Project work</p>
-            {activeProjectAssignments.map((row) => (
-              <ActivityMyProjectWorkCard
-                key={row.assignment_id}
-                title={row.project_title}
-                compensationLine={formatMoney(row.compensation_total_kobo / 100, MARKET.currency)}
-                badge={projectAssignmentStatusBadge(row.status as AssignmentStatus)}
-                to={`/project/${row.project_id}`}
-              />
-            ))}
-          </div>
-        ) : null}
+        {filteredProjectWork.map((row) => (
+          <ActivityMyProjectWorkCard
+            key={row.assignment_id}
+            title={row.project_title}
+            compensationLine={formatMoney(row.compensation_total_kobo / 100, MARKET.currency)}
+            badge={projectAssignmentStatusBadge(row.status as AssignmentStatus)}
+            to={`/project/${row.project_id}`}
+          />
+        ))}
         {responsePage.visibleItems.map((response) => (
           <ActivityMyResponseCard
             key={response.response_id}

@@ -1,7 +1,7 @@
 'use client';
 
 import { Drawer } from 'vaul';
-import { type ReactNode, type UIEvent, useRef } from 'react';
+import { type ReactNode, type UIEvent, useState } from 'react';
 
 import {
   SheetMediaPortalHost,
@@ -10,10 +10,7 @@ import {
 } from '@/components/ui/SheetMediaPortalContext';
 import { zIndex } from '@/design-system/layout';
 import { cn } from '@/lib/cn';
-import {
-  KEYBOARD_STICKY_ROOT_ATTR,
-  useVisualViewportKeyboardInset,
-} from '@/lib/use-visual-viewport-keyboard-inset';
+import { useKeyboardSheetFrame } from '@/lib/use-keyboard-sheet-frame';
 import {
   isSheetFloatingMenuTarget,
   isSheetMediaViewerTarget,
@@ -38,7 +35,7 @@ export function VaulSheet({
   handleOnly = false,
   lockDismissOnMediaViewer = false,
   modal = true,
-  /** Lifts footer above the software keyboard (sheets with footer + text fields). */
+  /** Keeps the sheet above the software keyboard (sheets with footer + text fields). */
   keyboardAwareFooter = false,
 }: {
   open: boolean;
@@ -118,10 +115,8 @@ function VaulSheetBody({
   keyboardAwareFooter: boolean;
   children: ReactNode;
 }) {
-  const footerMeasureRef = useRef<HTMLElement>(null);
-  const keyboardInset = useVisualViewportKeyboardInset(
-    keyboardAwareFooter ? footerMeasureRef : { current: null },
-  );
+  const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
+  const keyboardFrame = useKeyboardSheetFrame(keyboardAwareFooter ? sheet : null);
   const Root = nested ? Drawer.NestedRoot : Drawer.Root;
   const layerZ = elevated ? zIndex.sheetElevated : zIndex.sheet;
   const mediaViewerActive = useSheetMediaViewerActive();
@@ -137,6 +132,8 @@ function VaulSheetBody({
         dismissible={effectiveDismissible}
         handleOnly={effectiveHandleOnly}
         shouldScaleBackground={false}
+        // Vaul's own repositioning throws the sheet off screen on iOS; we do it instead.
+        repositionInputs={keyboardAwareFooter ? false : undefined}
         onOpenChange={(next) => {
           if (!next && dismissible) onClose();
         }}
@@ -144,6 +141,7 @@ function VaulSheetBody({
         <Drawer.Portal>
           <Drawer.Overlay className="fixed inset-0 bg-black/45" style={{ zIndex: layerZ }} />
           <Drawer.Content
+            ref={setSheet}
             className={cn(
               'fixed mx-auto flex w-full flex-col bg-elevated shadow-raised outline-none',
               sheetExpanded
@@ -154,7 +152,7 @@ function VaulSheetBody({
                   ),
               className,
             )}
-            style={{ zIndex: layerZ }}
+            style={{ zIndex: layerZ, ...keyboardFrame }}
             onInteractOutside={(event) => {
               if (isSheetMediaViewerTarget(event.target)) event.preventDefault();
               if (isSheetFloatingMenuTarget(event.target)) event.preventDefault();
@@ -169,16 +167,10 @@ function VaulSheetBody({
             }}
           >
             <div
-              {...(keyboardAwareFooter ? { [KEYBOARD_STICKY_ROOT_ATTR]: '' } : {})}
               className={cn(
                 'relative flex min-h-0 flex-1 flex-col',
                 sheetExpanded && 'h-full min-h-0',
               )}
-              style={
-                keyboardAwareFooter && keyboardInset > 0
-                  ? { paddingBottom: keyboardInset }
-                  : undefined
-              }
             >
               {sheetExpanded ? null : (
                 <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-hairline" aria-hidden />
@@ -196,8 +188,11 @@ function VaulSheetBody({
               </div>
               {footer && !sheetExpanded ? (
                 <footer
-                  ref={keyboardAwareFooter ? footerMeasureRef : undefined}
-                  className="shrink-0 border-t border-hairline bg-surface px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+                  className={cn(
+                    'shrink-0 border-t border-hairline bg-surface px-5 py-4',
+                    // The keyboard already covers the home indicator area.
+                    keyboardFrame ? '' : 'pb-[max(1rem,env(safe-area-inset-bottom))]',
+                  )}
                 >
                   {footer}
                 </footer>

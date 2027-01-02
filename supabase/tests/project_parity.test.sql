@@ -1,0 +1,11 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+select plan(5);
+select has_trigger('public', 'projects', 'projects_notify_tag_subscribers', 'new projects alert tag followers');
+select has_column('public', 'project_assignment_submissions', 'reminder_sent_at', 'reminders are recorded');
+select has_column('public', 'my_wallet_activity', 'project_id', 'wallet rows name their project');
+select lives_ok('select public.run_project_maintenance(10)', 'maintenance still runs');
+select lives_ok($$select public.provider_completion_percent(gen_random_uuid()), public.requester_completion_percent(gen_random_uuid())$$, 'completion figures run');
+select * from finish();
+rollback;

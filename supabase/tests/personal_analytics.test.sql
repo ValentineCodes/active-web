@@ -2,6 +2,8 @@
 
 begin;
 
+update public.service_fee_policy set rate = 0.10 where id = 1;
+
 create extension if not exists pgtap with schema extensions;
 
 select no_plan();

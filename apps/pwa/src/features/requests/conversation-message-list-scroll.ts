@@ -123,6 +123,8 @@ export function useConversationMessageListScroll(input: {
       schedulePinToBottom();
     });
     observer.observe(content);
+    // The list itself shrinks when the keyboard opens; stay on the latest message.
+    if (messagesScrollRef.current) observer.observe(messagesScrollRef.current);
     return () => {
       observer.disconnect();
     };

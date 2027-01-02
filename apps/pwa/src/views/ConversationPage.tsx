@@ -1,5 +1,6 @@
 'use client';
 
+import { useKeyboardViewportFrame } from '@/lib/use-keyboard-viewport-frame';
 import {
   leaveMessageThread,
   messageThreadHref,
@@ -293,6 +294,8 @@ export function ConversationPage() {
   >({});
   const composerChromeRef = useRef<HTMLDivElement>(null);
   const [composerInsetPx, setComposerInsetPx] = useState(100);
+  const screenRef = useRef<HTMLDivElement>(null);
+  const keyboardFrame = useKeyboardViewportFrame(screenRef);
 
   const openCapture = useCallback(() => {
     if (!userId || captureBusy) return;
@@ -997,7 +1000,13 @@ export function ConversationPage() {
   );
 
   const sendOutgoingAttachments = useCallback(
-    async (pendingId: string, body: string, pending: ComposerPendingAttachment[], isRetry: boolean) => {
+    async (
+      pendingId: string,
+      body: string,
+      pending: ComposerPendingAttachment[],
+      isRetry: boolean,
+      replyToMessageId: string | null = null,
+    ) => {
       if (!conversationId || !userId) return;
 
       attachmentSendDraftRef.current = { pendingId, body, pending };
@@ -1043,6 +1052,7 @@ export function ConversationPage() {
           },
           pendingId,
           optimisticBody,
+          replyToMessageId,
         });
       } catch (error) {
         if (!isConversationUploadCancelledError(error)) {
@@ -1081,7 +1091,13 @@ export function ConversationPage() {
 
       try {
         const pending = composerPendingFromOutgoingMessage(message);
-        await sendOutgoingAttachments(message.id, message.body, pending, true);
+        await sendOutgoingAttachments(
+          message.id,
+          message.body,
+          pending,
+          true,
+          message.replyToMessageId ?? null,
+        );
         scrollToLatest();
       } catch (error) {
         if (isConversationUploadCancelledError(error) && !attachmentSendCancelledRef.current) {
@@ -1123,7 +1139,9 @@ export function ConversationPage() {
       } else {
         markStickToBottomSmooth();
         try {
-          await sendOutgoingAttachments(pendingId, body, pending, false);
+          const replyToMessageId = replyTarget?.messageId ?? null;
+          setReplyTarget(null);
+          await sendOutgoingAttachments(pendingId, body, pending, false, replyToMessageId);
         } catch (error) {
           endSmoothFollowToBottom();
           throw error;
@@ -1288,7 +1306,11 @@ export function ConversationPage() {
   };
 
   return (
-    <Screen className="relative min-h-0 flex-1 overflow-hidden">
+    <Screen
+      ref={screenRef}
+      style={keyboardFrame ?? undefined}
+      className="relative min-h-0 flex-1 overflow-hidden"
+    >
       <ConversationHeader
         counterpartyName={conversation.data.counterpartyDisplayName}
         counterpartyAvatarPath={conversation.data.counterpartyAvatarPath}
@@ -1351,9 +1373,6 @@ export function ConversationPage() {
         ref={messagesScrollRef}
         onScroll={onMessagesScroll}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain px-4 pt-3"
-        style={{
-          paddingBottom: `calc(${composerInsetPx}px + env(safe-area-inset-bottom, 0px))`,
-        }}
       >
         {messages.isFetchingNextPage ? (
           <p className="py-2 text-center text-xs text-muted">Loading older messages…</p>
@@ -1365,7 +1384,7 @@ export function ConversationPage() {
         <div
           ref={messagesContentRef}
           className={cn(
-            'flex flex-col gap-2',
+            'flex shrink-0 flex-col gap-2',
             isGistGroupChat && !messages.isPending && visibleRows.length === 0 && 'hidden',
           )}
         >
@@ -1436,9 +1455,26 @@ export function ConversationPage() {
             );
           })}
         </div>
+        {/* Room for the composer. A real box, not padding: Safari can leave bottom padding out
+            of the scrollable area, hiding the last message with nothing to scroll. */}
+        <div
+          aria-hidden
+          className="shrink-0"
+          style={{
+            height: keyboardFrame
+              ? composerInsetPx
+              : `calc(${composerInsetPx}px + env(safe-area-inset-bottom, 0px))`,
+          }}
+        />
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col pb-[max(0px,env(safe-area-inset-bottom))]">
+      <div
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col',
+          // The keyboard already covers the home indicator area.
+          keyboardFrame ? 'pb-0' : 'pb-[max(0px,env(safe-area-inset-bottom))]',
+        )}
+      >
         {chatStatusBannerVariant ? (
           <ConversationChatStatusBanner
             variant={chatStatusBannerVariant}

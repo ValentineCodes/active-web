@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
 import { SkeletonBlock } from '@/components/ui/Skeleton';
@@ -9,7 +11,8 @@ import {
   fundingDecisionBadge,
   koboToMajor,
 } from '@/features/projects/project-funding';
-import { useProjectFinances } from '@/features/projects/project-funding-api';
+import { useProjectFinances, type ProjectPerson } from '@/features/projects/project-funding-api';
+import { ProjectPersonProfileSheet } from '@/components/project-flow/ProjectPersonProfileSheet';
 import { useUserId } from '@/features/auth/use-user-id';
 import { formatMoney, formatWhenHome } from '@/lib/format';
 
@@ -20,6 +23,7 @@ function money(kobo: number) {
 export function ProjectFinancesPanel({ projectId }: { projectId: string }) {
   const finances = useProjectFinances(projectId);
   const viewerId = useUserId();
+  const [person, setPerson] = useState<ProjectPerson | null>(null);
 
   if (finances.isPending) {
     return <SkeletonBlock className="h-40 w-full rounded-2xl" />;
@@ -30,12 +34,12 @@ export function ProjectFinancesPanel({ projectId }: { projectId: string }) {
 
   const data = finances.data;
   const totals: [string, number][] = [
-    ['Estimated budget', data.budget_kobo],
+    ['Budget', data.budget_kobo],
     ['Total contributed', data.contributed_kobo],
     ['Reserved in open funding', data.reserved_kobo],
     ['Secured for workers', data.secured_kobo],
     ['Paid to workers', data.paid_out_kobo],
-    ['Service fees', data.fees_kobo],
+    ...(data.fees_kobo > 0 ? ([['Service fees', data.fees_kobo]] as [string, number][]) : []),
     ['Refunded on removals', data.refunded_kobo],
   ];
 
@@ -82,9 +86,14 @@ export function ProjectFinancesPanel({ projectId }: { projectId: string }) {
                   <ul className="flex flex-col gap-1 border-t border-hairline pt-2">
                     {item.contributions.map((row) => (
                       <li key={row.id} className="flex justify-between gap-3 text-sm">
-                        <span className="min-w-0 truncate text-ink">
+                        <button
+                          type="button"
+                          aria-label={`View ${row.name}'s profile`}
+                          className="min-w-0 truncate text-left text-ink active:opacity-80"
+                          onClick={() => setPerson(row)}
+                        >
                           {row.user_id === viewerId ? 'You' : row.name}
-                        </span>
+                        </button>
                         <span className="shrink-0 text-muted">
                           {money(row.amount_kobo)} · {commitmentStatusLabel(row.status)}
                         </span>
@@ -116,6 +125,7 @@ export function ProjectFinancesPanel({ projectId }: { projectId: string }) {
           </ul>
         </div>
       ) : null}
+      <ProjectPersonProfileSheet person={person} onClose={() => setPerson(null)} />
     </div>
   );
 }

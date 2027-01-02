@@ -18,6 +18,7 @@ import {
   ScrollEndRespondButton,
   useNearScrollEnd,
 } from '@/components/request-flow/ScrollEndRespondButton';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { IonIcon } from '@/components/ui/IonIcon';
 import { RequestDetailSkeleton } from '@/components/ui/content-skeletons';
 import { EmptyState, InlineError } from '@/components/ui/StateView';
@@ -46,6 +47,7 @@ import {
   requestPosition,
   type Position,
 } from '@/lib/geolocation';
+import { toUserMessage } from '@/lib/supabase/errors';
 import { conversationHref } from '@/lib/conversation-navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -116,6 +118,7 @@ export function RespondPage() {
   const [locationModalLoading, setLocationModalLoading] = useState(false);
   const [locationModalError, setLocationModalError] = useState<string | null>(null);
   const [requesterProfileOpen, setRequesterProfileOpen] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
 
   const autoStartPending = useRef(start === '1');
   const pendingLocationRef = useRef<PendingLocationAction | null>(null);
@@ -368,15 +371,11 @@ export function RespondPage() {
     setLocationModalOpen(false);
   };
 
-  const confirmWithdraw = () => {
+  const submitWithdraw = () => {
     if (!existingResponse) return;
-    const confirmed = window.confirm(
-      'Cancel response?\n\nYou can respond again later if the request is still open.',
-    );
-    if (!confirmed) return;
-
     withdrawResponse.mutate(existingResponse.responseId, {
       onSuccess: () => {
+        setWithdrawOpen(false);
         toast.success('Response cancelled');
         router.back();
       },
@@ -388,7 +387,7 @@ export function RespondPage() {
       open={locationModalOpen}
       onClose={dismissLocationModal}
       nested={false}
-      title="Location needed to respond"
+      title="Are you close to this request?"
       body="We use your location once to confirm this request is near you. Nobody sees your exact address — only roughly how close you are — until you are selected."
       loading={locationModalLoading}
       errorMessage={locationModalError}
@@ -541,7 +540,7 @@ export function RespondPage() {
               proposedDeliveryAt={existingResponse.proposedDeliveryAt}
               proposedDeliveryTimezone={existingResponse.proposedDeliveryTimezone}
               onEdit={tryBeginFlow}
-              onCancel={confirmWithdraw}
+              onCancel={() => setWithdrawOpen(true)}
               cancelLoading={withdrawResponse.isPending}
             />
           ) : participationVisible && respondAllowed ? (
@@ -581,6 +580,19 @@ export function RespondPage() {
         />
       ) : null}
       {participationVisible ? locationModal : null}
+      <ConfirmSheet
+        open={withdrawOpen}
+        icon="close-circle-outline"
+        title="Cancel response?"
+        cancelLabel="Keep response"
+        confirmLabel="Cancel response"
+        loading={withdrawResponse.isPending}
+        errorMessage={withdrawResponse.isError ? toUserMessage(withdrawResponse.error) : null}
+        onClose={() => setWithdrawOpen(false)}
+        onConfirm={submitWithdraw}
+      >
+        <p>You can respond again later if the request is still open.</p>
+      </ConfirmSheet>
       <PostOverflowModals
         reportOpen={postOverflow.reportOpen}
         onReportClose={() => postOverflow.setReportOpen(false)}
