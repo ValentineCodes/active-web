@@ -16,6 +16,7 @@ export function GistPostFeelGlyph({
   emojiSize,
   className,
   infoIconColor,
+  loop,
 }: {
   feel: GistPostFeel;
   size?: number;
@@ -23,6 +24,8 @@ export function GistPostFeelGlyph({
   emojiSize?: number;
   className?: string;
   infoIconColor?: string;
+  /** Keep animating, as in the feel picker. */
+  loop?: boolean;
 }) {
   const colors = useColors();
   const isInfo = feel === 'info';
@@ -41,6 +44,7 @@ export function GistPostFeelGlyph({
       <AnimatedGistEmoji
         feel={feel}
         size={glyphSize}
+        loop={loop}
         fallback={
           isInfo ? (
             <IonIcon

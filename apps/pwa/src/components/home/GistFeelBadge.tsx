@@ -21,7 +21,8 @@ export function GistFeelBadge({
     <span
       role="img"
       aria-label={`${gistPostFeelLabel(feel)} gist`}
-      className="inline-flex w-fit self-start"
+      // The card's text lets taps through to "open gist"; the emoji takes its own, to replay.
+      className="pointer-events-auto inline-flex w-fit self-start"
     >
       <GistPostFeelGlyph
         feel={feel}

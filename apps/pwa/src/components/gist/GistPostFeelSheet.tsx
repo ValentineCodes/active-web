@@ -51,7 +51,7 @@ export function GistPostFeelSheet({
                   selected ? 'bg-active-soft ring-2 ring-active/35' : 'bg-surface',
                 )}
               >
-                <GistPostFeelGlyph feel={feel} />
+                <GistPostFeelGlyph feel={feel} loop />
               </button>
             );
           })}
